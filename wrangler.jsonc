@@ -27,12 +27,6 @@
 			"binding": "DB",
 			"database_name": "seal",
 			"database_id": "463660de-351e-4289-855d-0563c2ee4367"
-		},
-		{
-			"binding": "seal",
-			"database_name": "seal",
-			"database_id": "463660de-351e-4289-855d-0563c2ee4367",
-			"remote": true
 		}
 	],
 	"observability": {
