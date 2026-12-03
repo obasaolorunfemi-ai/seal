@@ -24,6 +24,10 @@ Nothing is drawn on a page.
 | `lib/seal.js` | The library: `embed`, `read`, `scan`, `signSeal`, `sha256Hex`. No dependencies; pdf-lib is passed in. |
 | `src/worker.mjs` | The Worker: `POST /v1/sign`, `POST /v1/revoke`, `GET /v1/lookup`, `GET /.well-known/seal-keys.json`, and the scan page. |
 | `public/index.html` | The scan page (drop a PDF). |
+| `packages/seal` | The npm package `@extrafemi-ai/seal`, built from `lib/` by `npm run package`. Not published until a `v*` tag is pushed (see `.github/workflows/release.yml`). |
+| `python/` | Python library `extrafemi-seal` (checks file seals, sidecars, batch receipts, Merkle proofs, log notes). `python3 -m unittest discover python/tests` |
+| `go/` | Go library, standard library only. `cd go && go test ./...` |
+| `vectors/vectors.json` | Test vectors made by the JavaScript library (`node scripts/make-vectors.mjs`); the Python and Go tests read them. |
 | `keys.json` | Public keys. Safe to share; published by the Worker. |
 | `scripts/keygen.mjs` | Makes a key pair. The private key goes to `.secrets/` (git ignored) and into the `SEAL_PRIVATE_KEY` secret. |
 
