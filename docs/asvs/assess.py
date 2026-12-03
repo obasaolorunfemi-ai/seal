@@ -253,7 +253,7 @@ def count(pred):
     return c
 def needed(r, level): return {'L1': r['level1'], 'L2': r['level1'] or r['level2'], 'L3': True}[level]
 out = ['# OWASP ASVS 4.0.3 assessment', '',
-       'A self assessment of Extrafemi Seal against every requirement in the OWASP Application Security Verification Standard 4.0.3',
+       'A self assessment of Seal against every requirement in the OWASP Application Security Verification Standard 4.0.3',
        f'({len(rows)} listed, {len(rows) - len(live)} deleted or merged by OWASP, so {len(live)} assessed). Done by the people who wrote the code, in December 2026, from the code, the tests',
        'and the live configuration. **It has not been independently verified, and there has been no penetration test.** Treat "Met" as',
        '"we believe so, and here is the evidence", not as certification.', '',

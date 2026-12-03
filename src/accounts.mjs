@@ -69,11 +69,11 @@ export async function overLimit(env, kind, id, max, windowMs = 3.6e6) {
 async function sendCode(env, email, code) {
   if (env.MAIL_MOCK === '1') { (globalThis.__mail = globalThis.__mail || []).push({ email, code }); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
-  const text = `Your Extrafemi Seal code is ${code}.\n\nIt works for ${CODE_MIN} minutes and can be used once. If you did not ask for it, you can ignore this email.`;
+  const text = `Your Seal code is ${code}.\n\nIt works for ${CODE_MIN} minutes and can be used once. If you did not ask for it, you can ignore this email.`;
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Your Extrafemi Seal code', text }),
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Your Seal code', text }),
     });
     if (!r.ok) console.error('MAIL SEND FAILED', r.status);
     return r.ok;

@@ -7,7 +7,7 @@ Anyone who trusts the witness no longer has to trust the log operator not to sho
 different people.
 
 This is a small Cloudflare Worker that implements the C2SP `tlog-witness` protocol and the
-`tlog-cosignature/v1` signature. It follows any logs you list, not only Extrafemi Seal's.
+`tlog-cosignature/v1` signature. It follows any logs you list, not only Seal's.
 
 ## Run one
 
@@ -21,9 +21,9 @@ npx wrangler deploy
 ```
 
 `LOGS` is a comma separated list of `origin|log key name|log public key (raw 32 bytes, base64)`. For
-Extrafemi Seal: `seal.extrafemi.com/log|seal.extrafemi.com|lvOOBXcwN/2annLVBeEZAvFZcwQNNUztUa4S10Dwbgs=`.
+Seal: `seal.extrafemi.com/log|seal.extrafemi.com|lvOOBXcwN/2annLVBeEZAvFZcwQNNUztUa4S10Dwbgs=`.
 
-Then tell the log operator your witness name, URL and public key. Extrafemi Seal asks witnesses listed in
+Then tell the log operator your witness name, URL and public key. Seal asks witnesses listed in
 its `WITNESSES` setting to cosign each daily checkpoint, and publishes the list at `/log/witnesses`.
 
 ## Why independence matters

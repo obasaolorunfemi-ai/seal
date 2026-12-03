@@ -3,25 +3,25 @@ head='''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>%(title)s | Extrafemi Seal</title>
+<title>%(title)s | Seal</title>
 <meta name="description" content="%(desc)s">
 <meta name="color-scheme" content="light dark">
 <link rel="stylesheet" href="/doc.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><div class="wrap bar"><a class="brand" href="/">Extrafemi <b>Seal</b></a>
+<header><div class="wrap bar"><a class="brand" href="/"><b>Seal</b></a>
 <nav class="nav" aria-label="Main"><a href="/">Check or seal a file</a><a href="/spec">Spec</a><a href="/api">API</a><a href="/status">Status</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></div></header>
 <main class="wrap doc" id="main">
 <section class="hero"><p class="label"><span class="num">%(kicker)s</span></p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></section>
 %(body)s
 </main>
-<footer><div class="wrap inner"><p>Extrafemi Seal · <a href="/spec">Specification</a> · <a href="/api">API</a> · <a href="/status">Status</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a></p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></footer>
+<footer><div class="wrap inner"><p>Seal · <a href="/spec">Specification</a> · <a href="/api">API</a> · <a href="/status">Status</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a></p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></footer>
 </body>
 </html>
 '''
 pages={}
-pages['spec']=dict(title='Specification',desc='How an Extrafemi Seal is made, stored, logged and checked. Open, built on IETF and W3C standards.',kicker='Specification · Version 1',h1='How a seal <em>works.</em>',
+pages['spec']=dict(title='Specification',desc='How a seal is made, stored, logged and checked. Open, built on IETF and W3C standards.',kicker='Specification · Version 1',h1='How a seal <em>works.</em>',
 lede='This page describes the seal precisely enough for anyone to check one without our software. It is built on published standards, listed at the end.',
 body='''
 <h2>What a seal says</h2>
@@ -103,10 +103,10 @@ ots verify seal-log-DAY.ots</pre>
 <tr><td>RFC 9116</td><td>security.txt.</td></tr>
 </tbody></table></div>
 ''')
-pages['terms']=dict(title='Terms',desc='The terms for using Extrafemi Seal.',kicker='Terms · Version 1',h1='Terms of <em>use.</em>',lede='Plain terms for a free service. Please read the section on what a seal does and does not prove.',
+pages['terms']=dict(title='Terms',desc='The terms for using Seal.',kicker='Terms · Version 1',h1='Terms of <em>use.</em>',lede='Plain terms for a free service. Please read the section on what a seal does and does not prove.',
 body='''
 <h2>1. The service</h2>
-<p>Extrafemi Seal, run by Extrafemi Labs, lets you record the fingerprint of a file with a signed time and your partly hidden email address, and lets anyone check a file against those records. It is free, with a limit of 20 seals a day per account, and it may change or stop.</p>
+<p>Seal, run by Extrafemi Labs, lets you record the fingerprint of a file with a signed time and your partly hidden email address, and lets anyone check a file against those records. It is free, with a limit of 20 seals a day per account, and it may change or stop.</p>
 <h2>2. What a seal proves</h2>
 <p>A seal shows that a file with a given fingerprint was recorded by the holder of an email address at a given time. It does not show that the contents are true, lawful or original, that the sealer wrote them, or who the sealer is beyond their email address and any domain they have proved. A seal is evidence, not a legal signature or a certificate. It is not a qualified electronic signature or time stamp. Ask a lawyer before relying on one in a legal matter.</p>
 <h2>3. Your account</h2>
@@ -121,7 +121,7 @@ body='''
 <p>We may update these terms and will date the change on this page. Using the service after a change means you accept it.</p>
 <p class="cap">Version 1, December 2026.</p>
 ''')
-pages['privacy']=dict(title='Privacy',desc='What Extrafemi Seal stores, and what it does not.',kicker='Privacy · Version 1',h1='What we <em>keep.</em>',lede='Short version: your files never reach us. We keep a fingerprint, a time, and a partly hidden email address.',
+pages['privacy']=dict(title='Privacy',desc='What Seal stores, and what it does not.',kicker='Privacy · Version 1',h1='What we <em>keep.</em>',lede='Short version: your files never reach us. We keep a fingerprint, a time, and a partly hidden email address.',
 body='''
 <h2>What we do not collect</h2>
 <p>Your files. A file is read in your browser to work out its fingerprint, and only the fingerprint is sent. We do not run analytics on this site and we do not set advertising or tracking cookies.</p>
@@ -141,7 +141,7 @@ body='''
 <p>You can withdraw any seal, and you can delete your account from the page where you manage your seals. Deleting removes your account record, your domains and your titles. Your seals stay in the registry and the log, without them, because other people may rely on them, and the log cannot be rewritten.</p>
 <p class="cap">Version 1, December 2026.</p>
 ''')
-pages['security']=dict(title='Security',desc='How to report a security problem with Extrafemi Seal, and how we protect the signing key.',kicker='Security · Policy',h1='Report a <em>problem.</em>',lede='If you find a way to forge a seal, read data that is not yours or take the service down, please tell us. We will thank you.',
+pages['security']=dict(title='Security',desc='How to report a security problem with Seal, and how we protect the signing key.',kicker='Security · Policy',h1='Report a <em>problem.</em>',lede='If you find a way to forge a seal, read data that is not yours or take the service down, please tell us. We will thank you.',
 body='''
 <h2>How to report</h2>
 <p>Use the contact form at <a href="https://extrafemi.com/contact">extrafemi.com/contact</a> and put "Seal security" in the message. Give us the steps to reproduce it. Please do not publish the problem until we have had a reasonable time, which we ask to be 90 days, to fix it. Our machine readable contact is at <a href="/.well-known/security.txt">/.well-known/security.txt</a> (RFC 9116).</p>

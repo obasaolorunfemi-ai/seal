@@ -1,7 +1,7 @@
 {
  "openapi": "3.1.0",
  "info": {
-  "title": "Extrafemi Seal API",
+  "title": "Seal API",
   "version": "1.0.0",
   "summary": "Seal files and batches, check seals, read the public transparency log.",
   "description": "Seals record that a file with a given SHA 256 fingerprint was sealed by someone, at a time, in a public log. Files are never uploaded: you send only the fingerprint. Checking is free and needs no account. See https://seal.extrafemi.com/spec for the formats.",

@@ -1,4 +1,4 @@
-"""Extrafemi Seal: check seals, certificates, batch receipts, Merkle proofs and log checkpoints in Python.
+"""Seal: check seals, certificates, batch receipts, Merkle proofs and log checkpoints in Python.
 
 Needs only the `cryptography` package. Checking works offline with the published public keys.
 Payload seals (the hidden text products put in their own PDFs) are not supported here; file seals, JWS seals,

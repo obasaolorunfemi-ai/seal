@@ -1,4 +1,4 @@
-# Extrafemi Seal
+# Seal
 
 An open registry: anyone with an email account can seal a file (its SHA 256 fingerprint is made in their browser, the file never arrives), and anyone can check one. Products seal their own documents too.
 

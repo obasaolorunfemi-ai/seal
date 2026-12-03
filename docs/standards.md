@@ -1,6 +1,6 @@
 # Standards and practices
 
-What Extrafemi Seal adopts, and where each stands. "Done" means it is built and has a test. "You" means
+What Seal adopts, and where each stands. "Done" means it is built and has a test. "You" means
 it needs an action in a dashboard that code cannot do.
 
 ## Formats and cryptography

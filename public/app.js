@@ -1,4 +1,4 @@
-// The Extrafemi Seal page: check any file, sign in, seal a file, manage your seals and domains.
+// The Seal page: check any file, sign in, seal a file, manage your seals and domains.
 // Everything a person types or a seal says goes in with textContent, never as HTML.
 import { scan, sha256Hex, embedAny, addDocTimeStamp, sniff, makeSidecar, scanSidecar } from './seal.js';
 import { stampPdf } from './stamp.js';

@@ -1,4 +1,4 @@
-// The Extrafemi Seal Worker.
+// The Seal Worker.
 //   Local:   npm run dev        (D1 runs locally; secrets come from .dev.vars)
 //   Deploy:  npm run deploy
 // One time setup:

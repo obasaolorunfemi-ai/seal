@@ -1,4 +1,4 @@
-// Package extrafemiseal checks Extrafemi Seal seals, sidecar certificates, batch receipts, Merkle proofs and
+// Package extrafemiseal checks seals made by Seal, sidecar certificates, batch receipts, Merkle proofs and
 // signed log checkpoints. It uses only the Go standard library, and checking works offline with the public keys.
 //
 // File seals (PDF, Word, Excel, EPUB, ZIP, PNG, JPEG, GIF, MP4), sidecar certificates and batch receipts are

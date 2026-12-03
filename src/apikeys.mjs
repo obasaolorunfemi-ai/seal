@@ -135,6 +135,6 @@ export async function handleWebhooks(request, env, path) {
   const own = await env.DB.prepare('SELECT id, url FROM webhooks WHERE id = ?1 AND acct = ?2 AND active = 1').bind(String(body.id || ''), user.id).first();
   if (!own) return json(404, { error: 'No such webhook.' });
   if (path === '/v1/webhooks/remove') { await env.DB.prepare('UPDATE webhooks SET active = 0 WHERE id = ?1').bind(own.id).run(); return json(200, { ok: true }); }
-  if (path === '/v1/webhooks/test') { const st = await sendOne(env, own, 'ping', { message: 'Hello from Extrafemi Seal.' }); return json(200, { status: st }); }
+  if (path === '/v1/webhooks/test') { const st = await sendOne(env, own, 'ping', { message: 'Hello from Seal.' }); return json(200, { status: st }); }
   return json(404, { error: 'Not found.' });
 }

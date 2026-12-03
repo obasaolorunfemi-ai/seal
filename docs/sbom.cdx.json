@@ -24,7 +24,7 @@
       "name": "seal",
       "version": "0.1.0",
       "scope": "required",
-      "description": "Extrafemi Seal: a signed seal hidden inside a document, a Worker that issues them, and a page that scans them. Used by Fieldstone, Whetstone, Inkstone and SignSecure.",
+      "description": "Seal: a signed seal hidden inside a document, a Worker that issues them, and a page that scans them. Used by Fieldstone, Whetstone, Inkstone and SignSecure.",
       "purl": "pkg:npm/extrafemi-seal@0.1.0",
       "properties": [
         {

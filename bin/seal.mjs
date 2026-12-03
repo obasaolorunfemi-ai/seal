@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Extrafemi Seal command line checker. Needs Node 20 or later.
+// Seal command line checker. Needs Node 20 or later.
 //   seal verify <file> [--keys keys.json] [--offline] [--sidecar file.seal.json]   check the seal inside a file (PDF, Word, image, video...) or against its certificate
 //   seal check <file>       [--offline]                      is this exact file (any type) in the registry?
 //   seal hash <file>                                         print the SHA 256 fingerprint

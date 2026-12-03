@@ -124,7 +124,7 @@ export async function badge(env, id) {
   const row = /^[A-Za-z0-9:_.-]{3,80}$/.test(id) ? await env.DB.prepare("SELECT t, revoked FROM seals WHERE p = 'user' AND id = ?1").bind(id).first() : null;
   const [label, colour] = !row ? ['Not found', '#6a6862'] : row.revoked ? ['Withdrawn', '#b3261e'] : ['Sealed ' + new Date(row.t).toISOString().slice(0, 10), '#14633a'];
   const w1 = 52, w2 = 12 + label.length * 6.4;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w1 + w2}" height="22" role="img" aria-label="Extrafemi Seal: ${esc(label)}"><title>Extrafemi Seal: ${esc(label)}</title><rect width="${w1}" height="22" fill="#101010"/><rect x="${w1}" width="${w2}" height="22" fill="${colour}"/><g fill="#fff" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="700"><text x="8" y="15">SEAL</text><text x="${w1 + 6}" y="15" font-weight="400">${esc(label)}</text></g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w1 + w2}" height="22" role="img" aria-label="Seal: ${esc(label)}"><title>Seal: ${esc(label)}</title><rect width="${w1}" height="22" fill="#101010"/><rect x="${w1}" width="${w2}" height="22" fill="${colour}"/><g fill="#fff" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="700"><text x="8" y="15">SEAL</text><text x="${w1 + 6}" y="15" font-weight="400">${esc(label)}</text></g></svg>`;
   return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=300', ...SAFE, 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", ...CORS } });
 }
 

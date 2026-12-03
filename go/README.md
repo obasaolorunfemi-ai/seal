@@ -1,6 +1,6 @@
-# Extrafemi Seal for Go
+# Seal for Go
 
-Check [Extrafemi Seal](https://seal.extrafemi.com) seals with the Go standard library only. Works offline with the public keys.
+Check seals made by [Seal](https://seal.extrafemi.com) with the Go standard library only. Works offline with the public keys.
 
 ```go
 import seal "github.com/obasaolorunfemi-ai/seal/go"

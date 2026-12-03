@@ -1,6 +1,6 @@
 # OWASP ASVS 4.0.3 assessment
 
-A self assessment of Extrafemi Seal against every requirement in the OWASP Application Security Verification Standard 4.0.3
+A self assessment of Seal against every requirement in the OWASP Application Security Verification Standard 4.0.3
 (286 listed, 8 deleted or merged by OWASP, so 278 assessed). Done by the people who wrote the code, in December 2026, from the code, the tests
 and the live configuration. **It has not been independently verified, and there has been no penetration test.** Treat "Met" as
 "we believe so, and here is the evidence", not as certification.

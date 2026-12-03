@@ -1,4 +1,4 @@
-// The Extrafemi Seal Worker: an open registry of seals. Anyone with an account can seal a file (its
+// The Seal Worker: an open registry of seals. Anyone with an account can seal a file (its
 // fingerprint is made in their browser; the file never arrives), and anyone can check one.
 // Products (Fieldstone, Whetstone, Inkstone, SignSecure) seal documents they produce with a product key.
 //

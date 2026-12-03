@@ -1,6 +1,6 @@
 # extrafemi-seal (Python)
 
-Check [Extrafemi Seal](https://seal.extrafemi.com) seals in Python, offline if you hold the public keys.
+Check seals made by [Seal](https://seal.extrafemi.com) in Python, offline if you hold the public keys.
 
 ```python
 import extrafemi_seal as seal
