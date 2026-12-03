@@ -837,6 +837,42 @@
     ]
    }
   },
+  "/v1/export": {
+   "get": {
+    "summary": "Export my data",
+    "description": "Everything held about the signed in account as a JSON download: seals, verified domains, API key labels and webhooks. Needs a sign in cookie.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "A JSON file",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   }
+  },
   "/v1/account/delete": {
    "post": {
     "summary": "Delete the account",

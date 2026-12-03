@@ -1,0 +1,63 @@
+{
+  "name": "@extrafemi-ai/seal",
+  "version": "0.1.0",
+  "description": "Seal and check files with Extrafemi Seal: Ed25519 JWS seals inside PDF, Word, images and more, sidecar certificates, batch Merkle receipts, signed transparency log checkpoints. No dependencies.",
+  "type": "module",
+  "main": "./lib/seal.js",
+  "exports": {
+    ".": "./lib/seal.js",
+    "./merkle": "./lib/merkle.js",
+    "./batch": "./lib/batch.js",
+    "./note": "./lib/note.js",
+    "./cosign": "./lib/cosign.js",
+    "./tsr": "./lib/tsr.js",
+    "./ots": "./lib/ots.js",
+    "./stamp": "./lib/stamp.js",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "seal": "./bin/seal.mjs"
+  },
+  "files": [
+    "lib",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "pdf-lib": "1.17.1"
+  },
+  "peerDependenciesMeta": {
+    "pdf-lib": {
+      "optional": true
+    }
+  },
+  "keywords": [
+    "seal",
+    "signature",
+    "jws",
+    "ed25519",
+    "merkle",
+    "transparency-log",
+    "pdf",
+    "rfc3161",
+    "opentimestamps",
+    "c2sp"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/obasaolorunfemi-ai/seal.git"
+  },
+  "homepage": "https://seal.extrafemi.com",
+  "bugs": {
+    "url": "https://github.com/obasaolorunfemi-ai/seal/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

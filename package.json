@@ -11,7 +11,8 @@
     "keygen": "node scripts/keygen.mjs",
     "sync": "node scripts/sync.mjs",
     "test:witness": "node test/witness.test.mjs",
-    "sbom": "npm sbom --sbom-format cyclonedx --omit dev > docs/sbom.cdx.json"
+    "sbom": "npm sbom --sbom-format cyclonedx --omit dev > docs/sbom.cdx.json",
+    "package": "node scripts/package.mjs"
   },
   "devDependencies": {
     "@seriousme/openapi-schema-validator": "^2.12.0",

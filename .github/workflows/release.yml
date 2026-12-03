@@ -1,0 +1,44 @@
+# Publishes the JavaScript package with npm provenance and the Python package to PyPI when a version tag is pushed (v0.1.0).
+# Needs repository secrets NPM_TOKEN and, for Python, PYPI_API_TOKEN. Nothing is published until you push a tag.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm test
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install cryptography && PYTHONPATH=python python -m unittest discover python/tests
+      - uses: actions/setup-go@v5
+        with: { go-version: '1.22' }
+      - run: cd go && go test ./...
+  npm:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, registry-url: 'https://registry.npmjs.org' }
+      - run: npm ci && npm run package
+      - run: npm publish --provenance --access public
+        working-directory: packages/seal
+        env: { NODE_AUTH_TOKEN: '${{ secrets.NPM_TOKEN }}' }
+  pypi:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install build twine && python -m build python && twine upload python/dist/*
+        env: { TWINE_USERNAME: __token__, TWINE_PASSWORD: '${{ secrets.PYPI_API_TOKEN }}' }
