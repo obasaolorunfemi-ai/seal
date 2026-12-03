@@ -5,7 +5,7 @@ Check seals made by [Seal](https://seal.extrafemi.com) with the Go standard libr
 ```go
 import seal "github.com/obasaolorunfemi-ai/seal/go"
 
-keys := []seal.Key{ /* from https://seal.extrafemi.com/.well-known/seal-keys.json */ }
+keys := seal.BuiltinKeys // the keys at release; or load https://seal.extrafemi.com/.well-known/seal-keys.json
 data, _ := os.ReadFile("contract.pdf")
 r := seal.Scan(data, keys, nil)          // nil lookup stays offline
 fmt.Println(r.Status, r.Message)           // genuine, altered, revoked, unknown-key or no-seal

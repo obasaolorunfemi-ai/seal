@@ -5,7 +5,7 @@ Check seals made by [Seal](https://seal.extrafemi.com) in Python, offline if you
 ```python
 import extrafemi_seal as seal
 
-keys = seal.fetch_keys()                       # or load keys.json and stay offline
+keys = seal.fetch_keys()                       # current keys from the registry, or seal.builtin_keys() to stay offline
 result = seal.scan(open("contract.pdf", "rb").read(), keys, seal.make_lookup())
 print(result["status"], result["message"])      # genuine, altered, revoked, unknown-key or no-seal
 

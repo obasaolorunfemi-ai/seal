@@ -70,6 +70,9 @@ node test/file.test.mjs               # file seals on four PDF makers
 npm run dev                           # then, in another shell:
 node test/worker.test.mjs http://localhost:8787      # product sealing
 node test/accounts.test.mjs http://localhost:8787    # accounts, seals, domains (needs MAIL_MOCK=1, USER_DAILY_LIMIT=5 in .dev.vars)
+node test/passkey.test.mjs http://localhost:8787     # passkeys with a software authenticator (needs RP_ORIGIN=http://localhost:8787)
+node test/abuse.test.mjs http://localhost:8787       # reports, operator takedown, the keys document seal (needs ADMIN_KEY in .dev.vars)
+# the local limits are real: between runs, npx wrangler d1 execute seal --local --command "DELETE FROM rate; DELETE FROM usage;"
 ```
 
 ## Standards

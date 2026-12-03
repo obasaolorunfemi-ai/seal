@@ -25,6 +25,7 @@
 <h2>How we protect the signing key</h2>
 <ul>
 <li>The signing key is a secret of the Worker and is never in the repository. The public key is published in several standard places.</li>
+<li>The public keys document is itself sealed. Whenever it changes, the service seals its exact bytes (issuer <code>seal</code>, id <code>KEYS-</code> plus the first 16 characters of its SHA 256) and the seal goes into the log, so a change to the keys is a dated, public event. Each library carries the keys of its release and the hash of that document.</li>
 <li>Keys have an id, so a new key can be added and the old one kept for checking older seals. The plan for rotation is to add a new key, sign with it from a set date, and keep both public keys listed.</li>
 <li>Every seal is in a public log whose checkpoints are anchored outside Extrafemi, so a misused key cannot rewrite or backdate history.</li>
 <li>Each product has its own key to ask for seals, and a seal always names the product the key belongs to.</li>

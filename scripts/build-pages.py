@@ -134,7 +134,7 @@ body='''
 <li><strong>Rate limit counters:</strong> a keyed hash of your network address, for about two hours, to limit abuse.</li>
 </ul>
 <h2>Who else sees data</h2>
-<p>Resend sends the sign in email, so it sees your email address and the code. API keys are stored only as a keyed hash; webhook addresses you add are stored so we can call them. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
+<p>If you add a passkey we keep only its public key, a name you give it and when it was last used. If you report a seal we keep what you wrote, and the email address if you gave one, for a year. We also delete, each day, old sign in codes, rate counters, usage counts, webhook delivery records and alerts. Resend sends the sign in email, so it sees your email address and the code. API keys are stored only as a keyed hash; webhook addresses you add are stored so we can call them. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
 <h2>A cookie</h2>
 <p>When you sign in we set one cookie that keeps you signed in for 30 days. It is not used for anything else.</p>
 <h2>Your choices</h2>
@@ -153,6 +153,7 @@ body='''
 <h2>How we protect the signing key</h2>
 <ul>
 <li>The signing key is a secret of the Worker and is never in the repository. The public key is published in several standard places.</li>
+<li>The public keys document is itself sealed. Whenever it changes, the service seals its exact bytes (issuer <code>seal</code>, id <code>KEYS-</code> plus the first 16 characters of its SHA 256) and the seal goes into the log, so a change to the keys is a dated, public event. Each library carries the keys of its release and the hash of that document.</li>
 <li>Keys have an id, so a new key can be added and the old one kept for checking older seals. The plan for rotation is to add a new key, sign with it from a set date, and keep both public keys listed.</li>
 <li>Every seal is in a public log whose checkpoints are anchored outside Extrafemi, so a misused key cannot rewrite or backdate history.</li>
 <li>Each product has its own key to ask for seals, and a seal always names the product the key belongs to.</li>
@@ -204,7 +205,7 @@ function valid(header, body, secret) {
 <p>Reserve an id (<code>POST /v1/seal/reserve</code>), print <code>https://seal.extrafemi.com/v/&lt;id&gt;</code> as a QR code on the file, fingerprint the finished file, then seal it with <code>{"h": ..., "id": ...}</code>. The library has <code>stampPdf</code> for PDFs. To show status on a web page: <code>&lt;script src="https://seal.extrafemi.com/badge.js" data-seal="S-XXXXXXXXXXXXXXXX"&gt;&lt;/script&gt;</code>, or use the image at <code>/badge/&lt;id&gt;.svg</code>.</p>
 
 <h2>Limits</h2>
-<p>20 seals a day per account (a batch counts as one), 256 items per batch, 5 API keys and 3 webhooks per account, request bodies up to 64 KB (1 MB for batches). Errors are JSON: <code>{"error": "..."}</code>.</p>
+<p>20 seals a day per account, or 5 a day for the first 3 days of an account (a batch counts as one), 256 items per batch, 5 API keys and 3 webhooks per account, request bodies up to 64 KB (1 MB for batches). Errors are JSON: <code>{"error": "..."}</code>.</p>
 ''')
 
 import sys

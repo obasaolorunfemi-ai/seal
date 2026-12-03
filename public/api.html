@@ -55,7 +55,7 @@ function valid(header, body, secret) {
 <p>Reserve an id (<code>POST /v1/seal/reserve</code>), print <code>https://seal.extrafemi.com/v/&lt;id&gt;</code> as a QR code on the file, fingerprint the finished file, then seal it with <code>{"h": ..., "id": ...}</code>. The library has <code>stampPdf</code> for PDFs. To show status on a web page: <code>&lt;script src="https://seal.extrafemi.com/badge.js" data-seal="S-XXXXXXXXXXXXXXXX"&gt;&lt;/script&gt;</code>, or use the image at <code>/badge/&lt;id&gt;.svg</code>.</p>
 
 <h2>Limits</h2>
-<p>20 seals a day per account (a batch counts as one), 256 items per batch, 5 API keys and 3 webhooks per account, request bodies up to 64 KB (1 MB for batches). Errors are JSON: <code>{"error": "..."}</code>.</p>
+<p>20 seals a day per account, or 5 a day for the first 3 days of an account (a batch counts as one), 256 items per batch, 5 API keys and 3 webhooks per account, request bodies up to 64 KB (1 MB for batches). Errors are JSON: <code>{"error": "..."}</code>.</p>
 
 </main>
 <footer><div class="wrap inner"><p>Seal · <a href="/spec">Specification</a> · <a href="/api">API</a> · <a href="/status">Status</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a></p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></footer>

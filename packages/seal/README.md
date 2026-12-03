@@ -17,6 +17,8 @@ const r = await scan(new Uint8Array(fileBytes), { keys, lookup });
 console.log(r.status, r.message);   // genuine, altered, revoked, unknown-key or no-seal
 ```
 
+The keys that were current at release are built in, so you can check offline: `import { SEAL_KEYS } from '@extrafemi-ai/seal/keys'` and pass `keys: SEAL_KEYS`. The registry seals its own keys document in the public log, and `KEYS_SHA256` is the hash to look up.
+
 Other entry points: `@extrafemi-ai/seal/batch` (batch receipts), `/merkle` (RFC 9162 proofs), `/note` and `/cosign` (signed log checkpoints and witnesses), `/ots` and `/tsr` (Bitcoin and RFC 3161 time proofs), `/stamp` (visible QR stamp).
 
 Sealing a PDF needs `pdf-lib` 1.17.1 (an optional peer dependency); checking file seals does not.

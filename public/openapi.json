@@ -37,6 +37,14 @@
   },
   {
    "name": "Keys"
+  },
+  {
+   "name": "Passkeys",
+   "description": "Sign in and step up with a fingerprint, face or device PIN."
+  },
+  {
+   "name": "Abuse",
+   "description": "Reporting and withdrawing seals."
   }
  ],
  "paths": {
@@ -1936,6 +1944,482 @@
     },
     "security": []
    }
+  },
+  "/v1/report": {
+   "post": {
+    "summary": "Report a seal",
+    "description": "Tell the operator a seal looks like it is being used to mislead people. Public. Limited to a few reports an hour from one connection.",
+    "tags": [
+     "Abuse"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "p": {
+          "type": "string",
+          "description": "The issuer, user by default"
+         },
+         "id": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string",
+          "description": "10 to 1000 characters"
+         },
+         "contact": {
+          "type": "string",
+          "description": "An email for a reply, optional"
+         }
+        },
+        "required": [
+         "id",
+         "reason"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/admin/revoke": {
+   "post": {
+    "summary": "Withdraw any seal (operator)",
+    "description": "Only the operator, with the ADMIN_KEY. Marks a seal withdrawn and logs the reason. Not available to accounts or products.",
+    "tags": [
+     "Abuse"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "adminKey": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "p": {
+          "type": "string"
+         },
+         "id": {
+          "type": "string"
+         },
+         "reason": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "p",
+         "id"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/passkeys": {
+   "get": {
+    "summary": "List my passkeys",
+    "description": "The passkeys on the signed in account.",
+    "tags": [
+     "Passkeys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   }
+  },
+  "/v1/passkey/register/options": {
+   "post": {
+    "summary": "Start adding a passkey",
+    "description": "Returns a one time challenge and the options for navigator.credentials.create. Needs a recent sign in, and the passkey sign in if the account already has a passkey.",
+    "tags": [
+     "Passkeys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   }
+  },
+  "/v1/passkey/register/verify": {
+   "post": {
+    "summary": "Finish adding a passkey",
+    "description": "Send the browser's attestation response. Only the public key is kept.",
+    "tags": [
+     "Passkeys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "label": {
+          "type": "string"
+         },
+         "response": {
+          "type": "object"
+         }
+        },
+        "required": [
+         "response"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/passkey/login/options": {
+   "post": {
+    "summary": "Start a passkey sign in",
+    "description": "Returns a one time challenge for navigator.credentials.get. No email is needed: the passkey names the account.",
+    "tags": [
+     "Passkeys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/v1/passkey/login/verify": {
+   "post": {
+    "summary": "Finish a passkey sign in",
+    "description": "Send the browser's assertion response. Sets the session cookie, marked as made with a passkey.",
+    "tags": [
+     "Passkeys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "response": {
+          "type": "object"
+         }
+        },
+        "required": [
+         "id",
+         "response"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/passkey/remove": {
+   "post": {
+    "summary": "Remove a passkey",
+    "description": "Needs a passkey session when the account has a passkey.",
+    "tags": [
+     "Passkeys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "id": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "id"
+        ]
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -1955,6 +2439,11 @@
     "type": "http",
     "scheme": "bearer",
     "description": "A product key, issued to Fieldstone, Whetstone, Inkstone or SignSecure."
+   },
+   "adminKey": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "The operator's ADMIN_KEY. Held only by the operator."
    }
   },
   "schemas": {
