@@ -29,6 +29,7 @@
 			"database_id": "463660de-351e-4289-855d-0563c2ee4367"
 		}
 	],
+	"routes": [{ "pattern": "seal.extrafemi.com", "custom_domain": true }],
 	"observability": {
 		"enabled": true
 	},
