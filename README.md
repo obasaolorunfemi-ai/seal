@@ -1,5 +1,14 @@
 # Extrafemi Seal
 
+An open registry: anyone with an email account can seal a file (its SHA 256 fingerprint is made in their browser, the file never arrives), and anyone can check one. Products seal their own documents too.
+
+Two kinds of seal share one registry:
+
+- **File seals** (anyone, `v: 2`): the seal covers the file's own bytes. For a PDF it is added as an incremental update after the last page, like an Adobe signature's byte range, so any change to the original shows. Other file types are checked by fingerprint against the registry (`GET /v1/by-hash`).
+- **Payload seals** (products, `v: 1`): the seal covers hidden text a product puts in its PDF.
+
+Signing in is by emailed code. Seals show a partly hidden email, plus any domain the sealer proved with a DNS TXT record at `_extrafemi-seal.<domain>`. 20 free seals a day per account (`USER_DAILY_LIMIT`).
+
 A signed seal hidden inside a document, a Worker that issues the seals, and a page that scans them.
 Used by Fieldstone, Whetstone, Inkstone and SignSecure.
 
@@ -24,6 +33,9 @@ Nothing is drawn on a page.
 npx wrangler d1 create seal          # put the id in wrangler.jsonc
 npm run keygen -- k1                 # already done for k1; the private key is in .secrets/
 npx wrangler secret put SEAL_PRIVATE_KEY < .secrets/SEAL_PRIVATE_KEY
+npx wrangler secret put AUTH_SECRET        # 32+ random characters, signs the sign in cookie
+npx wrangler secret put RESEND_API_KEY     # sends the sign in code
+npx wrangler secret put MAIL_FROM          # a sender on a domain verified at Resend
 npx wrangler secret put KEY_FIELDSTONE   # long random strings, one per product
 npx wrangler secret put KEY_WHETSTONE
 npx wrangler secret put KEY_INKSTONE
@@ -50,6 +62,8 @@ same data you seal.
 
 ```
 npm test                              # the library, offline
+node test/file.test.mjs               # file seals on four PDF makers
 npm run dev                           # then, in another shell:
-node test/worker.test.mjs http://localhost:8787
+node test/worker.test.mjs http://localhost:8787      # product sealing
+node test/accounts.test.mjs http://localhost:8787    # accounts, seals, domains (needs MAIL_MOCK=1, USER_DAILY_LIMIT=5 in .dev.vars)
 ```
