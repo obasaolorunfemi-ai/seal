@@ -6,6 +6,7 @@ import { signJws, canonicalize, ISSUER, unb64u } from '../lib/seal.js';
 import { json, CORS } from './http.mjs';
 import { init } from './db.mjs';
 import { publicRecord } from './seals.mjs';
+import { witnessesOf } from './witness.mjs';
 import { currentCheckpoint, inclusionProof, consistencyProof, logSize, rootAt, dailyList, daily, ensureDaily, unb64 } from './log.mjs';
 
 const PUBLIC = { ...CORS, 'Cache-Control': 'public, max-age=300' };
@@ -89,6 +90,7 @@ export async function logRoutes(request, env, url, path, ctx) {
     if (!(from >= 1 && from <= to && to <= (await logSize(env)))) return json(400, { error: 'Send from and to, with 1 <= from <= to <= size.' }, CORS);
     return json(200, { from, to, fromRoot: await rootAt(env, from), toRoot: await rootAt(env, to), path: await consistencyProof(env, from, to) }, CORS);
   }
+  if (path === '/log/witnesses') return json(200, { witnesses: witnessesOf(env).map((w) => ({ name: w.name, url: w.url, publicKey: w.publicKey })) }, PUBLIC);
   if (path === '/log/daily') return json(200, { days: await dailyList(env) }, PUBLIC);
   const m = /^\/log\/daily\/(\d{4}-\d\d-\d\d)(?:\.(ots|tsr))?$/.exec(path);
   if (m) {
@@ -99,7 +101,7 @@ export async function logRoutes(request, env, url, path, ctx) {
       const t = (d.anchors.tsr || []).find((x) => x.tsa === (url.searchParams.get('tsa') || 'freetsa.org')) || (d.anchors.tsr || [])[0];
       return t ? text(unb64(t.tsr), 'application/timestamp-reply', { 'Content-Disposition': `attachment; filename="seal-log-${m[1]}-${t.tsa}.tsr"` }) : json(404, { error: 'Not stamped yet.' }, CORS);
     }
-    return json(200, { day: d.day, size: d.size, root: d.root, checkpoint: d.note, timestamps: (d.anchors.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: !!d.anchors.ots, digest: d.anchors.digest || null,
+    return json(200, { day: d.day, size: d.size, root: d.root, checkpoint: d.note, cosigned: (d.cosigs || '').split('\n').filter(Boolean).map((l) => l.split(' ')[1]), cosignedNote: d.cosigs ? d.note.replace(/\n+$/, '') + '\n' + d.cosigs : null, timestamps: (d.anchors.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: !!d.anchors.ots, digest: d.anchors.digest || null,
       verify: 'The time stamps and the .ots file are over SHA 256 of the checkpoint body (the first three lines of the note). See /spec.' }, PUBLIC);
   }
   return json(404, { error: 'Not found.' }, CORS);

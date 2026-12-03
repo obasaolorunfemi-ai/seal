@@ -1,0 +1,14 @@
+// A transparency log witness. Anyone can deploy one. See witness/README.md.
+{
+  "$schema": "https://workers.cloudflare.com/schemas/wrangler/config-schema.json",
+  "name": "seal-witness",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-10-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "seal-witness", "database_id": "REPLACE_WITH_D1_ID" }],
+  "vars": {
+    "WITNESS_NAME": "witness.example.org",
+    "WITNESS_PUBLIC_KEY": "REPLACE_WITH_PUBLIC_KEY_BASE64",
+    "LOGS": "seal.extrafemi.com/log|seal.extrafemi.com|lvOOBXcwN/2annLVBeEZAvFZcwQNNUztUa4S10Dwbgs="
+  },
+  "observability": { "enabled": true }
+}

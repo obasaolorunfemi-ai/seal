@@ -9,7 +9,8 @@
     "dev": "node scripts/sync.mjs && wrangler dev",
     "deploy": "node scripts/sync.mjs && wrangler deploy",
     "keygen": "node scripts/keygen.mjs",
-    "sync": "node scripts/sync.mjs"
+    "sync": "node scripts/sync.mjs",
+    "test:witness": "node test/witness.test.mjs"
   },
   "devDependencies": {
     "jose": "^6.2.19",

@@ -4,10 +4,13 @@
 //   seal check <file>       [--offline]                      is this exact file (any type) in the registry?
 //   seal hash <file>                                         print the SHA 256 fingerprint
 //   seal jws <token>        [--keys keys.json]               check a seal, credential or revocation list (a JWS)
+//   seal checkpoint [day]                                    check the log's checkpoint for a day (default today): log signature and witness cosignatures
 // By default it reads the public keys and asks the registry at https://seal.extrafemi.com.
 // With --keys and --offline it needs no network at all.
 import { readFileSync } from 'node:fs';
-import { scan, sha256Hex, verifyJws, parseJws } from '../lib/seal.js';
+import { scan, sha256Hex, verifyJws, parseJws, unb64u } from '../lib/seal.js';
+import { verifyNote } from '../lib/note.js';
+import { verifyCosignatures } from '../lib/cosign.js';
 
 const SITE = process.env.SEAL_URL || 'https://seal.extrafemi.com';
 const args = process.argv.slice(2);
@@ -50,6 +53,19 @@ if (cmd === 'hash' && target) {
   console.log(`${ok ? 'VALID' : 'NOT VALID'} (${header.typ || 'jws'}, key ${header.kid})`);
   console.log(JSON.stringify(payload, null, 2));
   process.exit(ok ? 0 : 1);
+} else if (cmd === 'checkpoint') {
+  const day = target || new Date().toISOString().slice(0, 10);
+  const d = await (await fetch(`${SITE}/log/daily/${day}`)).json();
+  if (!d.checkpoint) { console.log('NO CHECKPOINT for ' + day); process.exit(1); }
+  const keys = await loadKeys();
+  const note = d.cosignedNote || d.checkpoint;
+  const log = await verifyNote(d.checkpoint, 'seal.extrafemi.com', unb64u(keys[keys.length - 1].jwk.x));
+  console.log(log ? `LOG SIGNATURE VALID: size ${log.size}, root ${log.root}` : 'LOG SIGNATURE NOT VALID');
+  const ws = (await (await fetch(`${SITE}/log/witnesses`)).json()).witnesses.map((w) => ({ name: w.name, pub: Uint8Array.from(atob(w.publicKey), (c) => c.charCodeAt(0)) }));
+  const co = await verifyCosignatures(note, ws);
+  console.log(co.length ? `WITNESSES: ${co.map((c) => `${c.name} (${new Date(c.time * 1000).toISOString()})`).join(', ')}` : 'WITNESSES: none have cosigned this checkpoint');
+  console.log(`TIME STAMPS: ${(d.timestamps || []).map((t) => `${t.tsa} ${t.genTime}`).join(', ') || 'none yet'}; OpenTimestamps: ${d.opentimestamps ? 'submitted' : 'none yet'}`);
+  process.exit(log ? 0 : 1);
 } else {
   console.log('Usage: seal verify <file.pdf> | seal check <file> | seal hash <file> | seal jws <token>   [--keys keys.json] [--offline]');
   process.exit(target === undefined && !cmd ? 0 : 2);

@@ -39,6 +39,8 @@
 <p>The seal is added as an incremental update, after the last byte of the original file, which is left untouched. The update adds a stream object holding the line <code>EXTRAFEMI-SEAL-V2 </code> followed by base64url of <code>{"seal": "&lt;jws&gt;", "len": N}</code>, and a new copy of the document catalog that points to it with the key <code>/ExtrafemiSeal</code>. It uses a classic cross reference table or a cross reference stream, to match the file it extends.</p>
 <p><code>h</code> is the SHA 256 of the first <code>len</code> bytes, which are exactly the original file. To check: find the last <code>EXTRAFEMI-SEAL-V2 </code> marker, decode, verify the JWS, hash the first <code>len</code> bytes and compare with <code>h</code>. Anything added after the seal (a signature, a form field, a note) does not break it. Any change to the original does, as does a full re save by another program.</p>
 
+<h3>Document time stamps</h3>
+<p>A PDF can also carry a PAdES document time stamp (ETSI EN 319 142, ISO 32000 2): a signature of type <code>/DocTimeStamp</code> whose value is an RFC 3161 token over every byte of the file except the token's own slot. It proves the whole file, seal included, existed at that time, and readers such as Acrobat list it in their signature panel. It needs no certificate of ours. The authority's signature is what a reader checks.</p>
 <h2>Payload seals (products)</h2>
 <p>A product that draws its PDF from known data seals a canonical text of that data and hides the text in the PDF (Info key <code>/ExtrafemiPayload</code>, with the seal in <code>/ExtrafemiSeal</code> and in XMP under <code>https://seal.extrafemi.com/ns/1.0/</code>). <code>h</code> is the SHA 256 of that text.</p>
 
@@ -48,6 +50,7 @@
 <tr><td><code>GET /v1/by-hash?h=</code></td><td>Every seal over a file fingerprint, for any file type.</td></tr>
 <tr><td><code>GET /v1/credential?id=</code></td><td>The seal as a W3C Verifiable Credential 2.0 (JWT, <code>typ: vc+jwt</code>), issued by <code>did:web:seal.extrafemi.com</code>.</td></tr>
 <tr><td><code>GET /v1/revoked</code></td><td>A signed list of withdrawn seals (a JWS). Download and check it offline.</td></tr>
+<tr><td><code>POST /v1/timestamp</code></td><td>Relays a SHA 256 digest to a public time stamping authority and returns the RFC 3161 response, for adding a document time stamp to a PDF. Signed in or product key only.</td></tr>
 <tr><td><code>POST /v1/seal</code></td><td>People seal a fingerprint (signed in). <code>POST /v1/sign</code> is for products, with a product key.</td></tr>
 </tbody></table></div>
 
@@ -55,6 +58,8 @@
 <p>Every seal is a leaf in a Merkle tree built as in Certificate Transparency (RFC 6962, restated in RFC 9162). The leaf is <code>SHA 256(0x00 || jws)</code>, and an inner node is <code>SHA 256(0x01 || left || right)</code>.</p>
 <p>The tree root is signed as a checkpoint in the C2SP signed note format, at <a href="/log/checkpoint">/log/checkpoint</a>. It is three lines (origin <code>seal.extrafemi.com/log</code>, size, base64 root), a blank line, and a signature line starting with an em dash and the key name <code>seal.extrafemi.com</code>. The signature is Ed25519 over the three lines.</p>
 <p><code>GET /v1/log/proof?p=&amp;id=</code> returns an inclusion proof for a seal. <code>GET /v1/log/consistency?from=&amp;to=</code> returns a proof that a later tree contains an earlier one and nothing was changed. Both follow RFC 9162. With them, anyone can check that a seal is in the log and that we have not rewritten history.</p>
+<h3>Witnesses</h3>
+<p>A witness is an independent party that checks the log only grows and cosigns each daily checkpoint it has checked (C2SP tlog-witness, with the <code>cosignature/v1</code> signature). Cosignature lines are added under our signature line. The witnesses we ask, with their keys, are listed at <a href="/log/witnesses">/log/witnesses</a>, and anyone can run one: see <code>witness/</code> in the repository. A witness we run ourselves adds little. The value is in witnesses run by other organisations.</p>
 <h3>Daily anchors outside Extrafemi</h3>
 <p>On the first activity of each UTC day we fix that day's checkpoint and anchor it twice. It is time stamped by two independent authorities under RFC 3161 (FreeTSA and DigiCert), and committed to Bitcoin through OpenTimestamps. The digest in both is the SHA 256 of the checkpoint's three line body. Get them at <a href="/log/daily">/log/daily</a>, <code>/log/daily/&lt;day&gt;.tsr</code> and <code>/log/daily/&lt;day&gt;.ots</code>.</p>
 <pre>openssl ts -verify -in seal-log-DAY-freetsa.org.tsr -digest DIGEST -sha256 -CAfile tsa-ca.pem
@@ -78,7 +83,9 @@ ots verify seal-log-DAY.ots</pre>
 <tr><td>RFC 8785</td><td>Canonical JSON for signed payloads.</td></tr>
 <tr><td>RFC 6962, RFC 9162</td><td>The Merkle tree and its proofs.</td></tr>
 <tr><td>C2SP signed note, tlog checkpoint</td><td>The checkpoint format, readable by existing log tools.</td></tr>
-<tr><td>RFC 3161</td><td>Independent time stamps of each daily checkpoint.</td></tr>
+<tr><td>RFC 3161</td><td>Independent time stamps of each daily checkpoint, and document time stamps in PDFs.</td></tr>
+<tr><td>ETSI EN 319 142 (PAdES)</td><td>The document time stamp structure inside a PDF.</td></tr>
+<tr><td>C2SP tlog-witness, tlog-cosignature</td><td>Witnesses that cosign checkpoints.</td></tr>
 <tr><td>OpenTimestamps</td><td>Bitcoin anchoring of each daily checkpoint.</td></tr>
 <tr><td>W3C DID Core, did:web</td><td>The issuer identity.</td></tr>
 <tr><td>W3C Verifiable Credentials 2.0, VC JOSE COSE</td><td>Seals exported as credentials.</td></tr>

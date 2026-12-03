@@ -82,3 +82,9 @@ node bin/seal.mjs check any-file           # is this exact file in the registry?
 node bin/seal.mjs hash any-file            # SHA 256 fingerprint
 node bin/seal.mjs jws <token>              # check a seal, credential or revocation list
 ```
+
+## Document time stamps and witnesses
+
+`addDocTimeStamp` adds a PAdES document time stamp (RFC 3161) to a PDF; `POST /v1/timestamp` relays the
+request to a public authority. `witness/` is a transparency log witness anyone can run, and the log asks
+the witnesses in `WITNESSES` to cosign each daily checkpoint. `node bin/seal.mjs checkpoint` checks it all.

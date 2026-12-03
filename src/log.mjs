@@ -9,6 +9,7 @@ import { unb64u } from '../lib/seal.js';
 import { buildRequest, readResponse } from '../lib/tsr.js';
 import { submit as submitOts } from '../lib/ots.js';
 import KEYS from '../keys.json';
+import { cosignCheckpoint } from './witness.mjs';
 
 export const ORIGIN = 'seal.extrafemi.com/log';
 export const NAME = 'seal.extrafemi.com';
@@ -93,15 +94,19 @@ export async function ensureDaily(env, ctx) {
     if (cp.size === 0) return;
     const ins = await env.DB.prepare('INSERT OR IGNORE INTO checkpoints (day, size, root, note) VALUES (?1, ?2, ?3, ?4)').bind(day, cp.size, cp.root, cp.note).run();
     if (!(ins.meta && ins.meta.changes)) return;
-    const job = anchor(env, day, cp.body);
+    const job = (async () => {
+      await anchor(env, day, cp.body);
+      const lines = await cosignCheckpoint(env, cp);
+      if (lines.length) await env.DB.prepare('UPDATE checkpoints SET cosigs = ?2 WHERE day = ?1').bind(day, lines.join('\n') + '\n').run();
+    })();
     if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   } catch (e) { console.error('daily checkpoint failed', e && e.message); }
 }
 
 export async function dailyList(env) {
-  return ((await env.DB.prepare('SELECT day, size, root, anchors FROM checkpoints ORDER BY day DESC LIMIT 400').all()).results || []).map((r) => {
+  return ((await env.DB.prepare('SELECT day, size, root, anchors, cosigs FROM checkpoints ORDER BY day DESC LIMIT 400').all()).results || []).map((r) => {
     const a = JSON.parse(r.anchors || '{}');
-    return { day: r.day, size: r.size, root: r.root, timestamps: (a.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: !!a.ots };
+    return { day: r.day, size: r.size, root: r.root, cosigned: (r.cosigs || '').split('\n').filter(Boolean).length, timestamps: (a.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: !!a.ots };
   });
 }
 export async function daily(env, day) {
