@@ -1,0 +1,13 @@
+{
+  "keys": [
+    {
+      "kid": "k1",
+      "alg": "Ed25519",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "lvOOBXcwN_2annLVBeEZAvFZcwQNNUztUa4S10Dwbgs"
+      }
+    }
+  ]
+}

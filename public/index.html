@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seal | Check a document</title>
+<meta name="description" content="Check a document from Fieldstone, Whetstone, Inkstone or SignSecure. The seal hidden inside it shows whether it is genuine and unchanged.">
+<meta name="color-scheme" content="light dark">
+<style>
+:root {
+  --bg: #ffffff; --bg2: #f6f6f3; --ink: #101010; --body: #2c2c2a; --mut: #6a6862; --rule: #e3e2dd;
+  --blue: #1f36ff; --blue2: #1226d6; --on-blue: #ffffff;
+  --good: #14633a; --good-bg: #e6f4ec; --bad: #b3261e; --bad-bg: #fbe9e7; --warn: #7a5200; --warn-bg: #fdf1d8;
+  --sans: 'Helvetica Neue', Helvetica, 'Arial Nova', Arial, system-ui, sans-serif;
+  --pad: clamp(1.125rem, 4vw, 8rem);
+  --t-label: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
+  --t-small: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+  --t-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --t-quote: clamp(1.0625rem, 0.98rem + 0.35vw, 1.375rem);
+  --t-h2: clamp(1.625rem, 1.1rem + 1.8vw, 3rem);
+  --t-h1: clamp(2.5rem, 0.9rem + 5.2vw, 8.5rem);
+  --ctl: 2.75rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101012; --bg2: #18181b; --ink: #ece9e2; --body: #c6c3bb; --mut: #8f8c85; --rule: #2b2b2e;
+    --blue: #7d8cff; --blue2: #a0abff; --on-blue: #101010;
+    --good: #6fdc9b; --good-bg: #12301f; --bad: #ff8a80; --bad-bg: #3a1714; --warn: #f2c35b; --warn-bg: #33270b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101012; --bg2: #18181b; --ink: #ece9e2; --body: #c6c3bb; --mut: #8f8c85; --rule: #2b2b2e;
+  --blue: #7d8cff; --blue2: #a0abff; --on-blue: #101010;
+  --good: #6fdc9b; --good-bg: #12301f; --bad: #ff8a80; --bad-bg: #3a1714; --warn: #f2c35b; --warn-bg: #33270b;
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: clamp(16px, 0.75vw + 6.4px, 28px); }
+body { margin: 0; background: var(--bg); color: var(--body); font-family: var(--sans); font-size: var(--t-body); line-height: 1.6; }
+a { color: var(--blue); text-underline-offset: 0.2em; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.wrap { padding-inline: max(var(--pad), env(safe-area-inset-left, 0px)); }
+header { border-bottom: 1px solid var(--ink); }
+header .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; }
+.brand { font-weight: 800; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; text-transform: uppercase; }
+.brand b { color: var(--blue); }
+.label { font-size: var(--t-label); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mut); margin: 0; }
+.num { color: var(--blue); font-weight: 700; }
+h1 { font-weight: 800; font-size: var(--t-h1); line-height: 0.95; letter-spacing: -0.04em; text-transform: uppercase; color: var(--ink); margin: 1.125rem 0 1.5rem; text-wrap: balance; }
+h1 em { display: block; font-style: normal; color: var(--blue); }
+h2 { font-weight: 800; font-size: var(--t-h2); line-height: 1; letter-spacing: -0.03em; text-transform: uppercase; color: var(--ink); margin: 0 0 0.75rem; text-wrap: balance; }
+.hero { padding-top: clamp(2.5rem, 5vw, 6rem); padding-bottom: clamp(1.5rem, 3vw, 3rem); }
+.lede { font-size: var(--t-quote); margin: 0 0 1rem; line-height: 1.55; }
+.sec { padding-top: clamp(2.5rem, 4vw, 5rem); }
+.drop { display: grid; gap: 0.75rem; justify-items: start; border: 1px dashed var(--ink); padding: clamp(1.5rem, 3vw, 3rem); background: var(--bg); }
+.drop.over { background: var(--bg2); border-style: solid; border-color: var(--blue); }
+.drop p { margin: 0; font-size: var(--t-small); color: var(--mut); }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--ctl); padding: 0 1.25rem; font: inherit; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background: var(--blue); color: var(--on-blue); border: 1px solid var(--blue); border-radius: 0; cursor: pointer; }
+.btn:hover { background: var(--blue2); border-color: var(--blue2); }
+.btn.ghost { background: var(--bg); color: var(--blue); }
+.btn.ghost:hover { background: var(--blue); color: var(--on-blue); }
+input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+input[type=file]:focus-visible + .btn { outline: 2px solid var(--blue); outline-offset: 2px; }
+.result { border: 1px solid var(--ink); }
+.verdict { padding: clamp(1rem, 2vw, 2rem); display: grid; gap: 0.375rem; }
+.verdict h2 { margin: 0; }
+.verdict p { margin: 0; font-size: var(--t-quote); }
+.verdict.genuine { background: var(--good-bg); color: var(--good); }
+.verdict.altered, .verdict.revoked, .verdict.unknown-key { background: var(--bad-bg); color: var(--bad); }
+.verdict.no-seal, .verdict.unreadable { background: var(--warn-bg); color: var(--warn); }
+.verdict h2 { color: inherit; }
+dl { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); gap: 0.625rem 1rem; margin: 0; padding: clamp(1rem, 2vw, 2rem); font-size: var(--t-small); }
+dt { color: var(--mut); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--t-label); padding-top: 0.15em; }
+dd { margin: 0; overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; gap: 0.625rem; padding: 0 clamp(1rem, 2vw, 2rem) clamp(1rem, 2vw, 2rem); }
+details { margin-top: 1.5rem; border-top: 1px solid var(--ink); padding-top: 0.75rem; }
+summary { cursor: pointer; min-height: var(--ctl); display: flex; align-items: center; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); }
+details p { margin: 0.5rem 0; font-size: var(--t-small); }
+footer { margin-top: clamp(3rem, 5vw, 6rem); background: #101010; color: #c9c8c2; }
+footer .inner { padding-block: 1.625rem; display: grid; gap: 0.5rem; }
+footer p { margin: 0; font-size: var(--t-small); }
+footer a { color: #fff; font-weight: 600; }
+@media (max-width: 640px) { dl { grid-template-columns: 1fr; gap: 0.125rem; } dt { margin-top: 0.625rem; } }
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="/">Extrafemi <b>Seal</b></a><span class="label">Check a document</span></div></header>
+<main class="wrap">
+  <section class="hero" aria-labelledby="t">
+    <p class="label"><span class="num">Seal</span> &nbsp;·&nbsp; Fieldstone, Whetstone, Inkstone, SignSecure</p>
+    <h1 id="t">Is this document <em>genuine?</em></h1>
+    <p class="lede">Documents from Fieldstone, Whetstone, Inkstone and SignSecure carry a seal hidden inside the file. Drop one here and it shows who issued it, when, and whether anything sealed has been changed since.</p>
+  </section>
+
+  <section aria-label="Check a document">
+    <div class="drop" id="drop">
+      <span class="label">PDF document</span>
+      <input type="file" id="file" accept="application/pdf,.pdf">
+      <label class="btn" for="file" id="pick">Choose a PDF</label>
+      <p>or drop it on this box. The file is read in your browser and is not uploaded. Only the document id and the product name are sent to check the registry.</p>
+    </div>
+    <p class="label" id="busy" role="status" hidden>Checking the document.</p>
+    <div id="out" aria-live="polite"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="h">
+    <h2 id="h">What the check means</h2>
+    <details open>
+      <summary>What is checked</summary>
+      <p>The seal carries a signature made with an Extrafemi key. We check that signature against the public key published at <a href="/.well-known/seal-keys.json">/.well-known/seal-keys.json</a>. We then work out the SHA 256 hash of the sealed content hidden in the document and compare it with the hash in the seal. Last, we ask the registry whether the product really issued that seal and whether it has since been withdrawn.</p>
+    </details>
+    <details>
+      <summary>What it cannot tell you</summary>
+      <p>A genuine result means the sealed content and the seal are exactly as issued. It does not prove that the words drawn on the pages are the same as the sealed content, because a PDF can be edited and its hidden parts left alone. It does not prove who wrote the content either: it shows which product issued the document and when. Treat the pages and the seal together.</p>
+    </details>
+    <details>
+      <summary>Where the seal is hidden</summary>
+      <p>In the document properties, in the metadata Acrobat shows under Additional Metadata, and in a hidden stream that holds the sealed content. Nothing is printed on the pages.</p>
+    </details>
+  </section>
+</main>
+<footer><div class="wrap inner">
+  <p>Extrafemi Seal v1 · Ed25519 signatures · SHA 256</p>
+  <p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>. Issuers: Fieldstone, Whetstone, Inkstone, SignSecure.</p>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script type="module">
+import { scan } from './seal.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const TITLES = { genuine: 'Genuine', altered: 'Altered or forged', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
+const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure' };
+let keys = [];
+const keysReady = fetch('/.well-known/seal-keys.json').then((r) => r.json()).then((d) => { keys = d.keys || []; }).catch(() => {});
+
+async function lookup(p, id) {
+  const r = await fetch('/v1/lookup?p=' + encodeURIComponent(p) + '&id=' + encodeURIComponent(id));
+  return r.ok ? r.json() : null;
+}
+
+function show(res, name) {
+  const out = $('out');
+  out.replaceChildren();
+  const card = el('div', 'result');
+  const v = el('div', 'verdict ' + res.status);
+  v.appendChild(el('h2', null, TITLES[res.status] || 'Result'));
+  v.appendChild(el('p', null, res.message));
+  card.appendChild(v);
+  if (res.seal) {
+    const dl = el('dl');
+    const add = (k, val) => { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, val)); };
+    add('Issued by', NAMES[res.seal.p] || res.seal.p);
+    add('Document id', res.seal.id);
+    add('Sealed at', new Date(res.seal.t).toLocaleString());
+    add('File', name);
+    if (res.checks) {
+      add('Signature', res.checks.signature ? 'Valid' : 'Not valid');
+      add('Sealed content', res.checks.content === null ? 'Not checked' : res.checks.content ? 'Unchanged' : 'Changed');
+      add('Registry', { registered: 'Issued by the product', unregistered: 'No record found', unchecked: 'Not reached', revoked: 'Withdrawn', mismatch: 'Different hash on record' }[res.checks.registry] || res.checks.registry);
+    }
+    add('Content hash', res.seal.h);
+    card.appendChild(dl);
+  }
+  const row = el('div', 'row');
+  const again = el('button', 'btn ghost', 'Check another document'); again.type = 'button';
+  again.onclick = () => { out.replaceChildren(); $('file').value = ''; $('file').focus(); };
+  row.appendChild(again);
+  card.appendChild(row);
+  out.appendChild(card);
+  card.scrollIntoView({ block: 'nearest' });
+}
+
+async function check(file) {
+  if (!file) return;
+  $('out').replaceChildren();
+  if (file.size > 60 * 1024 * 1024) { show({ status: 'unreadable', message: 'That file is over 60 MB.' }, file.name); return; }
+  $('busy').hidden = false;
+  try {
+    await keysReady;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const res = await scan(bytes, { PDFLib: window.PDFLib, keys, lookup });
+    show(res, file.name);
+  } catch {
+    show({ status: 'unreadable', message: 'This file could not be read as a PDF.' }, file.name);
+  }
+  $('busy').hidden = true;
+}
+
+$('file').addEventListener('change', (e) => check(e.target.files[0]));
+const drop = $('drop');
+['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', (e) => check(e.dataTransfer.files[0]));
+</script>
+</body>
+</html>
