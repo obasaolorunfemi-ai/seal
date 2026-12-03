@@ -2,7 +2,7 @@
 // credential (VC JOSE COSE), a signed list of withdrawn seals, the transparency log endpoints, and
 // security.txt (RFC 9116).
 import KEYS from '../keys.json';
-import { activeSealKid, logSigner } from './keys.mjs';
+import { activeSealKid, logSigner, pqSealSigner, slhSigner } from './keys.mjs';
 import { signJws, canonicalize, ISSUER, unb64u } from '../lib/seal.js';
 import { json, CORS, SAFE } from './http.mjs';
 import { init } from './db.mjs';
@@ -112,7 +112,7 @@ export async function logRoutes(request, env, url, path, ctx) {
       const t = (d.anchors.tsr || []).find((x) => x.tsa === (url.searchParams.get('tsa') || 'freetsa.org')) || (d.anchors.tsr || [])[0];
       return t ? text(unb64(t.tsr), 'application/timestamp-reply', { 'Content-Disposition': `attachment; filename="seal-log-${m[1]}-${t.tsa}.tsr"` }) : json(404, { error: 'Not stamped yet.' }, CORS);
     }
-    return json(200, { day: d.day, size: d.size, root: d.root, checkpoint: d.note, cosigned: (d.cosigs || '').split('\n').filter(Boolean).map((l) => l.split(' ')[1]), cosignedNote: d.cosigs ? d.note.replace(/\n+$/, '') + '\n' + d.cosigs : null, timestamps: (d.anchors.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: d.anchors.ots ? (d.anchors.ots.bitcoin && d.anchors.ots.bitcoin.length ? { status: 'bitcoin', blocks: d.anchors.ots.bitcoin } : { status: 'pending' }) : null, digest: d.anchors.digest || null,
+    return json(200, { day: d.day, size: d.size, root: d.root, checkpoint: d.note, cosigned: (d.cosigs || '').split('\n').filter(Boolean).map((l) => l.split(' ')[1]), cosignedNote: (d.cosigs || d.pq) ? d.note.replace(/\n+$/, '') + '\n' + (d.cosigs || '') + (d.pq || '') : null, pqSignatures: (d.pq || '').split('\n').filter(Boolean).map((l) => l.split(' ')[1]), timestamps: (d.anchors.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: d.anchors.ots ? (d.anchors.ots.bitcoin && d.anchors.ots.bitcoin.length ? { status: 'bitcoin', blocks: d.anchors.ots.bitcoin } : { status: 'pending' }) : null, digest: d.anchors.digest || null,
       verify: 'The time stamps and the .ots file are over SHA 256 of the checkpoint body (the first three lines of the note). See /spec.' }, PUBLIC);
   }
   return json(404, { error: 'Not found.' }, CORS);
@@ -141,6 +141,7 @@ export async function status(env) {
   } catch (e) { checks.database = { ok: false }; ok = false; }
   try { const s = await logSigner(env); checks.signing = { ok: !!env.SEAL_PRIVATE_KEY, logKey: s.kid, logKeyPurpose: s.purpose, activeSealKey: activeSealKid(env) }; if (!env.SEAL_PRIVATE_KEY) ok = false; } catch { checks.signing = { ok: false }; ok = false; }
   try { checks.attention = { alertsLastHour: await recentAlerts(env) }; } catch { /* the table may not exist yet */ }
+  checks.postQuantum = { sealing: !!pqSealSigner(env), checkpoints: !!pqSealSigner(env), hashBackup: !!slhSigner(env) };
   checks.mail = { ok: !!((env.RESEND_API_KEY && env.MAIL_FROM) || env.MAIL_MOCK === '1') };
   if (!checks.mail.ok) ok = false;
   if (checks.anchors && !checks.anchors.ok) ok = false;

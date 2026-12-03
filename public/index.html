@@ -415,7 +415,7 @@
     <p class="live-note" id="live-note"></p>
     <ul class="facts">
       <li><b>A public log</b>Every seal is added to an append only log built as a Merkle tree. Anyone can download all of it and check that nothing was removed or rewritten. A daily copy is kept offsite.</li>
-      <li><b>Time from outside</b>Each day's log is time stamped by two independent authorities and anchored to Bitcoin, so the date does not rest on our clock.</li>
+      <li><b>Time from outside</b>Each day's log is time stamped by three independent authorities, one of them not RSA based, and anchored to Bitcoin, so the date does not rest on our clock.</li>
       <li><b>Check it offline</b>The public keys are published, and they are sealed in the log too. A seal is a standard signed token, so you can check it on your own computer with common tools.</li>
       <li><b>Keys kept apart</b>The key that signs seals is not the key that signs the log. An old key stays valid for the seals it made and cannot sign new ones.</li>
       <li><b>Passkeys</b>Sign in with your fingerprint, face or device PIN. With a passkey on the account, API keys, webhooks and closing the account need it, so a stolen emailed code is not enough.</li>

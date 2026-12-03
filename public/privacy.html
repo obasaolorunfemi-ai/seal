@@ -32,7 +32,7 @@
 <li><strong>Rate limit counters:</strong> a keyed hash of your network address, for about two hours, to limit abuse.</li>
 </ul>
 <h2>Who else sees data</h2>
-<p>If you add a passkey we keep only its public key, a name you give it and when it was last used. If you report a seal we keep what you wrote, and the email address if you gave one, for a year. We also delete, each day, old sign in codes, rate counters, usage counts, webhook delivery records and alerts. Resend sends the sign in email, so it sees your email address and the code. API keys are stored only as a keyed hash; webhook addresses you add are stored so we can call them. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
+<p>If you add a passkey we keep only its public key, a name you give it and when it was last used. If you report a seal we keep what you wrote, and the email address if you gave one, for a year. We also delete, each day, old sign in codes, rate counters, usage counts, webhook delivery records and alerts. Resend sends the sign in email, so it sees your email address and the code. API keys are stored only as a keyed hash; webhook addresses you add are stored so we can call them. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert, Sigstore and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
 <h2>A cookie</h2>
 <p>When you sign in we set one cookie that keeps you signed in for 30 days. It is not used for anything else.</p>
 <h2>Your choices</h2>

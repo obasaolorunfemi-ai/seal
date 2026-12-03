@@ -3,7 +3,7 @@
 //   people sign in with their email and seal their own files (the fingerprint is made in the browser, the file never arrives).
 import { signSeal3, sealFromJws, PRODUCTS, SYSTEM } from '../lib/seal.js';
 import { issue, ensureDaily } from './log.mjs';
-import { activeSealKid } from './keys.mjs';
+import { activeSealKid, pqFor } from './keys.mjs';
 import { json, readJson, sameSiteJson, cleanText, CORS, JSON_H } from './http.mjs';
 import { init } from './db.mjs';
 import { userFrom, maskEmail } from './accounts.mjs';
@@ -37,8 +37,10 @@ export async function productFor(request, env) {
   return found;
 }
 
+const withPq = (seal, pq) => (pq ? { ...seal, pq } : seal);
+
 const sealOf = (r) => (r.jws
-  ? sealFromJws(r.jws)
+  ? withPq(sealFromJws(r.jws), r.pq)
   : r.v === 2
     ? { v: 2, p: r.p, id: r.id, h: r.h, t: r.t, kid: r.kid, by: r.by, k: 'file', sig: r.sig }
     : { v: 1, p: r.p, id: r.id, h: r.h, t: r.t, kid: r.kid, sig: r.sig });
@@ -67,6 +69,19 @@ export async function bumpUsage(env, key, limit) {
   return r.n > limit;
 }
 
+// When was this log entry first covered by a daily checkpoint that Bitcoin has confirmed? Hash based evidence only: it does not
+// depend on any signature algorithm, so it still means something if the algorithms behind seals and time stamp authorities are
+// ever broken. The checkpoint is made on its day; Bitcoin confirmation comes later, so the bound `at` is the end of the next day.
+async function anchoredFor(env, logIdx) {
+  if (!(logIdx >= 0)) return null;
+  const r = await env.DB.prepare('SELECT day, size, anchors FROM checkpoints WHERE size > ?1 ORDER BY size ASC LIMIT 1').bind(logIdx).first();
+  if (!r) return null;
+  let a = {}; try { a = JSON.parse(r.anchors || '{}'); } catch { /* none */ }
+  const tsa = (a.tsr || []).map((t) => t.genTime).filter(Boolean).sort()[0] || null;
+  const bitcoin = !!(a.ots && a.ots.bitcoin && a.ots.bitcoin.length);
+  return { day: r.day, via: bitcoin ? 'bitcoin' : 'pending', at: bitcoin ? new Date(Date.parse(r.day + 'T00:00:00Z') + 2 * 864e5 - 1000).toISOString() : null, tsa };
+}
+
 // The public face of a seal: what a reader may learn. Never the account id or the full email.
 export async function publicRecord(env, row) {
   let domains = [], sealerSince, sealerNew;
@@ -76,7 +91,7 @@ export async function publicRecord(env, row) {
   }
   if (row.acct) domains = ((await env.DB.prepare('SELECT domain FROM domains WHERE acct = ?1 AND verified IS NOT NULL').bind(row.acct).all()).results || []).map((d) => d.domain);
   const emailDomain = (row.by.split('@')[1] || '').toLowerCase();
-  return { registered: true, k: row.k, n: row.n || undefined, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain), sealerSince, sealerNew };
+  return { registered: true, k: row.k, n: row.n || undefined, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain), sealerSince, sealerNew, pq: !!row.pq, anchored: await anchoredFor(env, row.log_idx) };
 }
 
 // ---- products ----
@@ -96,9 +111,10 @@ export async function productSign(request, env) {
   // k 'payload' (the default): the hash is of text the product hides in its document.
   const k = body.k === 'file' ? 'file' : 'payload';
   const jws = await signSeal3({ p, id: body.id, h: body.h, t, kid, k }, env.SEAL_PRIVATE_KEY);
-  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, k, jws, log_idx) VALUES (?1, ?2, ?3, ?4, ?5, '', 3, ?6, ?7, ?8)").bind(p, body.id, body.h, t, kid, k, jws, i));
+  const pq = pqFor(env, jws);
+  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, k, jws, log_idx, pq) VALUES (?1, ?2, ?3, ?4, ?5, '', 3, ?6, ?7, ?8, ?9)").bind(p, body.id, body.h, t, kid, k, jws, i, pq));
   await afterIssue(env);
-  return json(200, { seal: sealFromJws(jws), log: { index: idx } });
+  return json(200, { seal: withPq(sealFromJws(jws), pq), log: { index: idx } });
 }
 
 // ---- people ----
@@ -137,11 +153,12 @@ export async function userSeal(request, env) {
   }
   const t = new Date().toISOString(), kid = activeKid(env), by = maskEmail(user.email);
   const jws = await signSeal3({ p: 'user', id, h: body.h, t, kid, by, k: 'file' }, env.SEAL_PRIVATE_KEY);
-  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'file', ?6, ?7, ?8, ?9)")
-    .bind(id, body.h, t, kid, by, title, user.id, jws, i));
+  const pq = pqFor(env, jws);
+  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx, pq) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'file', ?6, ?7, ?8, ?9, ?10)")
+    .bind(id, body.h, t, kid, by, title, user.id, jws, i, pq));
   await afterIssue(env);
-  notify(env, user.id, 'seal.created', { seal: sealFromJws(jws), title, log: { index: idx } });
-  return json(200, { seal: sealFromJws(jws), title, log: { index: idx } });
+  notify(env, user.id, 'seal.created', { seal: withPq(sealFromJws(jws), pq), title, log: { index: idx } });
+  return json(200, { seal: withPq(sealFromJws(jws), pq), title, log: { index: idx } });
 }
 
 // One seal over many items: the seal's fingerprint is the Merkle root of the items' fingerprints, and each item
@@ -168,10 +185,11 @@ export async function batchSeal(request, env) {
   const id = 'B-' + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => BASE32[b % 32]).join('');
   const t = new Date().toISOString(), kid = activeKid(env), by = maskEmail(user.email), title = cleanText(body.title, 80);
   const jws = await signSeal3({ p: 'user', id, h: root, t, kid, by, k: 'batch', n: hs.length }, env.SEAL_PRIVATE_KEY);
-  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx, n) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'batch', ?6, ?7, ?8, ?9, ?10)")
-    .bind(id, root, t, kid, by, title, user.id, jws, i, hs.length));
+  const pq = pqFor(env, jws);
+  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx, n, pq) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'batch', ?6, ?7, ?8, ?9, ?10, ?11)")
+    .bind(id, root, t, kid, by, title, user.id, jws, i, hs.length, pq));
   await afterIssue(env);
-  const seal = sealFromJws(jws);
+  const seal = withPq(sealFromJws(jws), pq);
   notify(env, user.id, 'batch.created', { seal, count: hs.length, title, log: { index: idx } });
   return json(200, { seal, root, count: hs.length, log: { index: idx }, receipts: receipts.map((r, i) => ({ seal: jws, index: r.index, size: hs.length, ref: refs[i], h: r.h, path: r.path })) });
 }
