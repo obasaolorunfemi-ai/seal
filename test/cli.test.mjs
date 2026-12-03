@@ -28,6 +28,13 @@ r = run('hash', join(dir, 'ok.pdf'));
 ok(r.stdout.trim() === await sha256Hex(sealed), 'hash: prints the SHA 256 fingerprint');
 r = run('jws', jws, '--keys', join(dir, 'keys.json'), '--offline');
 ok(r.status === 0 && /^VALID/.test(r.stdout) && /"iss": "did:web:seal.extrafemi.com"/.test(r.stdout), 'jws: a seal token verifies and prints its payload');
+const side = { type: 'extrafemi-seal-sidecar', version: 1, file: 'ok.pdf', size: pdf.length, seal: jws, verify: '' };
+writeFileSync(join(dir, 'ok.pdf.seal.json'), JSON.stringify(side));
+writeFileSync(join(dir, 'plain.pdf'), pdf);
+r = run('verify', join(dir, 'plain.pdf'), '--sidecar', join(dir, 'ok.pdf.seal.json'), '--keys', join(dir, 'keys.json'), '--offline');
+ok(r.status === 0 && /^GENUINE/.test(r.stdout), 'verify: a file checks against its sidecar certificate, offline');
+r = run('verify', join(dir, 'bad.pdf'), '--sidecar', join(dir, 'ok.pdf.seal.json'), '--keys', join(dir, 'keys.json'), '--offline');
+ok(r.status === 1, 'verify: a different file does not match the sidecar');
 r = run('verify', join(dir, 'ok.pdf'), '--offline');
 ok(r.status === 2, '--offline without --keys is refused');
 if (fails) { console.error(fails + ' failed'); process.exit(1); }

@@ -130,11 +130,11 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
   <div class="grid2" id="tools">
     <section class="card" id="check" aria-labelledby="ck">
       <h2 id="ck">Check a file</h2>
-      <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when.</p>
+      <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when. Have a certificate (a .seal.json file)? Drop it together with the file.</p>
       <div class="drop" id="drop-check">
         <span class="label">Any file</span>
         <label class="btn" for="file-check">Choose a file</label>
-        <input type="file" id="file-check">
+        <input type="file" id="file-check" multiple>
         <p>or drop it here. Read in your browser, not uploaded.</p>
       </div>
       <p class="label" id="busy-check" role="status" hidden>Checking the file.</p>

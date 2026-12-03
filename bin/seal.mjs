@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Extrafemi Seal command line checker. Needs Node 20 or later.
-//   seal verify <file.pdf> [--keys keys.json] [--offline]   check the seal inside a PDF
+//   seal verify <file> [--keys keys.json] [--offline] [--sidecar file.seal.json]   check the seal inside a file (PDF, Word, image, video...) or against its certificate
 //   seal check <file>       [--offline]                      is this exact file (any type) in the registry?
 //   seal hash <file>                                         print the SHA 256 fingerprint
 //   seal jws <token>        [--keys keys.json]               check a seal, credential or revocation list (a JWS)
@@ -8,7 +8,7 @@
 // By default it reads the public keys and asks the registry at https://seal.extrafemi.com.
 // With --keys and --offline it needs no network at all.
 import { readFileSync } from 'node:fs';
-import { scan, sha256Hex, verifyJws, parseJws, unb64u } from '../lib/seal.js';
+import { scan, scanSidecar, sha256Hex, verifyJws, parseJws, unb64u } from '../lib/seal.js';
 import { verifyNote } from '../lib/note.js';
 import { verifyCosignatures } from '../lib/cosign.js';
 
@@ -18,6 +18,7 @@ const flag = (n) => { const i = args.indexOf(n); if (i < 0) return null; const v
 const bool = (n) => { const i = args.indexOf(n); if (i < 0) return false; args.splice(i, 1); return true; };
 const keysFile = flag('--keys');
 const offline = bool('--offline');
+const sidecarFile = flag('--sidecar');
 const [cmd, target] = args;
 
 const fail = (m) => { console.error(m); process.exit(2); };
@@ -33,7 +34,9 @@ if (cmd === 'hash' && target) {
   console.log(await sha256Hex(read(target)));
 } else if (cmd === 'verify' && target) {
   let PDFLib = null; try { PDFLib = await import('pdf-lib'); } catch { /* file seals do not need it */ }
-  const r = await scan(read(target), { PDFLib, keys: await loadKeys(), lookup });
+  const r = sidecarFile
+    ? await scanSidecar(read(target), JSON.parse(readFileSync(sidecarFile, 'utf8')), { keys: await loadKeys(), lookup })
+    : await scan(read(target), { PDFLib, keys: await loadKeys(), lookup });
   console.log(`${r.status.toUpperCase()}: ${r.message}`);
   if (r.seal) console.log(`  sealed by ${r.seal.p === 'user' ? r.seal.by : r.seal.p} at ${r.seal.t}, seal ${r.seal.id}`);
   if (r.checks) console.log(`  signature ${r.checks.signature ? 'valid' : 'NOT valid'}, content ${r.checks.content === null ? 'not checked' : r.checks.content ? 'unchanged' : 'CHANGED'}, registry ${r.checks.registry}`);
