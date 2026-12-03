@@ -20,6 +20,11 @@ const unb64 = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
 function safeEq(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
 export const hmacHex = (env, data) => hmac(env, data);
+// Sensitive actions (closing the account, making keys or webhooks) need a sign in from the last 15 minutes, so a stolen
+// or left open session cannot do them. The browser is told to ask the person to sign in again.
+export const FRESH_MS = 15 * 60 * 1000;
+export const isFresh = (user) => !!user && Date.now() - (user.iat || 0) < FRESH_MS;
+export const reauth = () => json(401, { error: 'For your safety, sign in again to do this.', reauth: true });
 export const normaliseEmail = (e) => String(e || '').trim().toLowerCase();
 export const validEmail = (e) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 export const maskEmail = (e) => { const [l, d] = e.split('@'); return `${l[0]}***@${d}`; };
@@ -42,12 +47,12 @@ export async function userFrom(request, env) {
     // epoch, so a copied cookie stops working at once, on every device.
     const row = await env.DB.prepare('SELECT epoch FROM accounts WHERE id = ?1').bind(d.u).first();
     if (!row || row.epoch !== d.n) return null;
-    return { id: d.u, email: d.e };
+    return { id: d.u, email: d.e, iat: d.i || 0 };
   } catch { return null; }
 }
 
 const cookieFor = async (env, id, email, epoch) => {
-  const body = b64(JSON.stringify({ u: id, e: email, n: epoch, x: Date.now() + DAYS * 864e5 }));
+  const body = b64(JSON.stringify({ u: id, e: email, n: epoch, i: Date.now(), x: Date.now() + DAYS * 864e5 }));
   return `${COOKIE}=${body}.${await hmac(env, 'sess:' + body)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DAYS * 86400}`;
 };
 const clearCookie = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
@@ -115,7 +120,8 @@ export async function handleAuth(request, env, path) {
       return json(rec.tries + 1 >= MAX_TRIES ? 429 : 400, { error: rec.tries + 1 >= MAX_TRIES ? 'Too many wrong codes. Ask for a new code.' : 'That code is wrong or has expired.' });
     }
     await env.DB.prepare('DELETE FROM codes WHERE k = ?1').bind(id).run();
-    await env.DB.prepare('INSERT OR IGNORE INTO accounts (id, email, created) VALUES (?1, ?2, ?3)').bind(id, email, new Date().toISOString()).run();
+    // Only a partly hidden address is stored. The full address lives in the signed cookie and in the sign in email.
+    await env.DB.prepare('INSERT OR IGNORE INTO accounts (id, email, created) VALUES (?1, ?2, ?3)').bind(id, maskEmail(email), new Date().toISOString()).run();
     const acct = await env.DB.prepare('SELECT epoch FROM accounts WHERE id = ?1').bind(id).first();
     logEvent('login', { acct: id });
     return json(200, { ok: true, email }, { 'Set-Cookie': await cookieFor(env, id, email, acct.epoch) });
@@ -130,6 +136,7 @@ export async function handleAuth(request, env, path) {
   if (path === '/v1/account/delete') {
     const u = await userFrom(request, env);
     if (!u) return json(401, { error: 'Not signed in.' });
+    if (!isFresh(u)) return reauth();
     // Seals stay in the registry (others may rely on them) but lose their title and their link to the account.
     logEvent('account_deleted', { acct: u.id });
     await env.DB.batch([

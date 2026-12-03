@@ -11,7 +11,7 @@ import KEYS from '../keys.json';
 import { json, CORS, logEvent } from './http.mjs';
 import { countingDB } from './metrics.mjs';
 import { handleAuth } from './accounts.mjs';
-import { productSign, userSeal, reserveId, batchSeal, mine, revoke, lookup, byHash } from './seals.mjs';
+import { productSign, userSeal, reserveId, batchSeal, exportData, mine, revoke, lookup, byHash } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
 import { timestamp } from './timestamp.mjs';
 import { handleKeys, handleWebhooks } from './apikeys.mjs';
@@ -47,6 +47,7 @@ async function handle(request, env, ctx) {
     if (path === '/v1/keys' || path.startsWith('/v1/keys/')) return handleKeys(request, env, path);
     if (path === '/v1/webhooks' || path.startsWith('/v1/webhooks/')) return handleWebhooks(request, env, path);
     if (path === '/v1/mine' && request.method === 'GET') return mine(request, env);
+    if (path === '/v1/export' && request.method === 'GET') return exportData(request, env);
     if (path === '/v1/revoke' && request.method === 'POST') return revoke(request, env);
     if (path === '/v1/me' || path.startsWith('/v1/auth/') || path === '/v1/account/delete') return handleAuth(request, env, path);
     if (path === '/v1/domains' || path.startsWith('/v1/domains/')) return handleDomains(request, env, path);

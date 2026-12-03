@@ -1,5 +1,9 @@
 // Small helpers shared by the Worker's route files.
-export const JSON_H = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+// Every response the Worker builds carries these (ASVS V14.4): no sniffing, no framing, no referrer, HSTS, and a CSP that
+// allows nothing, since an API response should never run as a page. The attachment disposition stops a browser treating
+// a JSON answer as a page if someone opens it directly.
+export const SAFE = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" };
+export const JSON_H = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Disposition': 'attachment; filename="api.json"', ...SAFE };
 export const CORS = { 'Access-Control-Allow-Origin': '*' };
 export const json = (status, body, extra) => new Response(JSON.stringify(body), { status, headers: { ...JSON_H, ...(extra || {}) } });
 

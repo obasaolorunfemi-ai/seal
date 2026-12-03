@@ -4,7 +4,7 @@
 import { signSeal3, sealFromJws, PRODUCTS } from '../lib/seal.js';
 import { appendStatements, ensureDaily } from './log.mjs';
 import { activeSealKid } from './keys.mjs';
-import { json, readJson, sameSiteJson, cleanText, CORS } from './http.mjs';
+import { json, readJson, sameSiteJson, cleanText, CORS, JSON_H } from './http.mjs';
 import { init } from './db.mjs';
 import { userFrom, maskEmail } from './accounts.mjs';
 import { actor, notify } from './apikeys.mjs';
@@ -169,6 +169,23 @@ export async function mine(request, env) {
     .map((r) => ({ id: r.id, h: r.h, t: r.t, title: r.title, revoked: !!r.revoked, k: r.k, n: r.n || undefined }));
   const used = await env.DB.prepare('SELECT n FROM usage WHERE day = ?1 AND p = ?2').bind(new Date().toISOString().slice(0, 10), 'acct:' + user.id).first();
   return json(200, { email: user.email, seals: rows, today: used ? used.n : 0, limit: FREE_PER_DAY(env) });
+}
+
+// Everything we hold about the signed in account, as a file. (ASVS V8.3.2: people can export their data.)
+export async function exportData(request, env) {
+  const user = await userFrom(request, env);
+  if (!user) return json(401, { error: 'Not signed in.' });
+  await init(env.DB);
+  const q = async (sql) => (await env.DB.prepare(sql).bind(user.id).all()).results || [];
+  const data = {
+    exportedAt: new Date().toISOString(),
+    account: { id: user.id, email: user.email, note: 'Only a partly hidden form of your address is stored on our side; the full address is in your sign in cookie.' },
+    seals: (await q("SELECT p, id, h, t, title, k, n, revoked, log_idx AS logIndex FROM seals WHERE acct = ?1 ORDER BY t")).map((r) => ({ ...r, revoked: !!r.revoked })),
+    domains: await q('SELECT domain, verified FROM domains WHERE acct = ?1'),
+    apiKeys: await q('SELECT id, label, created, last_used AS lastUsed, revoked FROM api_keys WHERE acct = ?1'),
+    webhooks: await q('SELECT id, url, events, created FROM webhooks WHERE acct = ?1 AND active = 1'),
+  };
+  return new Response(JSON.stringify(data, null, 2), { headers: { ...JSON_H, 'Content-Disposition': 'attachment; filename="extrafemi-seal-my-data.json"' } });
 }
 
 export async function revoke(request, env) {

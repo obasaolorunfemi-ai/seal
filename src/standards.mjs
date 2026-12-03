@@ -4,7 +4,7 @@
 import KEYS from '../keys.json';
 import { activeSealKid, logSigner } from './keys.mjs';
 import { signJws, canonicalize, ISSUER, unb64u } from '../lib/seal.js';
-import { json, CORS } from './http.mjs';
+import { json, CORS, SAFE } from './http.mjs';
 import { init } from './db.mjs';
 import { publicRecord } from './seals.mjs';
 import { witnessesOf } from './witness.mjs';
@@ -13,7 +13,7 @@ import { currentCheckpoint, inclusionProof, consistencyProof, logSize, rootAt, d
 const PUBLIC = { ...CORS, 'Cache-Control': 'public, max-age=300' };
 const SITE = 'https://seal.extrafemi.com';
 const ID_RE = /^[A-Za-z0-9:_.-]{3,80}$/;
-const text = (body, type = 'text/plain; charset=utf-8', extra) => new Response(body, { headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', ...CORS, ...(extra || {}) } });
+const text = (body, type = 'text/plain; charset=utf-8', extra) => new Response(body, { headers: { 'Content-Type': type, ...SAFE, ...CORS, ...(extra || {}) } });
 
 export const jwks = () => json(200, { keys: KEYS.keys.map((k) => ({ ...k.jwk, kid: k.kid, use: 'sig', alg: 'EdDSA', purpose: k.purpose || 'seal', ...(k.notAfter ? { notAfter: k.notAfter } : {}) })) }, { ...PUBLIC, 'Cache-Control': 'public, max-age=3600' });
 
@@ -125,7 +125,7 @@ export async function badge(env, id) {
   const [label, colour] = !row ? ['Not found', '#6a6862'] : row.revoked ? ['Withdrawn', '#b3261e'] : ['Sealed ' + new Date(row.t).toISOString().slice(0, 10), '#14633a'];
   const w1 = 52, w2 = 12 + label.length * 6.4;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w1 + w2}" height="22" role="img" aria-label="Extrafemi Seal: ${esc(label)}"><title>Extrafemi Seal: ${esc(label)}</title><rect width="${w1}" height="22" fill="#101010"/><rect x="${w1}" width="${w2}" height="22" fill="${colour}"/><g fill="#fff" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="700"><text x="8" y="15">SEAL</text><text x="${w1 + 6}" y="15" font-weight="400">${esc(label)}</text></g></svg>`;
-  return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', ...CORS } });
+  return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=300', ...SAFE, 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'", ...CORS } });
 }
 
 // Public health: enough to tell whether sealing and checking work, nothing private.

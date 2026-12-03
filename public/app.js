@@ -18,7 +18,11 @@ async function api(path, body, method) {
   if (body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
   const r = await fetch(path, init);
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) { const e = new Error(d.error || 'Something went wrong. Try again.'); e.status = r.status; throw e; }
+  if (!r.ok) {
+    const e = new Error(d.error || 'Something went wrong. Try again.'); e.status = r.status; e.reauth = !!d.reauth;
+    if (e.reauth) { fetch('/v1/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).finally(() => { me = null; refresh(); }); }
+    throw e;
+  }
   return d;
 }
 const lookup = async (p, id) => { const r = await fetch(`/v1/lookup?p=${encodeURIComponent(p)}&id=${encodeURIComponent(id)}`); return r.ok ? r.json() : null; };
@@ -393,7 +397,7 @@ async function refresh() {
     api('/v1/mine').then(drawMine).catch(() => {});
     drawDomains();
     drawDev();
-  } else { $('mine-sec').hidden = true; $('dom-sec').hidden = true; $('dev-sec').hidden = true; }
+  } else { $('mine-sec').hidden = true; $('dom-sec').hidden = true; $('dev-sec').hidden = true; $('key-new').replaceChildren(); $('hook-new').replaceChildren(); $('key-list').replaceChildren(); $('hook-list').replaceChildren(); }
 }
 
 $('file-check').addEventListener('change', (e) => checkFiles(e.target.files));

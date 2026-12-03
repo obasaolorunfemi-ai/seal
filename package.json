@@ -10,13 +10,14 @@
     "deploy": "node scripts/sync.mjs && wrangler deploy",
     "keygen": "node scripts/keygen.mjs",
     "sync": "node scripts/sync.mjs",
-    "test:witness": "node test/witness.test.mjs"
+    "test:witness": "node test/witness.test.mjs",
+    "sbom": "npm sbom --sbom-format cyclonedx --omit dev > docs/sbom.cdx.json"
   },
   "devDependencies": {
     "@seriousme/openapi-schema-validator": "^2.12.0",
     "axe-core": "^4.14.1",
     "jose": "^6.2.19",
-    "jspdf": "^2.5.1",
+    "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
     "pdf-lib": "1.17.1",
     "pngjs": "^7.0.0",

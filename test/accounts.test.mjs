@@ -45,6 +45,28 @@ const big = await fetch(BASE + '/v1/seal', { method: 'POST', headers: H(A.cookie
 ok(big.status === 400, 'an oversized request body is refused');
 ok((await post('/v1/auth/verify', { email: `a${stamp}@example.com`, code: '123456' })).status === 400, 'a code of the wrong length is refused before any lookup');
 
+
+// ASVS: step up for sensitive actions, minimal data, export
+const staleCookie = async (cookie, ageMs) => {
+  const { createHmac } = await import('node:crypto');
+  const [name, rest] = [cookie.slice(0, cookie.indexOf('=')), cookie.slice(cookie.indexOf('=') + 1)];
+  const body = JSON.parse(Buffer.from(rest.split('.')[0], 'base64url').toString());
+  body.i = Date.now() - ageMs;
+  const b = Buffer.from(JSON.stringify(body)).toString('base64url');
+  return `${name}=${b}.${createHmac('sha256', 'local-test-secret-local-test-secret-12').update('sess:' + b).digest('hex')}`;
+};
+const old = await staleCookie(A.cookie, 40 * 60 * 1000);
+ok((await get('/v1/me', old)).status === 200, 'an older session still works for ordinary actions');
+const kr = await post('/v1/keys', { label: 'x' }, old);
+ok(kr.status === 401 && (await kr.json()).reauth === true, 'making an API key needs a sign in from the last 15 minutes');
+ok((await post('/v1/account/delete', {}, old)).status === 401, 'closing the account needs a recent sign in too');
+ok((await post('/v1/webhooks', { url: 'https://example.com/x' }, old)).status === 401, 'adding a webhook needs a recent sign in too');
+const ex = await get('/v1/export', A.cookie);
+const exj = await ex.json();
+ok(ex.status === 200 && /attachment; filename=/.test(ex.headers.get('content-disposition')) && exj.account.email === `a${stamp}@example.com` && Array.isArray(exj.seals), 'a person can download their data');
+const hdr = await get('/v1/me', A.cookie);
+ok(hdr.headers.get('x-content-type-options') === 'nosniff' && /frame-ancestors 'none'/.test(hdr.headers.get('content-security-policy')) && /attachment/.test(hdr.headers.get('content-disposition')) && hdr.headers.get('x-frame-options') === 'DENY' && /max-age=31536000/.test(hdr.headers.get('strict-transport-security')), 'API answers carry the security headers');
+
 // make a real PDF, fingerprint it, seal it, embed, scan
 const d = await PDFLib.PDFDocument.create(); d.addPage().drawText('My agreement ' + stamp); const pdf = await d.save({ useObjectStreams: false });
 const h = await sha256Hex(pdf);

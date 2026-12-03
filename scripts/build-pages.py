@@ -114,7 +114,7 @@ body='''
 <h2>4. Your files</h2>
 <p>Your files are read in your browser and are never uploaded. We receive and keep only the fingerprint, the time, your partly hidden email address, and the title you choose to add, which is public.</p>
 <h2>5. Withdrawing and closing</h2>
-<p>You can withdraw any of your seals. A withdrawn seal stays in the registry and the log, marked as withdrawn, so people who relied on it can see what happened. If you close your account, we delete your email address and domain records and remove your titles. Your seals remain in the registry and the log without them, because other people may rely on them.</p>
+<p>You can withdraw any of your seals. A withdrawn seal stays in the registry and the log, marked as withdrawn, so people who relied on it can see what happened. If you close your account, we delete your account record and domain records and remove your titles. Your seals remain in the registry and the log without them, because other people may rely on them.</p>
 <h2>6. No warranty, limits of liability</h2>
 <p>The service is provided as it is, without promises that it will be available or error free. To the extent the law allows, Extrafemi Labs is not liable for loss arising from your use of the service or from reliance on a seal.</p>
 <h2>7. Changes</h2>
@@ -128,17 +128,17 @@ body='''
 <h2>What we keep</h2>
 <ul>
 <li><strong>Seals:</strong> the fingerprint, the time, the seal id, a partly hidden version of your email address (for example <code>a***@example.com</code>), and an optional title you choose. These are public. Anyone can look up a fingerprint and see the seals over it.</li>
-<li><strong>Your account:</strong> your full email address, when you first signed in, the domains you asked to verify, and a count of today's seals. These are private to us and you.</li>
+<li><strong>Your account:</strong> a partly hidden form of your email address (the full address is not stored on our side: it lives only in your signed in cookie and in the sign in email), when you first signed in, the domains you asked to verify, and a count of today's seals. These are private to us and you. You can download all of it from the page where you manage your seals.</li>
 <li><strong>Sign in codes:</strong> stored only as a keyed hash, for 10 minutes, and deleted after use.</li>
 <li><strong>The transparency log:</strong> a hash of each seal, kept forever by design, and published in daily checkpoints that are time stamped by outside authorities and Bitcoin. Once published, a checkpoint cannot be withdrawn.</li>
 <li><strong>Rate limit counters:</strong> a keyed hash of your network address, for about two hours, to limit abuse.</li>
 </ul>
 <h2>Who else sees data</h2>
-<p>Resend sends the sign in email, so it sees your email address and the code. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
+<p>Resend sends the sign in email, so it sees your email address and the code. API keys are stored only as a keyed hash; webhook addresses you add are stored so we can call them. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
 <h2>A cookie</h2>
 <p>When you sign in we set one cookie that keeps you signed in for 30 days. It is not used for anything else.</p>
 <h2>Your choices</h2>
-<p>You can withdraw any seal, and you can delete your account from the page where you manage your seals. Deleting removes your email address, your domains and your titles. Your seals stay in the registry and the log, without them, because other people may rely on them, and the log cannot be rewritten.</p>
+<p>You can withdraw any seal, and you can delete your account from the page where you manage your seals. Deleting removes your account record, your domains and your titles. Your seals stay in the registry and the log, without them, because other people may rely on them, and the log cannot be rewritten.</p>
 <p class="cap">Version 1, December 2026.</p>
 ''')
 pages['security']=dict(title='Security',desc='How to report a security problem with Extrafemi Seal, and how we protect the signing key.',kicker='Security · Policy',h1='Report a <em>problem.</em>',lede='If you find a way to forge a seal, read data that is not yours or take the service down, please tell us. We will thank you.',
