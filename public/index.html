@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seal | Check a document</title>
-<meta name="description" content="Check a document from Fieldstone, Whetstone, Inkstone or SignSecure. The seal hidden inside it shows whether it is genuine and unchanged.">
+<title>Extrafemi Seal | Seal a document, prove it later</title>
+<meta name="description" content="Seal a PDF so anyone can later check it is unchanged, who sealed it and when. Free to check. Documents from Fieldstone, Whetstone, Inkstone and SignSecure carry a seal too.">
 <meta name="color-scheme" content="light dark">
 <style>
 :root {
@@ -42,7 +42,7 @@ a { color: var(--blue); text-underline-offset: 0.2em; }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .wrap { padding-inline: max(var(--pad), env(safe-area-inset-left, 0px)); }
 header { border-bottom: 1px solid var(--ink); }
-header .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; }
+header .bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; padding-block: 0.75rem; }
 .brand { font-weight: 800; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; text-transform: uppercase; }
 .brand b { color: var(--blue); }
 .label { font-size: var(--t-label); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mut); margin: 0; }
@@ -81,119 +81,104 @@ footer { margin-top: clamp(3rem, 5vw, 6rem); background: #101010; color: #c9c8c2
 footer .inner { padding-block: 1.625rem; display: grid; gap: 0.5rem; }
 footer p { margin: 0; font-size: var(--t-small); }
 footer a { color: #fff; font-weight: 600; }
+@media (min-width: 1200px) { .card { padding: 2rem; } }
 @media (max-width: 640px) { dl { grid-template-columns: 1fr; gap: 0.125rem; } dt { margin-top: 0.625rem; } }
+
+.nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
+.nav a, .nav button.linkbtn { color: var(--body); text-decoration: none; font-size: var(--t-small); font-weight: 500; }
+.nav a:hover, .nav button.linkbtn:hover { color: var(--blue); }
+.linkbtn { font: inherit; background: none; border: 0; padding: 0; min-height: var(--ctl); cursor: pointer; color: var(--blue); text-decoration: underline; text-underline-offset: 0.2em; font-size: var(--t-small); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: clamp(1rem, 2vw, 2rem); align-items: start; }
+.card { border: 1px solid var(--ink); padding: 1.5rem; display: grid; gap: 0.75rem; background: var(--bg); }
+.card h2 { font-size: clamp(1.25rem, 0.9rem + 1vw, 2rem); margin: 0; }
+.card p { margin: 0; font-size: var(--t-small); }
+.cap { color: var(--mut); }
+.field { width: 100%; min-height: var(--ctl); padding: 0 0.875rem; font: inherit; font-size: var(--t-body); color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 0; }
+.fl { display: block; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); margin-bottom: 0.375rem; }
+.err { margin: 0; min-height: 1.4em; font-size: var(--t-small); color: var(--bad); }
+.ok { color: var(--good); }
+table { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+th, td { text-align: left; padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
+th { font-size: var(--t-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
+.scroll { overflow-x: auto; }
+.tag { display: inline-block; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.125rem 0.5rem; border: 1px solid var(--ink); }
+.tag.good { background: var(--good-bg); color: var(--good); border-color: var(--good); }
+.tag.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
+.recs { display: grid; gap: 0.75rem; padding: 0 clamp(1rem, 2vw, 2rem) clamp(1rem, 2vw, 2rem); }
+.rec { border: 1px solid var(--rule); padding: 0.75rem 1rem; display: grid; gap: 0.25rem; font-size: var(--t-small); }
+code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
+@media (min-width: 0) { .sec h2 { margin-bottom: 0.75rem; } }
 </style>
 </head>
 <body>
-<header><div class="wrap bar"><a class="brand" href="/">Extrafemi <b>Seal</b></a><span class="label">Check a document</span></div></header>
+<header><div class="wrap bar">
+  <a class="brand" href="/">Extrafemi <b>Seal</b></a>
+  <nav class="nav" aria-label="Main">
+    <a href="/#check">Check a file</a><a href="/#seal">Seal a file</a><a href="/#how">How it works</a>
+    <span id="acct"></span>
+  </nav>
+</div></header>
 <main class="wrap">
   <section class="hero" aria-labelledby="t">
-    <p class="label"><span class="num">Seal</span> &nbsp;·&nbsp; Fieldstone, Whetstone, Inkstone, SignSecure</p>
-    <h1 id="t">Is this document <em>genuine?</em></h1>
-    <p class="lede">Documents from Fieldstone, Whetstone, Inkstone and SignSecure carry a seal hidden inside the file. Drop one here and it shows who issued it, when, and whether anything sealed has been changed since.</p>
+    <p class="label"><span class="num">Seal</span> &nbsp;·&nbsp; Free to check, free to seal</p>
+    <h1 id="t">Seal it now. <em>Prove it later.</em></h1>
+    <p class="lede">A seal records that a file existed, exactly as it is, at a moment in time, and who sealed it. Seal a PDF and anyone can check later that not one byte has changed. The file never leaves your device: only its fingerprint is sent.</p>
   </section>
 
-  <section aria-label="Check a document">
-    <div class="drop" id="drop">
-      <span class="label">PDF document</span>
-      <input type="file" id="file" accept="application/pdf,.pdf">
-      <label class="btn" for="file" id="pick">Choose a PDF</label>
-      <p>or drop it on this box. The file is read in your browser and is not uploaded. Only the document id and the product name are sent to check the registry.</p>
+  <section id="view-seal-page" hidden aria-live="polite"></section>
+
+  <div class="grid2" id="tools">
+    <section class="card" id="check" aria-labelledby="ck">
+      <h2 id="ck">Check a file</h2>
+      <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when.</p>
+      <div class="drop" id="drop-check">
+        <span class="label">Any file</span>
+        <label class="btn" for="file-check">Choose a file</label>
+        <input type="file" id="file-check">
+        <p>or drop it here. Read in your browser, not uploaded.</p>
+      </div>
+      <p class="label" id="busy-check" role="status" hidden>Checking the file.</p>
+      <div id="out-check" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="seal" aria-labelledby="sk">
+      <h2 id="sk">Seal a file</h2>
+      <div id="seal-box"></div>
+    </section>
+  </div>
+
+  <section class="sec" id="mine-sec" hidden aria-labelledby="mk">
+    <h2 id="mk">Your seals</h2>
+    <p class="cap" id="mine-cap"></p>
+    <div class="scroll"><table><thead><tr><th>Title</th><th>Sealed</th><th>Seal</th><th>Status</th><th></th></tr></thead><tbody id="mine-rows"></tbody></table></div>
+  </section>
+
+  <section class="sec" id="dom-sec" hidden aria-labelledby="dk">
+    <h2 id="dk">Show your domain on your seals</h2>
+    <p class="cap">Anyone can sign up with any email, so a seal shows only a partly hidden address. If you prove you control a domain, seals from your address on it show that domain as verified. Add the domain, publish the record we show you, then press Check.</p>
+    <div class="card">
+      <label class="fl" for="dom-input">Domain</label>
+      <input class="field" id="dom-input" type="text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <div><button class="btn" id="dom-add" type="button">Add domain</button></div>
+      <p class="err" id="dom-err" role="alert"></p>
+      <div id="dom-list"></div>
     </div>
-    <p class="label" id="busy" role="status" hidden>Checking the document.</p>
-    <div id="out" aria-live="polite"></div>
   </section>
 
-  <section class="sec" aria-labelledby="h">
-    <h2 id="h">What the check means</h2>
-    <details open>
-      <summary>What is checked</summary>
-      <p>The seal carries a signature made with an Extrafemi key. We check that signature against the public key published at <a href="/.well-known/seal-keys.json">/.well-known/seal-keys.json</a>. We then work out the SHA 256 hash of the sealed content hidden in the document and compare it with the hash in the seal. Last, we ask the registry whether the product really issued that seal and whether it has since been withdrawn.</p>
-    </details>
-    <details>
-      <summary>What it cannot tell you</summary>
-      <p>A genuine result means the sealed content and the seal are exactly as issued. It does not prove that the words drawn on the pages are the same as the sealed content, because a PDF can be edited and its hidden parts left alone. It does not prove who wrote the content either: it shows which product issued the document and when. Treat the pages and the seal together.</p>
-    </details>
-    <details>
-      <summary>Where the seal is hidden</summary>
-      <p>In the document properties, in the metadata Acrobat shows under Additional Metadata, and in a hidden stream that holds the sealed content. Nothing is printed on the pages.</p>
-    </details>
+  <section class="sec" id="how" aria-labelledby="h">
+    <h2 id="h">How it works</h2>
+    <details open><summary>What a seal is</summary><p>A seal is a signed record: this fingerprint (a SHA 256 hash of the file), sealed by this person, at this time. We sign it with an Extrafemi key and keep it in a public registry. A PDF also carries the seal inside it, added after its last page, so a change to the PDF shows up even without the registry.</p></details>
+    <details><summary>What a seal proves, and what it does not</summary><p>It proves the file is byte for byte what was sealed, and that the person with that email address sealed it at that time. It does not prove the contents are true, that the sealer wrote them, or who the person is beyond their email. Seals show only a partly hidden email, plus any domain the sealer has proved they control. Weigh a seal as you would a postmark.</p></details>
+    <details><summary>Privacy</summary><p>Your file is read in your browser and never uploaded. We store the fingerprint, the time, your partly hidden email and an optional title. A title is public, so do not put anything private in it. Closing your account keeps your seals in the registry, with the title removed, so people who rely on them can still check them.</p></details>
+    <details><summary>For developers</summary><p>Products seal their own documents through the API, and anyone can check a file with <code>GET /v1/by-hash?h=&lt;sha256&gt;</code>. The library and the public keys are at <a href="/seal.js">/seal.js</a> and <a href="/.well-known/seal-keys.json">/.well-known/seal-keys.json</a>. Documents from Fieldstone, Whetstone, Inkstone and SignSecure are sealed by those products.</p></details>
   </section>
 </main>
 <footer><div class="wrap inner">
-  <p>Extrafemi Seal v1 · Ed25519 signatures · SHA 256</p>
-  <p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>. Issuers: Fieldstone, Whetstone, Inkstone, SignSecure.</p>
+  <p>Extrafemi Seal · Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p>
+  <p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p>
 </div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script type="module">
-import { scan } from './seal.js';
-
-const $ = (id) => document.getElementById(id);
-const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const TITLES = { genuine: 'Genuine', altered: 'Altered or forged', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
-const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure' };
-let keys = [];
-const keysReady = fetch('/.well-known/seal-keys.json').then((r) => r.json()).then((d) => { keys = d.keys || []; }).catch(() => {});
-
-async function lookup(p, id) {
-  const r = await fetch('/v1/lookup?p=' + encodeURIComponent(p) + '&id=' + encodeURIComponent(id));
-  return r.ok ? r.json() : null;
-}
-
-function show(res, name) {
-  const out = $('out');
-  out.replaceChildren();
-  const card = el('div', 'result');
-  const v = el('div', 'verdict ' + res.status);
-  v.appendChild(el('h2', null, TITLES[res.status] || 'Result'));
-  v.appendChild(el('p', null, res.message));
-  card.appendChild(v);
-  if (res.seal) {
-    const dl = el('dl');
-    const add = (k, val) => { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, val)); };
-    add('Issued by', NAMES[res.seal.p] || res.seal.p);
-    add('Document id', res.seal.id);
-    add('Sealed at', new Date(res.seal.t).toLocaleString());
-    add('File', name);
-    if (res.checks) {
-      add('Signature', res.checks.signature ? 'Valid' : 'Not valid');
-      add('Sealed content', res.checks.content === null ? 'Not checked' : res.checks.content ? 'Unchanged' : 'Changed');
-      add('Registry', { registered: 'Issued by the product', unregistered: 'No record found', unchecked: 'Not reached', revoked: 'Withdrawn', mismatch: 'Different hash on record' }[res.checks.registry] || res.checks.registry);
-    }
-    add('Content hash', res.seal.h);
-    card.appendChild(dl);
-  }
-  const row = el('div', 'row');
-  const again = el('button', 'btn ghost', 'Check another document'); again.type = 'button';
-  again.onclick = () => { out.replaceChildren(); $('file').value = ''; $('file').focus(); };
-  row.appendChild(again);
-  card.appendChild(row);
-  out.appendChild(card);
-  card.scrollIntoView({ block: 'nearest' });
-}
-
-async function check(file) {
-  if (!file) return;
-  $('out').replaceChildren();
-  if (file.size > 60 * 1024 * 1024) { show({ status: 'unreadable', message: 'That file is over 60 MB.' }, file.name); return; }
-  $('busy').hidden = false;
-  try {
-    await keysReady;
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const res = await scan(bytes, { PDFLib: window.PDFLib, keys, lookup });
-    show(res, file.name);
-  } catch {
-    show({ status: 'unreadable', message: 'This file could not be read as a PDF.' }, file.name);
-  }
-  $('busy').hidden = true;
-}
-
-$('file').addEventListener('change', (e) => check(e.target.files[0]));
-const drop = $('drop');
-['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
-['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', (e) => check(e.dataTransfer.files[0]));
-</script>
+<script type="module" src="/app.js"></script>
 </body>
 </html>

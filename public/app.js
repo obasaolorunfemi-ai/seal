@@ -1,0 +1,318 @@
+// The Extrafemi Seal page: check any file, sign in, seal a file, manage your seals and domains.
+// Everything a person types or a seal says goes in with textContent, never as HTML.
+import { scan, sha256Hex, embedFile, VERSION_FILE } from './seal.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const MAX_BYTES = 100 * 1024 * 1024;
+const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure' };
+const TITLES = { genuine: 'Genuine', registered: 'Sealed', altered: 'Altered or forged', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
+const fmtTime = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const isPdf = (b) => b.length > 8 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
+
+let keys = [];
+const keysReady = fetch('/.well-known/seal-keys.json').then((r) => r.json()).then((d) => { keys = d.keys || []; }).catch(() => {});
+
+async function api(path, body, method) {
+  const init = { method: method || (body ? 'POST' : 'GET'), credentials: 'same-origin', headers: { Accept: 'application/json' } };
+  if (body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
+  const r = await fetch(path, init);
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || 'Something went wrong. Try again.'); e.status = r.status; throw e; }
+  return d;
+}
+const lookup = async (p, id) => { const r = await fetch(`/v1/lookup?p=${encodeURIComponent(p)}&id=${encodeURIComponent(id)}`); return r.ok ? r.json() : null; };
+
+async function readFile(file) {
+  if (file.size > MAX_BYTES) throw new Error('That file is over 100 MB.');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return { bytes, h: await sha256Hex(bytes) };
+}
+
+function download(bytes, name, type) {
+  const url = URL.createObjectURL(new Blob([bytes], { type }));
+  const a = el('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+// ---------- results ----------
+function whoLine(rec) {
+  const who = rec.p === 'user' ? rec.by : (NAMES[rec.p] || rec.p);
+  return who + (rec.emailDomainVerified ? ' (domain verified)' : '');
+}
+
+function recordCard(rec) {
+  const c = el('div', 'rec');
+  const top = el('div'); top.append(el('code', null, whoLine(rec)), ' ');
+  if (rec.revoked) top.appendChild(el('span', 'tag bad', 'Withdrawn'));
+  c.appendChild(top);
+  c.appendChild(el('span', null, 'Sealed ' + fmtTime(rec.t)));
+  if (rec.title) c.appendChild(el('span', null, 'Title: ' + rec.title));
+  if (rec.domains && rec.domains.length) c.appendChild(el('span', null, 'Domains proved by the sealer: ' + rec.domains.join(', ')));
+  if (rec.p === 'user') { const a = el('a', null, 'Seal ' + rec.id); a.href = '/v/' + encodeURIComponent(rec.id); c.appendChild(a); }
+  return c;
+}
+
+function showResult(box, res, name) {
+  box.replaceChildren();
+  const card = el('div', 'result');
+  const v = el('div', 'verdict ' + (res.status === 'registered' ? 'genuine' : res.status));
+  v.appendChild(el('h2', null, TITLES[res.status] || 'Result'));
+  v.appendChild(el('p', null, res.message));
+  card.appendChild(v);
+  const rec = res.record || (res.seal && res.checks && res.checks.record);
+  if (res.seal) {
+    const dl = el('dl');
+    const add = (k, val) => { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, val)); };
+    add('Sealed by', res.seal.p === 'user' ? res.seal.by : (NAMES[res.seal.p] || res.seal.p));
+    add('Sealed at', fmtTime(res.seal.t));
+    if (rec && rec.title) add('Title', rec.title);
+    if (rec && rec.domains && rec.domains.length) add('Domains proved', rec.domains.join(', '));
+    add('File', name);
+    if (res.checks) {
+      add('Signature', res.checks.signature ? 'Valid' : 'Not valid');
+      add('Sealed content', res.checks.content === null ? 'Not checked' : res.checks.content ? 'Unchanged' : 'Changed');
+      add('Registry', { registered: 'On record', unregistered: 'No record found', unchecked: 'Not reached', revoked: 'Withdrawn', mismatch: 'Different fingerprint on record' }[res.checks.registry] || res.checks.registry);
+    }
+    add('Seal', res.seal.id);
+    add('Fingerprint', res.seal.h);
+    card.appendChild(dl);
+  }
+  if (res.records && res.records.length) { const g = el('div', 'recs'); res.records.forEach((r) => g.appendChild(recordCard(r))); card.appendChild(g); }
+  box.appendChild(card);
+  card.scrollIntoView({ block: 'nearest' });
+}
+
+// ---------- check ----------
+async function check(file) {
+  const out = $('out-check'); out.replaceChildren();
+  if (!file) return;
+  $('busy-check').hidden = false;
+  try {
+    await keysReady;
+    const { bytes, h } = await readFile(file);
+    let res = null;
+    if (isPdf(bytes)) res = await scan(bytes, { PDFLib: window.PDFLib, keys, lookup });
+    if (!res || res.status === 'no-seal' || res.status === 'unreadable') {
+      const r = await fetch('/v1/by-hash?h=' + h).then((x) => x.json()).catch(() => ({ seals: [] }));
+      if (r.seals && r.seals.length) {
+        const live = r.seals.filter((s) => !s.revoked);
+        res = { status: live.length ? 'registered' : 'revoked', message: live.length ? 'This exact file was sealed. Nothing in it has changed since.' : 'This exact file was sealed, but every seal on it has been withdrawn.', records: r.seals };
+      } else if (!res) res = { status: 'no-seal', message: 'No seal was found for this file.' };
+      else if (res.status === 'no-seal') res = { status: 'no-seal', message: 'This file carries no seal and its exact fingerprint was never sealed. If it should have been, it may have been changed.' };
+    }
+    showResult(out, res, file.name);
+  } catch (e) {
+    showResult(out, { status: 'unreadable', message: e.message || 'This file could not be read.' }, file.name);
+  }
+  $('busy-check').hidden = true;
+}
+
+// ---------- account ----------
+let me = null;
+function gate(box, onDone) {
+  let email = '';
+  const step1 = (msg) => {
+    box.replaceChildren();
+    const f = el('form'); f.noValidate = true; f.style.display = 'grid'; f.style.gap = '0.75rem';
+    f.appendChild(el('p', 'cap', 'Sign in with your email address to seal files. We email you a 6 digit code. There is no password.'));
+    const l = el('label', 'fl', 'Email address'); l.htmlFor = 'g-email';
+    const i = el('input', 'field'); i.id = 'g-email'; i.type = 'email'; i.autocomplete = 'email'; i.value = email;
+    const er = el('p', 'err', msg || ''); er.setAttribute('role', 'alert');
+    const b = el('button', 'btn', 'Email me a code'); b.type = 'submit';
+    f.append(l, i, er, el('div')); f.lastChild.appendChild(b);
+    f.onsubmit = async (e) => { e.preventDefault(); email = i.value.trim(); if (!email) { er.textContent = 'Enter your email address.'; return; } b.disabled = true; er.textContent = '';
+      try { await api('/v1/auth/request', { email }); step2(); } catch (x) { b.disabled = false; er.textContent = x.message; } };
+    box.appendChild(f); i.focus();
+  };
+  const step2 = (msg) => {
+    box.replaceChildren();
+    const f = el('form'); f.noValidate = true; f.style.display = 'grid'; f.style.gap = '0.75rem';
+    f.appendChild(el('p', 'cap', 'We sent a 6 digit code to ' + email + '. It works for 10 minutes.'));
+    const l = el('label', 'fl', '6 digit code'); l.htmlFor = 'g-code';
+    const i = el('input', 'field'); i.id = 'g-code'; i.inputMode = 'numeric'; i.autocomplete = 'one-time-code'; i.maxLength = 6;
+    const er = el('p', 'err', msg || ''); er.setAttribute('role', 'alert');
+    const row = el('div'); row.style.display = 'flex'; row.style.gap = '1rem'; row.style.flexWrap = 'wrap'; row.style.alignItems = 'center';
+    const b = el('button', 'btn', 'Sign in'); b.type = 'submit';
+    const back = el('button', 'linkbtn', 'Use a different email'); back.type = 'button'; back.onclick = () => step1();
+    row.append(b, back); f.append(l, i, er, row);
+    f.onsubmit = async (e) => { e.preventDefault(); const c = i.value.replace(/\s+/g, ''); if (!/^\d{6}$/.test(c)) { er.textContent = 'Enter the 6 digit code.'; return; } b.disabled = true; er.textContent = '';
+      try { const d = await api('/v1/auth/verify', { email, code: c }); onDone(d.email); } catch (x) { b.disabled = false; er.textContent = x.message; i.select(); } };
+    box.appendChild(f); i.focus();
+  };
+  step1();
+}
+
+function drawAcct() {
+  const a = $('acct'); a.replaceChildren();
+  if (!me) return;
+  a.appendChild(el('span', 'cap', me + ' '));
+  const out = el('button', 'linkbtn', 'Sign out'); out.type = 'button';
+  out.onclick = async () => { await api('/v1/auth/logout', {}).catch(() => {}); me = null; refresh(); };
+  a.appendChild(out);
+}
+
+// ---------- seal ----------
+function drawSealBox() {
+  const box = $('seal-box'); box.replaceChildren();
+  if (!me) {
+    box.style.display = 'grid'; box.style.gap = '0.75rem';
+    const g = el('div'); box.appendChild(g);
+    gate(g, () => load());
+    return;
+  }
+  box.style.display = 'grid'; box.style.gap = '0.75rem';
+  box.appendChild(el('p', 'cap', 'Drop a file. Its fingerprint is made here in your browser; the file is not uploaded. A PDF gets the seal added inside it, which you then download.'));
+  const drop = el('div', 'drop');
+  drop.appendChild(el('span', 'label', 'PDF or any file'));
+  const lab = el('label', 'btn', 'Choose a file'); lab.htmlFor = 'file-seal';
+  const inp = el('input'); inp.type = 'file'; inp.id = 'file-seal';
+  drop.append(lab, inp, el('p', null, 'or drop it here.'));
+  const tl = el('label', 'fl', 'Title (optional, public)'); tl.htmlFor = 'seal-title';
+  const title = el('input', 'field'); title.id = 'seal-title'; title.type = 'text'; title.maxLength = 80; title.placeholder = 'For example: Lease agreement 2026';
+  const go = el('button', 'btn', 'Seal this file'); go.type = 'button'; go.disabled = true;
+  const info = el('p', 'cap', 'No file chosen.');
+  const er = el('p', 'err'); er.setAttribute('role', 'alert');
+  const out = el('div'); out.setAttribute('aria-live', 'polite');
+  box.append(drop, info, tl, title, go, er, out);
+  let picked = null;
+  const choose = async (file) => {
+    out.replaceChildren(); er.textContent = '';
+    if (!file) return;
+    try { picked = { file, ...(await readFile(file)) }; info.textContent = file.name + ' · fingerprint ready'; go.disabled = false; }
+    catch (e) { picked = null; info.textContent = 'No file chosen.'; go.disabled = true; er.textContent = e.message; }
+  };
+  inp.onchange = () => choose(inp.files[0]);
+  ['dragenter', 'dragover'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((n) => drop.addEventListener(n, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => choose(e.dataTransfer.files[0]));
+  go.onclick = async () => {
+    if (!picked) return;
+    go.disabled = true; er.textContent = ''; out.replaceChildren(el('p', 'cap', 'Sealing.'));
+    try {
+      const r = await api('/v1/seal', { h: picked.h, title: title.value });
+      const seal = r.seal;
+      out.replaceChildren();
+      const done = el('div', 'result');
+      const v = el('div', 'verdict genuine'); v.append(el('h2', null, 'Sealed'), el('p', null, (r.again ? 'This file was already sealed by you. ' : '') + 'Seal ' + seal.id + ', ' + fmtTime(seal.t) + '.'));
+      done.appendChild(v);
+      const row = el('div', 'row'); row.style.paddingTop = '1rem';
+      if (isPdf(picked.bytes)) {
+        const dl = el('button', 'btn', 'Download sealed PDF'); dl.type = 'button';
+        dl.onclick = async () => {
+          dl.disabled = true;
+          try { download(await embedFile(picked.bytes, seal, window.PDFLib), picked.file.name.replace(/\.pdf$/i, '') + '.sealed.pdf', 'application/pdf'); }
+          catch (e) { er.textContent = e.message; }
+          dl.disabled = false;
+        };
+        row.appendChild(dl);
+      } else {
+        done.appendChild(el('p', 'cap', 'This file type has no place to carry a seal inside it, so the seal is kept in the registry. Anyone can check this exact file by dropping it on this page. Keep it unchanged. You can also keep the certificate.'));
+      }
+      const cert = el('button', 'btn ghost', 'Download certificate'); cert.type = 'button';
+      cert.onclick = () => download(JSON.stringify({ file: picked.file.name, seal, verify: location.origin + '/v/' + seal.id }, null, 2), picked.file.name + '.seal.json', 'application/json');
+      const link = el('a', 'btn ghost', 'Open seal page'); link.href = '/v/' + encodeURIComponent(seal.id);
+      row.append(cert, link); done.appendChild(row);
+      out.appendChild(done);
+      api('/v1/mine').then(drawMine).catch(() => {});
+    } catch (e) { go.disabled = false; out.replaceChildren(); er.textContent = e.message; }
+  };
+}
+
+// ---------- my seals + domains ----------
+function drawMine(d) {
+  $('mine-sec').hidden = false;
+  $('mine-cap').textContent = `Signed in as ${d.email}. ${d.today} of ${d.limit} seals used today.`;
+  const rows = $('mine-rows'); rows.replaceChildren();
+  if (!d.seals.length) { const tr = el('tr'); const td = el('td', null, 'You have not sealed anything yet.'); td.colSpan = 5; tr.appendChild(td); rows.appendChild(tr); return; }
+  d.seals.forEach((s) => {
+    const tr = el('tr');
+    tr.appendChild(el('td', null, s.title || 'Untitled'));
+    tr.appendChild(el('td', null, fmtTime(s.t)));
+    const idc = el('td'); const a = el('a', null, s.id); a.href = '/v/' + encodeURIComponent(s.id); idc.appendChild(a); tr.appendChild(idc);
+    const st = el('td'); st.appendChild(el('span', 'tag ' + (s.revoked ? 'bad' : 'good'), s.revoked ? 'Withdrawn' : 'Valid')); tr.appendChild(st);
+    const act = el('td');
+    if (!s.revoked) {
+      const b = el('button', 'linkbtn', 'Withdraw'); b.type = 'button'; let sure = false;
+      b.onclick = async () => { if (!sure) { sure = true; b.textContent = 'Press again to withdraw'; return; } b.disabled = true; try { await api('/v1/revoke', { id: s.id }); load(); } catch { b.disabled = false; b.textContent = 'Try again'; } };
+      act.appendChild(b);
+    }
+    tr.appendChild(act); rows.appendChild(tr);
+  });
+}
+
+async function drawDomains() {
+  $('dom-sec').hidden = false;
+  const box = $('dom-list'); box.replaceChildren();
+  const d = await api('/v1/domains').catch(() => ({ domains: [] }));
+  d.domains.forEach((x) => {
+    const c = el('div', 'rec');
+    const top = el('div'); top.append(el('code', null, x.domain), ' ', el('span', 'tag ' + (x.verified ? 'good' : ''), x.verified ? 'Verified' : 'Not verified yet'));
+    c.appendChild(top);
+    if (!x.verified) {
+      c.appendChild(el('span', null, 'Publish a TXT record named ' + x.name + ' with the value:'));
+      c.appendChild(el('code', null, x.value));
+      const chk = el('button', 'btn ghost', 'Check now'); chk.type = 'button';
+      const msg = el('span', 'cap');
+      chk.onclick = async () => { chk.disabled = true; msg.textContent = ''; try { const r = await api('/v1/domains/check', { domain: x.domain }); if (r.verified) drawDomains(); else { msg.textContent = r.message || 'Not found yet.'; chk.disabled = false; } } catch (e) { msg.textContent = e.message; chk.disabled = false; } };
+      c.append(chk, msg);
+    }
+    const rm = el('button', 'linkbtn', 'Remove'); rm.type = 'button'; rm.onclick = async () => { await api('/v1/domains/remove', { domain: x.domain }).catch(() => {}); drawDomains(); };
+    c.appendChild(rm);
+    box.appendChild(c);
+  });
+}
+$('dom-add').onclick = async () => {
+  const er = $('dom-err'); er.textContent = '';
+  try { await api('/v1/domains/add', { domain: $('dom-input').value }); $('dom-input').value = ''; drawDomains(); } catch (e) { er.textContent = e.message; }
+};
+
+// ---------- one seal's own page ----------
+async function showSealPage(id) {
+  const box = $('view-seal-page'); box.hidden = false; box.replaceChildren(el('p', 'cap', 'Looking up the seal.'));
+  const rec = await lookup('user', id);
+  box.replaceChildren();
+  const card = el('div', 'result');
+  if (!rec || !rec.registered) {
+    const v = el('div', 'verdict no-seal'); v.append(el('h2', null, 'Not found'), el('p', null, 'There is no seal with the id ' + id + '.')); card.appendChild(v);
+  } else {
+    const v = el('div', 'verdict ' + (rec.revoked ? 'revoked' : 'genuine'));
+    v.append(el('h2', null, rec.revoked ? 'Withdrawn' : 'Sealed'), el('p', null, rec.revoked ? 'The sealer has withdrawn this seal.' : 'This seal is on record. Drop the file on the Check a file box below to see whether it is the file that was sealed.'));
+    card.appendChild(v);
+    const dl = el('dl');
+    const add = (k, val) => { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, val)); };
+    add('Sealed by', whoLine(rec)); add('Sealed at', fmtTime(rec.t));
+    if (rec.title) add('Title', rec.title);
+    if (rec.domains.length) add('Domains proved', rec.domains.join(', '));
+    add('Seal', rec.id); add('Fingerprint', rec.h);
+    card.appendChild(dl);
+  }
+  box.appendChild(card);
+  box.style.marginBottom = 'clamp(1.5rem, 3vw, 3rem)';
+  // checking a file here also tells you whether it is this seal's file
+  $('check').querySelector('.cap').textContent = 'Drop the file you were given. If this seal was made for it, you will see the seal in the result.';
+}
+
+// ---------- start ----------
+async function load() {
+  try { me = (await api('/v1/me')).email; } catch { me = null; }
+  refresh();
+}
+async function refresh() {
+  drawAcct();
+  drawSealBox();
+  if (me) {
+    api('/v1/mine').then(drawMine).catch(() => {});
+    drawDomains();
+  } else { $('mine-sec').hidden = true; $('dom-sec').hidden = true; }
+}
+
+$('file-check').addEventListener('change', (e) => check(e.target.files[0]));
+const dc = $('drop-check');
+['dragenter', 'dragover'].forEach((n) => dc.addEventListener(n, (e) => { e.preventDefault(); dc.classList.add('over'); }));
+['dragleave', 'drop'].forEach((n) => dc.addEventListener(n, (e) => { e.preventDefault(); dc.classList.remove('over'); }));
+dc.addEventListener('drop', (e) => check(e.dataTransfer.files[0]));
+
+const m = location.pathname.match(/^\/v\/([A-Za-z0-9:_.-]{3,80})$/);
+if (m) showSealPage(m[1]);
+load();

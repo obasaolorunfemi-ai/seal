@@ -34,7 +34,7 @@ for (const [name, make] of Object.entries(makers)) {
   const sealed = await embedFile(original, seal, PDFLib);
   ok(sealed.length > original.length && sealed.subarray(0, original.length).every((b, i) => b === original[i]), `${name}: the original bytes are untouched`);
   const r = await scan(sealed, { PDFLib, keys, lookup: async () => ({ registered: true, h: seal.h, revoked: false }) });
-  ok(r.status === 'genuine' && r.checks.content === true && r.checks.registry === 'registered', `${name}: scans as genuine`);
+  ok(r.status === 'genuine' && r.checks.content === true && r.checks.registry === 'registered' && !/added to/.test(r.message), `${name}: scans as genuine, with no note about additions`);
   const reread = await PDFLib.PDFDocument.load(sealed);
   ok(reread.getPageCount() === (await PDFLib.PDFDocument.load(original)).getPageCount(), `${name}: still opens, same pages`);
   ok(reread.catalog.get(PDFLib.PDFName.of('ExtrafemiSeal')) !== undefined, `${name}: the catalog points at the seal`);
