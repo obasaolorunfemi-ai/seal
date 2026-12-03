@@ -107,6 +107,12 @@ th { font-size: var(--t-label); letter-spacing: 0.1em; text-transform: uppercase
 .tag { display: inline-block; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.125rem 0.5rem; border: 1px solid var(--ink); }
 .tag.good { background: var(--good-bg); color: var(--good); border-color: var(--good); }
 .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
+.tag.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.who { padding: clamp(1rem, 2vw, 2rem); display: grid; gap: 0.5rem; border-bottom: 1px solid var(--rule); }
+.who p { margin: 0; }
+.whoname { font-size: var(--t-h2); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+textarea.field { padding: 0.625rem 0.875rem; font: inherit; }
 .recs { display: grid; gap: 0.75rem; padding: 0 clamp(1rem, 2vw, 2rem) clamp(1rem, 2vw, 2rem); }
 .rec { border: 1px solid var(--rule); padding: 0.75rem 1rem; display: grid; gap: 0.25rem; font-size: var(--t-small); }
 code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
@@ -184,6 +190,18 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
       <div><button class="btn" id="dom-add" type="button">Add domain</button></div>
       <p class="err" id="dom-err" role="alert"></p>
       <div id="dom-list"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="pk-sec" hidden aria-labelledby="pkk">
+    <h2 id="pkk">Passkeys</h2>
+    <p class="cap" id="pk-cap"></p>
+    <div class="card">
+      <div id="pk-list"></div>
+      <label class="fl" for="pk-label">Name for this passkey (optional)</label>
+      <input class="field" id="pk-label" type="text" maxlength="40" placeholder="My phone" autocomplete="off">
+      <div><button class="btn" id="pk-add" type="button">Add a passkey</button></div>
+      <p class="err" id="pk-err" role="alert"></p>
     </div>
   </section>
 

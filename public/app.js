@@ -6,20 +6,22 @@ import { stampPdf } from './stamp.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const MAX_BYTES = 100 * 1024 * 1024;
-const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure' };
-const TITLES = { genuine: 'Genuine', registered: 'Sealed', altered: 'Altered or forged', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
+const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', seal: 'Seal' };
+const TITLES = { genuine: 'Unchanged since sealed', registered: 'Sealed', altered: 'Altered or forged', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
 const fmtTime = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 let keys = [];
 const keysReady = fetch('/.well-known/seal-keys.json').then((r) => r.json()).then((d) => { keys = d.keys || []; }).catch(() => {});
 
-async function api(path, body, method) {
+async function api(path, body, method, retried) {
   const init = { method: method || (body ? 'POST' : 'GET'), credentials: 'same-origin', headers: { Accept: 'application/json' } };
   if (body) { init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
   const r = await fetch(path, init);
   const d = await r.json().catch(() => ({}));
   if (!r.ok) {
-    const e = new Error(d.error || 'Something went wrong. Try again.'); e.status = r.status; e.reauth = !!d.reauth;
+    // The account has a passkey and this sign in used an emailed code: ask for the passkey, then do the thing again.
+    if (d.passkey && !retried && hasPk) { await passkeyLogin(); return api(path, body, method, true); }
+    const e = new Error(d.error || 'Something went wrong. Try again.'); e.status = r.status; e.reauth = !!d.reauth; e.passkey = !!d.passkey;
     if (e.reauth) { fetch('/v1/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }).finally(() => { me = null; refresh(); }); }
     throw e;
   }
@@ -39,6 +41,32 @@ function download(bytes, name, type) {
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+// ---------- passkeys ----------
+const hasPk = !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
+const toBuf = (s) => { const t = s.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(t + '='.repeat((4 - (t.length % 4)) % 4)), (c) => c.charCodeAt(0)).buffer; };
+const fromBuf = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function passkeyLogin() {
+  const o = await api('/v1/passkey/login/options', {});
+  let cred;
+  try { cred = await navigator.credentials.get({ publicKey: { challenge: toBuf(o.challenge), rpId: o.rpId, userVerification: o.userVerification, timeout: o.timeout } }); }
+  catch (e) { throw new Error(e && e.name === 'NotAllowedError' ? 'The passkey was not used. Try again, or use an emailed code.' : 'Your device could not use a passkey. Use an emailed code instead.'); }
+  const r = cred.response;
+  const d = await api('/v1/passkey/login/verify', { id: cred.id, response: { clientDataJSON: fromBuf(r.clientDataJSON), authenticatorData: fromBuf(r.authenticatorData), signature: fromBuf(r.signature), userHandle: r.userHandle ? fromBuf(r.userHandle) : '' } });
+  me = d.email; await readMe();
+  return d.email;
+}
+async function passkeyAdd(label) {
+  const o = await api('/v1/passkey/register/options', {});
+  let cred;
+  try {
+    cred = await navigator.credentials.create({ publicKey: { challenge: toBuf(o.challenge), rp: o.rp, user: { id: toBuf(o.user.id), name: o.user.name, displayName: o.user.displayName }, pubKeyCredParams: o.pubKeyCredParams, authenticatorSelection: o.authenticatorSelection, attestation: 'none', timeout: o.timeout, excludeCredentials: o.excludeCredentials.map((c) => ({ type: 'public-key', id: toBuf(c.id) })) } });
+  } catch (e) { throw new Error(e && e.name === 'NotAllowedError' ? 'No passkey was made. Try again.' : e && e.name === 'InvalidStateError' ? 'This device already has a passkey for Seal.' : 'Your device could not make a passkey.'); }
+  const r = cred.response;
+  await api('/v1/passkey/register/verify', { id: cred.id, label, response: { clientDataJSON: fromBuf(r.clientDataJSON), attestationObject: fromBuf(r.attestationObject) } });
+}
+let meInfo = { passkeys: 0, withPasskey: false };
+async function readMe() { try { const d = await api('/v1/me'); me = d.email; meInfo = { passkeys: d.passkeys || 0, withPasskey: !!d.withPasskey }; } catch { /* keep what we had */ } }
+
 // ---------- results ----------
 function whoLine(rec) {
   const who = rec.p === 'user' ? rec.by : (NAMES[rec.p] || rec.p);
@@ -57,6 +85,26 @@ function recordCard(rec) {
   return c;
 }
 
+// Who sealed it comes first, and what that does and does not mean. A seal shows a file is unchanged; it never shows it is safe or true.
+function sealerBlock(seal, rec) {
+  const b = el('div', 'who');
+  b.appendChild(el('p', 'label', 'Sealed by'));
+  b.appendChild(el('p', 'whoname', seal.p === 'user' ? seal.by : (NAMES[seal.p] || seal.p)));
+  const tags = el('p', 'tags');
+  if (seal.p !== 'user') tags.appendChild(el('span', 'tag good', 'Issued by the service or a product'));
+  else {
+    if (rec && rec.emailDomainVerified) tags.appendChild(el('span', 'tag good', 'Domain verified'));
+    else tags.appendChild(el('span', 'tag warn', 'Not verified'));
+    if (rec && rec.sealerNew) tags.appendChild(el('span', 'tag bad', 'New account'));
+    if (rec && rec.sealerSince) tags.appendChild(el('span', 'tag', 'Account since ' + rec.sealerSince));
+  }
+  b.appendChild(tags);
+  b.appendChild(el('p', 'cap', seal.p === 'user' && !(rec && rec.emailDomainVerified)
+    ? 'Anyone can sign up with any email address, so this only tells you which address sealed it. It does not tell you who the person is, and it does not show the file is safe or true.'
+    : 'A seal shows the file is unchanged since it was sealed. It does not show the file is safe or true.'));
+  return b;
+}
+
 function showResult(box, res, name) {
   box.replaceChildren();
   const card = el('div', 'result');
@@ -65,10 +113,10 @@ function showResult(box, res, name) {
   v.appendChild(el('p', null, res.message));
   card.appendChild(v);
   const rec = res.record || (res.seal && res.checks && res.checks.record);
+  if (res.seal) card.appendChild(sealerBlock(res.seal, rec));
   if (res.seal) {
     const dl = el('dl');
     const add = (k, val) => { dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, val)); };
-    add('Sealed by', res.seal.p === 'user' ? res.seal.by : (NAMES[res.seal.p] || res.seal.p));
     add('Sealed at', fmtTime(res.seal.t));
     if (rec && rec.title) add('Title', rec.title);
     if (rec && rec.domains && rec.domains.length) add('Domains proved', rec.domains.join(', '));
@@ -81,6 +129,7 @@ function showResult(box, res, name) {
     add('Seal', res.seal.id);
     add('Fingerprint', res.seal.h);
     card.appendChild(dl);
+    if (res.seal.p === 'user') { const rp = el('p', 'cap'); rp.style.padding = '0 clamp(1rem, 2vw, 2rem) clamp(1rem, 2vw, 2rem)'; const a = el('a', null, 'Report this seal'); a.href = '/v/' + encodeURIComponent(res.seal.id) + '#report'; rp.append('Something wrong? ', a, '.'); card.appendChild(rp); }
   }
   if (res.records && res.records.length) { const g = el('div', 'recs'); res.records.forEach((r) => g.appendChild(recordCard(r))); card.appendChild(g); }
   box.appendChild(card);
@@ -139,6 +188,8 @@ function gate(box, onDone) {
     const er = el('p', 'err', msg || ''); er.setAttribute('role', 'alert');
     const b = el('button', 'btn', 'Email me a code'); b.type = 'submit';
     f.append(l, i, er, el('div')); f.lastChild.appendChild(b);
+    if (hasPk) { const pk = el('button', 'btn ghost', 'Sign in with a passkey'); pk.type = 'button'; f.lastChild.style.display = 'flex'; f.lastChild.style.flexWrap = 'wrap'; f.lastChild.style.gap = '0.625rem'; f.lastChild.appendChild(pk);
+      pk.onclick = async () => { pk.disabled = true; er.textContent = ''; try { onDone(await passkeyLogin()); } catch (x) { pk.disabled = false; er.textContent = x.message; } }; }
     f.onsubmit = async (e) => { e.preventDefault(); email = i.value.trim(); if (!email) { er.textContent = 'Enter your email address.'; return; } b.disabled = true; er.textContent = '';
       try { await api('/v1/auth/request', { email }); step2(); } catch (x) { b.disabled = false; er.textContent = x.message; } };
     box.appendChild(f); i.focus();
@@ -165,6 +216,7 @@ function drawAcct() {
   const a = $('acct'); a.replaceChildren();
   if (!me) return;
   a.appendChild(el('span', 'cap', me + ' '));
+  if (hasPk && meInfo.passkeys > 0 && !meInfo.withPasskey) { const u = el('button', 'linkbtn', 'Use your passkey'); u.type = 'button'; u.onclick = async () => { u.disabled = true; try { await passkeyLogin(); refresh(); } catch { u.disabled = false; } }; a.appendChild(u); }
   const out = el('button', 'linkbtn', 'Sign out'); out.type = 'button';
   out.onclick = async () => { await api('/v1/auth/logout', {}).catch(() => {}); me = null; refresh(); };
   a.appendChild(out);
@@ -321,6 +373,30 @@ function copyBox(text) {
   c.append(code, b);
   return c;
 }
+async function drawPasskeys() {
+  const sec = $('pk-sec');
+  if (!hasPk) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const list = $('pk-list'); list.replaceChildren();
+  const d = await api('/v1/passkeys').catch(() => ({ passkeys: [] }));
+  $('pk-cap').textContent = d.passkeys.length
+    ? 'You have a passkey. Making API keys and webhooks, and closing your account, now need it, so a stolen emailed code is not enough.'
+    : 'A passkey signs you in with your fingerprint, face or device PIN, and cannot be phished. Once you add one, the things that could do lasting harm (API keys, webhooks, closing your account) need it too. Add one if you use the API.';
+  d.passkeys.forEach((k) => {
+    const c = el('div', 'rec');
+    c.append(el('code', null, k.label), el('span', null, 'Added ' + fmtTime(k.created) + (k.lastUsed ? ' · last used ' + fmtTime(k.lastUsed) : ' · not used yet')));
+    const b = el('button', 'linkbtn', 'Remove'); b.type = 'button'; let sure = false;
+    b.onclick = async () => { if (!sure) { sure = true; b.textContent = 'Press again to remove'; return; } try { await api('/v1/passkey/remove', { id: k.id }); await readMe(); drawAcct(); drawPasskeys(); } catch (x) { $('pk-err').textContent = x.message; } };
+    c.appendChild(b); list.appendChild(c);
+  });
+}
+$('pk-add').addEventListener('click', async () => {
+  const err = $('pk-err'); err.textContent = ''; const b = $('pk-add'); b.disabled = true;
+  try { await passkeyAdd($('pk-label').value.trim() || 'Passkey'); $('pk-label').value = ''; await readMe(); drawAcct(); drawPasskeys(); }
+  catch (x) { err.textContent = x.message; }
+  b.disabled = false;
+});
+
 async function drawDev() {
   $('dev-sec').hidden = false;
   const kl = $('key-list'); kl.replaceChildren();
@@ -353,6 +429,32 @@ $('hook-add').onclick = async () => {
   try { const r = await api('/v1/webhooks', { url: $('hook-url').value }); $('hook-url').value = ''; const box = $('hook-new'); box.replaceChildren(el('p', 'cap', 'Copy the signing secret now. It is not shown again.'), copyBox(r.secret)); drawDev(); } catch (e) { er.textContent = e.message; }
 };
 
+// Anyone can report a seal. The operator reads reports and can withdraw a seal.
+function reportForm(rec) {
+  const d = el('details'); d.id = 'report'; d.style.margin = '0'; d.style.padding = '0 clamp(1rem, 2vw, 2rem) clamp(1rem, 2vw, 2rem)'; d.style.borderTop = '1px solid var(--rule)';
+  d.appendChild(el('summary', null, 'Report this seal'));
+  const f = el('form'); f.noValidate = true; f.style.display = 'grid'; f.style.gap = '0.75rem';
+  f.appendChild(el('p', 'cap', 'Does this seal look like it is being used to mislead people, for example on a forged document? Tell us. We read every report.'));
+  const l1 = el('label', 'fl', 'What is wrong'); l1.htmlFor = 'rp-reason';
+  const t = el('textarea', 'field'); t.id = 'rp-reason'; t.rows = 4; t.maxLength = 1000; t.style.padding = '0.625rem 0.875rem'; t.style.minHeight = '6rem';
+  const l2 = el('label', 'fl', 'Your email, if you want a reply (optional)'); l2.htmlFor = 'rp-contact';
+  const c = el('input', 'field'); c.id = 'rp-contact'; c.type = 'text'; c.maxLength = 120; c.autocomplete = 'email';
+  const er = el('p', 'err'); er.setAttribute('role', 'alert');
+  const b = el('button', 'btn', 'Send report'); b.type = 'submit';
+  const wrap = el('div'); wrap.appendChild(b);
+  f.append(l1, t, l2, c, er, wrap);
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (t.value.trim().length < 10) { er.textContent = 'Tell us what is wrong, in a sentence or two.'; return; }
+    b.disabled = true; er.textContent = '';
+    try { await api('/v1/report', { p: rec.p, id: rec.id, reason: t.value.trim(), contact: c.value.trim() }); f.replaceChildren(el('p', 'ok', 'Thank you. We read every report.')); }
+    catch (x) { b.disabled = false; er.textContent = x.message; }
+  };
+  d.appendChild(f);
+  if (location.hash === '#report') d.open = true;
+  return d;
+}
+
 // ---------- one seal's own page ----------
 async function showSealPage(id) {
   const box = $('view-seal-page'); box.hidden = false; box.replaceChildren(el('p', 'cap', 'Looking up the seal.'));
@@ -378,6 +480,7 @@ async function showSealPage(id) {
     row.appendChild(credLink);
     if (rec.log) { const pl = el('a', 'btn ghost', 'Log proof'); pl.href = '/v1/log/proof?p=user&id=' + encodeURIComponent(rec.id); row.appendChild(pl); }
     card.appendChild(row);
+    card.appendChild(reportForm(rec));
   }
   box.appendChild(card);
   box.style.marginBottom = 'clamp(1.5rem, 3vw, 3rem)';
@@ -387,7 +490,7 @@ async function showSealPage(id) {
 
 // ---------- start ----------
 async function load() {
-  try { me = (await api('/v1/me')).email; } catch { me = null; }
+  try { await readMe(); if (!me) throw new Error('x'); } catch { me = null; }
   refresh();
 }
 async function refresh() {
@@ -396,8 +499,9 @@ async function refresh() {
   if (me) {
     api('/v1/mine').then(drawMine).catch(() => {});
     drawDomains();
+    drawPasskeys();
     drawDev();
-  } else { $('mine-sec').hidden = true; $('dom-sec').hidden = true; $('dev-sec').hidden = true; $('key-new').replaceChildren(); $('hook-new').replaceChildren(); $('key-list').replaceChildren(); $('hook-list').replaceChildren(); }
+  } else { $('pk-sec').hidden = true; $('mine-sec').hidden = true; $('dom-sec').hidden = true; $('dev-sec').hidden = true; $('key-new').replaceChildren(); $('hook-new').replaceChildren(); $('key-list').replaceChildren(); $('hook-list').replaceChildren(); }
 }
 
 $('file-check').addEventListener('change', (e) => checkFiles(e.target.files));

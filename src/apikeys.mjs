@@ -2,7 +2,7 @@
 // A key is shown once, stored only as a keyed hash, and acts as its account: it can seal and batch seal, nothing else.
 import { json, readJson, sameSiteJson, cleanText, logEvent } from './http.mjs';
 import { init } from './db.mjs';
-import { userFrom, hmacHex, isFresh, reauth, needStrong } from './accounts.mjs';
+import { userFrom, hmacHex, isFresh, reauth, needStrong, notifyAuthChange } from './accounts.mjs';
 
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
 const rand32 = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => BASE32[b % 32]).join('');
@@ -49,6 +49,7 @@ export async function handleKeys(request, env, path) {
     const key = 'sk_' + rand32(40), id = rand32(8);
     await env.DB.prepare('INSERT INTO api_keys (id, acct, hash, label, created) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, user.id, await hmacHex(env, 'key:' + key), cleanText(body.label, 40) || 'API key', new Date().toISOString()).run();
     logEvent('key_created', { acct: user.id });
+    await notifyAuthChange(env, user, 'An API key was made for your Seal account.');
     return json(200, { id, key, note: 'Copy this key now. It is not shown again.' });
   }
   if (path === '/v1/keys/revoke') {

@@ -1,11 +1,13 @@
 // Builds packages/seal from lib/ so the npm package never drifts from the Worker's copy. Run: npm run package
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, rmSync, copyFileSync, writeFileSync, readFileSync } from 'node:fs';
+execFileSync('node', ['scripts/embed-keys.mjs'], { stdio: 'inherit' });
 const out = 'packages/seal';
 rmSync(`${out}/lib`, { recursive: true, force: true });
 rmSync(`${out}/bin`, { recursive: true, force: true });
 mkdirSync(`${out}/lib`, { recursive: true });
 mkdirSync(`${out}/bin`, { recursive: true });
-for (const f of ['seal.js', 'merkle.js', 'batch.js', 'note.js', 'cosign.js', 'tsr.js', 'ots.js', 'stamp.js', 'qrcode.mjs']) cpSync(`lib/${f}`, `${out}/lib/${f}`);
+for (const f of ['seal.js', 'merkle.js', 'batch.js', 'note.js', 'cosign.js', 'tsr.js', 'ots.js', 'stamp.js', 'qrcode.mjs', 'keys.js']) cpSync(`lib/${f}`, `${out}/lib/${f}`);
 // The CLI imports ../lib/..., which is the same relative layout inside the package.
 copyFileSync('bin/seal.mjs', `${out}/bin/seal.mjs`);
 copyFileSync('LICENSE', `${out}/LICENSE`);

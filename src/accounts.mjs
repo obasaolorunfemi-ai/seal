@@ -74,18 +74,25 @@ export async function overLimit(env, kind, id, max, windowMs = 3.6e6) {
   return r.n > max;
 }
 
-async function sendCode(env, email, code) {
-  if (env.MAIL_MOCK === '1') { (globalThis.__mail = globalThis.__mail || []).push({ email, code }); return true; }
+export async function sendMail(env, email, subject, text, mockKind = 'code', mockCode) {
+  if (env.MAIL_MOCK === '1') { (globalThis.__mail = globalThis.__mail || []).push({ email, code: mockCode, subject, kind: mockKind }); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
-  const text = `Your Seal code is ${code}.\n\nIt works for ${CODE_MIN} minutes and can be used once. If you did not ask for it, you can ignore this email.`;
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Your Seal code', text }),
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject, text }),
     });
     if (!r.ok) console.error('MAIL SEND FAILED', r.status);
     return r.ok;
   } catch { return false; }
+}
+const sendCode = (env, email, code) => sendMail(env, email, 'Your Seal code', `Your Seal code is ${code}.\n\nIt works for ${CODE_MIN} minutes and can be used once. If you did not ask for it, you can ignore this email.`, 'code', code);
+
+// Tells the person when a way of signing in was added or removed, so a quiet takeover shows. Only possible when the session
+// carries the full address (a sign in by emailed code); a passkey session holds only the partly hidden form. Never fails a request.
+export async function notifyAuthChange(env, user, what) {
+  if (!user || !validEmail(user.email || '')) return;
+  await sendMail(env, user.email, 'A change to your Seal account', `${what}\n\nIf this was you, there is nothing to do. If it was not, sign in and remove it, and write to us through the contact page on extrafemi.com.`, 'notice');
 }
 
 export async function handleAuth(request, env, path) {

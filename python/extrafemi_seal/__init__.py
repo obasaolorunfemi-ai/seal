@@ -354,6 +354,19 @@ def verify_cosignatures(note, witnesses):
     return out
 
 
+# ---- keys shipped with this release (work offline) ----
+def builtin_keys():
+    """The seal keys that were current when this version was released. Newer keys need fetch_keys()."""
+    from .keys import SEAL_KEYS
+    return list(SEAL_KEYS)
+
+
+def builtin_keys_sha256():
+    """SHA 256 of the keys document the registry served at release. That document is sealed in the public log: look the hash up with by_hash()."""
+    from .keys import KEYS_SHA256
+    return KEYS_SHA256
+
+
 # ---- the registry (needs the network) ----
 def _get_json(url):
     import urllib.request
@@ -375,7 +388,8 @@ def by_hash(h, site=DEFAULT_SITE):
 
 
 def verify_file(path, site=DEFAULT_SITE, offline_keys=None):
-    """Convenience: check a file on disk. With offline_keys (a list of keys) it never touches the network."""
-    data = open(path, "rb").read()
+    """Convenience: check a file on disk. With offline_keys (for example builtin_keys()) it never touches the network."""
+    with open(path, "rb") as fh:
+        data = fh.read()
     keys = offline_keys or fetch_keys(site)
     return scan(data, keys, None if offline_keys else make_lookup(site))

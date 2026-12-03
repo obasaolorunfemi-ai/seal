@@ -41,10 +41,14 @@ it needs an action in a dashboard that code cannot do.
 | No third party scripts | Done | pdf-lib is served from this site |
 | OpenSSF Scorecard workflow, Dependabot, CI | Done in repo | active once the repo is on GitHub |
 | OpenSSF Best Practices badge | You | register at https://www.bestpractices.dev and answer the questionnaire |
-| OWASP ASVS 4.0.3 | Self assessed, all requirements | `docs/asvs.md`: Level 1 89 percent of applicable requirements met, Level 2 77 percent; two Level 1 gaps (email is the only authenticator, no sign in notices). Not independently verified, no penetration test |
+| OWASP ASVS 4.0.3 | Self assessed, all requirements | `docs/asvs.md`: no requirement is marked not met; ten Level 1 items are partly met. Passkeys are offered, but emailed codes remain the default way in. Not independently verified, no penetration test |
+| W3C WebAuthn Level 2 (passkeys) | Done in code | `src/passkeys.mjs`; ES256, EdDSA, RS256; user verification required; tested with a software authenticator (`test/passkey.test.mjs`), not yet with real devices |
+| Trusted publishing (npm and PyPI, OIDC) | Done in the workflow | `.github/workflows/release.yml`; no publishing token is stored; needs the settings in `docs/supply-chain.md` |
+| GitHub Actions pinned to commit hashes, Dependabot cooldown | Done | all workflows; `.github/dependabot.yml` |
 | CSA STAR Level 1 (free self assessment) | You | fill in the CAIQ at https://cloudsecurityalliance.org/star |
 | NIST SP 800 57 (key management) | Partly | key ids, rotation plan; signing key is a Cloudflare secret, not an HSM |
-| SLSA build provenance | To do | needs releases built in GitHub Actions |
+| SLSA build provenance | Partly | releases are built in GitHub Actions with pinned actions and checksums; npm adds provenance automatically through trusted publishing once the repository is public |
+| Daily offsite copy of the transparency log | Done | `.github/workflows/mirror.yml` writes the audited log to the `log-mirror` branch |
 
 ## Email, DNS and domain hygiene (you)
 

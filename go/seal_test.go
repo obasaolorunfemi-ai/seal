@@ -235,3 +235,17 @@ func TestNoSeal(t *testing.T) {
 		t.Error(r.Status)
 	}
 }
+
+func TestBuiltinKeys(t *testing.T) {
+	if len(BuiltinKeys) == 0 || len(BuiltinKeysSHA256) != 64 {
+		t.Fatal("no built in keys")
+	}
+	for _, k := range BuiltinKeys {
+		if _, ok := rawKey(k.JWK.X); !ok {
+			t.Errorf("key %s is not a valid Ed25519 public key", k.Kid)
+		}
+	}
+	if r := Scan([]byte("nothing sealed here"), BuiltinKeys, nil); r.Status != "no-seal" {
+		t.Error(r.Status)
+	}
+}

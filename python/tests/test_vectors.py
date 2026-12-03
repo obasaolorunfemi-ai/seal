@@ -71,5 +71,13 @@ class Vectors(unittest.TestCase):
         self.assertEqual(s.verify_cosignatures(n["cosigned"], [{"name": "witness.example", "pub": pub}]), [])
 
 
+class BuiltIn(unittest.TestCase):
+    def test_builtin_keys(self):
+        keys = s.builtin_keys()
+        self.assertTrue(len(keys) >= 1 and all(k.get("purpose", "seal") == "seal" for k in keys))
+        self.assertEqual(len(s.builtin_keys_sha256()), 64)
+        self.assertEqual(s.scan(b"nothing sealed here", keys)["status"], "no-seal")
+
+
 if __name__ == "__main__":
     unittest.main()

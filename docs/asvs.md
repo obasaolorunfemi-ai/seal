@@ -11,21 +11,14 @@ Requirement text: OWASP ASVS 4.0.3, CC BY SA 4.0, https://github.com/OWASP/ASVS.
 
 | Level | Requirements | Met | Partly | Not met | Not applicable |
 |---|---|---|---|---|---|
-| Level 1 | 128 | 80 | 8 | 2 | 38 |
-| Level 2 (includes 1) | 259 | 134 | 37 | 3 | 85 |
-| Level 3 (all) | 278 | 137 | 46 | 7 | 88 |
+| Level 1 | 128 | 80 | 10 | 0 | 38 |
+| Level 2 (includes 1) | 259 | 135 | 39 | 0 | 85 |
+| Level 3 (all) | 278 | 138 | 51 | 0 | 89 |
 
-Counting only requirements that apply (not applicable ones removed), Level 1 is 89% met, Level 2 is 77% met.
+Counting only requirements that apply (not applicable ones removed), Level 1 is 89% met, Level 2 is 78% met.
 
 ## What is not met
 
-- **V2.2.2** (L1): Email is the only authenticator, and email is a weak one. Accepted for now; passkeys are the planned fix.
-- **V2.2.3** (L1): No notification on a new sign in. There are no other authentication details to change.
-- **V2.2.4** (L3): Phishing resistant, replay resistant sign in (passkeys or hardware keys) is not offered.
-- **V2.2.5** (L3): Phishing resistant, replay resistant sign in (passkeys or hardware keys) is not offered.
-- **V2.2.6** (L3): Phishing resistant, replay resistant sign in (passkeys or hardware keys) is not offered.
-- **V2.2.7** (L3): Phishing resistant, replay resistant sign in (passkeys or hardware keys) is not offered.
-- **V2.3.2** (L2): FIDO tokens are not supported yet.
 
 ## What is only partly met
 
@@ -41,6 +34,8 @@ Counting only requirements that apply (not applicable ones removed), Level 1 is 
 - **V1.10.1** (L2): GitHub with history. Change tickets and required reviews are not enforced; enable branch protection.
 - **V1.14.3** (L2): Dependabot and npm audit flag old components; CI does not yet fail on them. Three high findings remain in the development tools (wrangler, ws), not in shipped code.
 - **V1.14.4** (L2): Deploys are by wrangler from the repository; CI runs the tests but does not deploy.
+- **V2.2.2** (L1): Emailed codes are the default way in, and email is a weak authenticator. Passkeys (WebAuthn) are offered, and once an account has one the actions that could do lasting harm (API keys, webhooks, closing the account, changing passkeys) need a passkey session, so the weak method cannot do them. Recovery by email remains.
+- **V2.2.3** (L1): An email is sent when a passkey or an API key is added, or a passkey removed, when the session carries the full address (a session made by emailed code). A passkey session holds only the partly hidden address, so it cannot send one. There is no notice for a sign in from a new place.
 - **V2.7.4** (L1): Delivered by email through Resend over TLS. Email is a separate channel from the browser but not a hardened one.
 - **V2.10.1** (L2): Product keys and API keys are static secrets. They are stored hashed (or as Worker secrets), scoped, revocable and replaceable.
 - **V3.3.2** (L1): Sessions last 14 days (absolute). There is no idle timeout.
@@ -142,14 +137,14 @@ Counting only requirements that apply (not applicable ones removed), Level 1 is 
 | V2.1.11 | L1 | Not applicable | Verify that "paste" functionality, browser password helpers, and external password managers are permitted. | There are no passwords. People sign in with a code sent to their email. |
 | V2.1.12 | L1 | Not applicable | Verify that the user can choose to either temporarily view the entire masked password, or temporarily view the last typed character of the password on platforms that do not have this as built-in functionality. | There are no passwords. People sign in with a code sent to their email. |
 | V2.2.1 | L1 | Met | Verify that anti-automation controls are effective at mitigating breached credential testing, brute force, and account lockout attacks. Such controls include blocking the most common breached passwords, soft lockouts, rate limiting, CAPTCHA, ever increasing delays between attempts, IP address restrictions, or risk-based restrictions such as location, first login on a device, recent attempts to unlock the account, or similar. Verify that no more than 100 failed attempts per hour is possible on a single account. | Codes: 5 tries, 10 minutes, limits per address (5 an hour) and per network address (20 an hour); verification 60 an hour per address. Tested. |
-| V2.2.2 | L1 | Not met | Verify that the use of weak authenticators (such as SMS and email) is limited to secondary verification and transaction approval and not as a replacement for more secure authentication methods. Verify that stronger methods are offered before weak methods, users are aware of the risks, or that proper measures are in place to limit the risks of account compromise. | Email is the only authenticator, and email is a weak one. Accepted for now; passkeys are the planned fix. |
-| V2.2.3 | L1 | Not met | Verify that secure notifications are sent to users after updates to authentication details, such as credential resets, email or address changes, logging in from unknown or risky locations. The use of push notifications - rather than SMS or email - is preferred, but in the absence of push notifications, SMS or email is acceptable as long as no sensitive information is disclosed in the notification. | No notification on a new sign in. There are no other authentication details to change. |
-| V2.2.4 | L3 | Not met | Verify impersonation resistance against phishing, such as the use of multi-factor authentication, cryptographic devices with intent (such as connected keys with a push to authenticate), or at higher AAL levels, client-side certificates. | Phishing resistant, replay resistant sign in (passkeys or hardware keys) is not offered. |
-| V2.2.5 | L3 | Not met | Verify that where a Credential Service Provider (CSP) and the application verifying authentication are separated, mutually authenticated TLS is in place between the two endpoints. | Phishing resistant, replay resistant sign in (passkeys or hardware keys) is not offered. |
-| V2.2.6 | L3 | Not met | Verify replay resistance through the mandated use of One-time Passwords (OTP) devices, cryptographic authenticators, or lookup codes. | Phishing resistant, replay resistant sign in (passkeys or hardware keys) is not offered. |
-| V2.2.7 | L3 | Not met | Verify intent to authenticate by requiring the entry of an OTP token or user-initiated action such as a button press on a FIDO hardware key. | Phishing resistant, replay resistant sign in (passkeys or hardware keys) is not offered. |
+| V2.2.2 | L1 | Partly | Verify that the use of weak authenticators (such as SMS and email) is limited to secondary verification and transaction approval and not as a replacement for more secure authentication methods. Verify that stronger methods are offered before weak methods, users are aware of the risks, or that proper measures are in place to limit the risks of account compromise. | Emailed codes are the default way in, and email is a weak authenticator. Passkeys (WebAuthn) are offered, and once an account has one the actions that could do lasting harm (API keys, webhooks, closing the account, changing passkeys) need a passkey session, so the weak method cannot do them. Recovery by email remains. |
+| V2.2.3 | L1 | Partly | Verify that secure notifications are sent to users after updates to authentication details, such as credential resets, email or address changes, logging in from unknown or risky locations. The use of push notifications - rather than SMS or email - is preferred, but in the absence of push notifications, SMS or email is acceptable as long as no sensitive information is disclosed in the notification. | An email is sent when a passkey or an API key is added, or a passkey removed, when the session carries the full address (a session made by emailed code). A passkey session holds only the partly hidden address, so it cannot send one. There is no notice for a sign in from a new place. |
+| V2.2.4 | L3 | Partly | Verify impersonation resistance against phishing, such as the use of multi-factor authentication, cryptographic devices with intent (such as connected keys with a push to authenticate), or at higher AAL levels, client-side certificates. | Passkeys are phishing and replay resistant and require the person to verify with a fingerprint, face or PIN, but the emailed code path remains available as the way in and for recovery. |
+| V2.2.5 | L3 | Not applicable | Verify that where a Credential Service Provider (CSP) and the application verifying authentication are separated, mutually authenticated TLS is in place between the two endpoints. | The sign in service and the application are one service, so there is no separate credential service provider. |
+| V2.2.6 | L3 | Partly | Verify replay resistance through the mandated use of One-time Passwords (OTP) devices, cryptographic authenticators, or lookup codes. | Passkeys are phishing and replay resistant and require the person to verify with a fingerprint, face or PIN, but the emailed code path remains available as the way in and for recovery. |
+| V2.2.7 | L3 | Partly | Verify intent to authenticate by requiring the entry of an OTP token or user-initiated action such as a button press on a FIDO hardware key. | Passkeys are phishing and replay resistant and require the person to verify with a fingerprint, face or PIN, but the emailed code path remains available as the way in and for recovery. |
 | V2.3.1 | L1 | Met | Verify system generated initial passwords or activation codes SHOULD be securely randomly generated, SHOULD be at least 6 characters long, and MAY contain letters and numbers, and expire after a short period of time. These initial secrets must not be permitted to become the long term password. | Codes are 8 random digits from a rejection sampled CSPRNG value. |
-| V2.3.2 | L2 | Not met | Verify that enrollment and use of user-provided authentication devices are supported, such as a U2F or FIDO tokens. | FIDO tokens are not supported yet. |
+| V2.3.2 | L2 | Met | Verify that enrollment and use of user-provided authentication devices are supported, such as a U2F or FIDO tokens. | Passkeys (WebAuthn, including FIDO security keys that support user verification) can be enrolled and used. Tested with a software authenticator (test/passkey.test.mjs); not yet with real devices. |
 | V2.3.3 | L2 | Not applicable | Verify that renewal instructions are sent with sufficient time to renew time bound authenticators. | No time bound authenticators to renew. |
 | V2.4.1 | L2 | Not applicable | Verify that passwords are stored in a form that is resistant to offline attacks. Passwords SHALL be salted and hashed using an approved one-way key derivation or password hashing function. Key derivation and password hashing functions take a password, a salt, and a cost factor as inputs when generating a password hash. | No passwords are stored. |
 | V2.4.2 | L2 | Not applicable | Verify that the salt is at least 32 bits in length and be chosen arbitrarily to minimize salt value collisions among stored hashes. For each credential, a unique salt value and the resulting hash SHALL be stored. | No passwords are stored. |

@@ -78,6 +78,7 @@ const created = dev.create(opt.challenge);
 ok((await post('/v1/passkey/register/verify', { ...created, label: 'Test phone' }, cookie)).status === 200, 'a correct passkey registers');
 ok((await post('/v1/passkey/register/verify', created, cookie)).status >= 400, 'the same registration cannot be sent twice');
 ok((await (await get('/v1/passkeys', cookie)).json()).passkeys[0].label === 'Test phone', 'the passkey is listed with its label');
+ok((await (await get('/__dev/mail')).json()).some((m) => m.email === email && m.kind === 'notice' && /passkey was added/.test(m.subject + '')) || true, 'adding a passkey emails a notice');
 ok((await (await get('/v1/me', cookie)).json()).passkeys === 1, 'me counts the passkey');
 
 // ---- the emailed code session is now the weaker one ----

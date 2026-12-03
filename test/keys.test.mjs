@@ -34,5 +34,19 @@ ok(r.status === 'altered' && /withdrawn/.test(r.message), 'a seal claiming a tim
 const forgedEarlier = await sealWith(k1, 'k1', '2026-11-01T00:00:00Z', 'x');
 ok((await scan(forgedEarlier, { PDFLib, keys })).status === 'altered', 'there is no way to push a late seal back in time');
 
+// the keys built into each library are the keys in keys.json, and the hash is of the document the Worker serves
+{
+  const { readFileSync } = await import('node:fs');
+  const { createHash } = await import('node:crypto');
+  const { KEYS, KEYS_SHA256, SEAL_KEYS } = await import('../lib/keys.js');
+  const file = JSON.parse(readFileSync('keys.json', 'utf8'));
+  const served = createHash('sha256').update(JSON.stringify(file)).digest('hex');
+  ok(JSON.stringify(KEYS) === JSON.stringify(file.keys) && KEYS_SHA256 === served, 'the JavaScript library carries exactly the keys in keys.json');
+  ok(SEAL_KEYS.every((k) => (k.purpose || 'seal') === 'seal') && SEAL_KEYS.length >= 1, 'and a list of only the keys that sign seals');
+  ok(readFileSync('python/extrafemi_seal/keys.py', 'utf8').includes(served), 'the Python library carries the same keys document hash');
+  const go = readFileSync('go/keys.go', 'utf8');
+  ok(go.includes(served) && SEAL_KEYS.every((k) => go.includes(k.jwk.x)), 'and so does the Go library');
+}
+
 if (fails) { console.error(fails + ' failed'); process.exit(1); }
 console.log('\nall passed');

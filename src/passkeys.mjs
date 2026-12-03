@@ -7,7 +7,7 @@
 // Algorithms: ES256 (most devices), EdDSA and RS256 (some Windows and security key setups).
 import { json, readJson, sameSiteJson, cleanText, clientIp, logEvent } from './http.mjs';
 import { init } from './db.mjs';
-import { userFrom, cookieFor, needStrong, isFresh, reauth, overLimit } from './accounts.mjs';
+import { userFrom, cookieFor, needStrong, isFresh, reauth, overLimit, notifyAuthChange } from './accounts.mjs';
 
 const MAX_PER_ACCOUNT = 10;
 const CHALLENGE_MS = 5 * 60 * 1000;
@@ -201,6 +201,7 @@ export async function handlePasskeys(request, env, path) {
         .bind(id, user.id, JSON.stringify(stored), ad.counter, cleanText(body.label, 40) || 'Passkey', new Date().toISOString()).run();
       if (!(ins.meta && ins.meta.changes)) return json(409, { error: 'That passkey is already registered.' });
       logEvent('passkey_added', { acct: user.id });
+      await notifyAuthChange(env, user, 'A passkey was added to your Seal account.');
       return json(200, { ok: true, id });
     } catch { return bad(); }
   }
@@ -247,7 +248,7 @@ export async function handlePasskeys(request, env, path) {
     if (!isFresh(user)) return reauth();
     const weak = await needStrong(env, user); if (weak) return weak;
     const r = await env.DB.prepare('DELETE FROM passkeys WHERE id = ?1 AND acct = ?2').bind(String(body.id || ''), user.id).run();
-    if (r.meta && r.meta.changes) logEvent('passkey_removed', { acct: user.id });
+    if (r.meta && r.meta.changes) { logEvent('passkey_removed', { acct: user.id }); await notifyAuthChange(env, user, 'A passkey was removed from your Seal account.'); }
     return r.meta && r.meta.changes ? json(200, { ok: true }) : json(404, { error: 'No such passkey.' });
   }
   return json(404, { error: 'Not found.' });

@@ -13,7 +13,8 @@
     "./tsr": "./lib/tsr.js",
     "./ots": "./lib/ots.js",
     "./stamp": "./lib/stamp.js",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./keys": "./lib/keys.js"
   },
   "bin": {
     "seal": "./bin/seal.mjs"
@@ -57,7 +58,6 @@
     "url": "https://github.com/obasaolorunfemi-ai/seal/issues"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   }
 }
