@@ -15,6 +15,9 @@ it needs an action in a dashboard that code cannot do.
 | W3C DID Core, did:web | Done | `/.well-known/did.json` |
 | W3C Verifiable Credentials 2.0 + VC JOSE COSE | Done | `/v1/credential` (vc+jwt), checked with `jose` |
 | W3C status (revocation) | Partly | signed list at `/v1/revoked`; not yet the Bitstring Status List format |
+| OpenAPI 3.1 | Done | `public/openapi.json`, validated and checked against the routes by a test |
+| CycloneDX SBOM | Done | `docs/sbom.cdx.json` |
+| WCAG 2.2 AA | Audited with axe-core | `docs/wcag.md`; needs a screen reader pass by a person |
 | ISO 32000 (PDF incremental update) | Done | file seals, tested on 4 PDF makers |
 
 ## Transparency and time
@@ -38,7 +41,7 @@ it needs an action in a dashboard that code cannot do.
 | No third party scripts | Done | pdf-lib is served from this site |
 | OpenSSF Scorecard workflow, Dependabot, CI | Done in repo | active once the repo is on GitHub |
 | OpenSSF Best Practices badge | You | register at https://www.bestpractices.dev and answer the questionnaire |
-| OWASP ASVS Level 1 | Partly | see the checklist below; a full pass is still to do |
+| OWASP ASVS 4.0.3 | Self assessed, all requirements | `docs/asvs.md`: Level 1 89 percent of applicable requirements met, Level 2 77 percent; two Level 1 gaps (email is the only authenticator, no sign in notices). Not independently verified, no penetration test |
 | CSA STAR Level 1 (free self assessment) | You | fill in the CAIQ at https://cloudsecurityalliance.org/star |
 | NIST SP 800 57 (key management) | Partly | key ids, rotation plan; signing key is a Cloudflare secret, not an HSM |
 | SLSA build provenance | To do | needs releases built in GitHub Actions |
@@ -51,17 +54,7 @@ it needs an action in a dashboard that code cannot do.
 - HSTS preload, once every subdomain is HTTPS only.
 - Cloudflare: Always Use HTTPS, minimum TLS 1.2.
 
-## ASVS Level 1 checklist (summary)
+## ASVS
 
-| Area | Status |
-|---|---|
-| V2 Authentication: emailed one time codes, 5 tries, 10 minutes, rate limited, no passwords stored | Done |
-| V3 Sessions: signed HttpOnly Secure SameSite=Lax cookie, 30 days, server side expiry check | Done |
-| V4 Access control: every account route checks the session and filters by account id | Done, tested |
-| V5 Input validation: JSON bodies, fixed patterns for ids, hashes, domains; titles stripped | Done |
-| V7 Errors and logging: errors do not leak internals; Cloudflare observability on | Partly |
-| V8 Data protection: files never uploaded, only fingerprints; email stored once, masked in public records | Done |
-| V9 Communications: HTTPS, HSTS | Done |
-| V10 Malicious code / V13 API: no third party scripts; CORS only on public GET routes | Done |
-| V12 Files: files are not received | Not applicable |
-| V14 Configuration: secrets in Worker secrets, none in the repo, `.dev.vars` ignored | Done |
+The full line by line assessment is in `docs/asvs.md` (regenerate with `python3 docs/asvs/assess.py`).
+The threat model is in `docs/architecture.md`.
