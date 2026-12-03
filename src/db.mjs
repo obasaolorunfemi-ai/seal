@@ -17,6 +17,7 @@ export function init(db) {
       db.prepare('CREATE TABLE IF NOT EXISTS api_keys (id TEXT PRIMARY KEY, acct TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, label TEXT NOT NULL, created TEXT NOT NULL, last_used TEXT, revoked INTEGER NOT NULL DEFAULT 0)'),
       db.prepare('CREATE TABLE IF NOT EXISTS webhooks (id TEXT PRIMARY KEY, acct TEXT NOT NULL, url TEXT NOT NULL, events TEXT NOT NULL, created TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)'),
       db.prepare('CREATE TABLE IF NOT EXISTS webhook_deliveries (wh TEXT NOT NULL, type TEXT NOT NULL, status INTEGER NOT NULL, t TEXT NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS reserved (id TEXT PRIMARY KEY, acct TEXT NOT NULL, exp INTEGER NOT NULL)'),
       db.prepare('CREATE TABLE IF NOT EXISTS domains (acct TEXT NOT NULL, domain TEXT NOT NULL, token TEXT NOT NULL, verified TEXT, PRIMARY KEY (acct, domain))'),
     ]);
     for (const col of ["v INTEGER NOT NULL DEFAULT 1", "by TEXT NOT NULL DEFAULT ''", "k TEXT NOT NULL DEFAULT 'payload'", "title TEXT NOT NULL DEFAULT ''", "acct TEXT NOT NULL DEFAULT ''", "jws TEXT NOT NULL DEFAULT ''", "log_idx INTEGER NOT NULL DEFAULT -1", "n INTEGER NOT NULL DEFAULT 0"]) {

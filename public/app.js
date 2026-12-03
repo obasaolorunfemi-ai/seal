@@ -1,6 +1,7 @@
 // The Extrafemi Seal page: check any file, sign in, seal a file, manage your seals and domains.
 // Everything a person types or a seal says goes in with textContent, never as HTML.
 import { scan, sha256Hex, embedAny, addDocTimeStamp, sniff, makeSidecar, scanSidecar } from './seal.js';
+import { stampPdf } from './stamp.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -8,7 +9,6 @@ const MAX_BYTES = 100 * 1024 * 1024;
 const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure' };
 const TITLES = { genuine: 'Genuine', registered: 'Sealed', altered: 'Altered or forged', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
 const fmtTime = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-const isPdf = (b) => b.length > 8 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46;
 
 let keys = [];
 const keysReady = fetch('/.well-known/seal-keys.json').then((r) => r.json()).then((d) => { keys = d.keys || []; }).catch(() => {});
@@ -184,11 +184,13 @@ function drawSealBox() {
   drop.append(lab, inp, el('p', null, 'or drop it here.'));
   const tl = el('label', 'fl', 'Title (optional, public)'); tl.htmlFor = 'seal-title';
   const title = el('input', 'field'); title.id = 'seal-title'; title.type = 'text'; title.maxLength = 80; title.placeholder = 'For example: Lease agreement 2026';
+  const stl = el('label', 'cap'); const stampBox = el('input'); stampBox.type = 'checkbox'; stampBox.checked = true; stampBox.id = 'stamp-check';
+  stl.append(stampBox, ' For a PDF, add a visible QR code and seal mark in the corner of the last page, so anyone holding a printed copy can check it.');
   const go = el('button', 'btn', 'Seal this file'); go.type = 'button'; go.disabled = true;
   const info = el('p', 'cap', 'No file chosen.');
   const er = el('p', 'err'); er.setAttribute('role', 'alert');
   const out = el('div'); out.setAttribute('aria-live', 'polite');
-  box.append(drop, info, tl, title, go, er, out);
+  box.append(drop, info, tl, title, stl, go, er, out);
   let picked = null;
   const choose = async (file) => {
     out.replaceChildren(); er.textContent = '';
@@ -204,7 +206,15 @@ function drawSealBox() {
     if (!picked) return;
     go.disabled = true; er.textContent = ''; out.replaceChildren(el('p', 'cap', 'Sealing.'));
     try {
-      const r = await api('/v1/seal', { h: picked.h, title: title.value });
+      // A visible mark has to be part of the file before it is fingerprinted, so the seal covers it. Its QR code
+      // carries the seal's own address, which is why the id is reserved first.
+      let reservedId;
+      if (sniff(picked.bytes) === 'pdf' && stampBox.checked) {
+        reservedId = (await api('/v1/seal/reserve', {})).id;
+        const stamped = await stampPdf(picked.bytes, { id: reservedId, url: location.origin + '/v/' + reservedId }, window.PDFLib);
+        picked = { ...picked, bytes: stamped, h: await sha256Hex(stamped) };
+      }
+      const r = await api('/v1/seal', { h: picked.h, title: title.value, ...(reservedId ? { id: reservedId } : {}) });
       const seal = r.seal;
       out.replaceChildren();
       const done = el('div', 'result');

@@ -89,6 +89,27 @@ const before = got.length; await post('/v1/seal', { h: await sha256Hex('after' +
 ok(got.length === before, 'a removed webhook receives nothing');
 srv.close();
 
+
+// ---- reserved ids and badges ----
+const rsv = await (await post('/v1/seal/reserve', {}, cookie)).json();
+ok(/^S-[A-Z2-7]{16}$/.test(rsv.id), 'an id can be reserved before sealing');
+const email2 = `api2${stamp}@example.com`;
+await post('/v1/auth/request', { email: email2 });
+const code2 = (await (await get('/__dev/mail')).json()).filter((m) => m.email === email2).pop().code;
+const cookie2 = ((await post('/v1/auth/verify', { email: email2, code: code2 })).headers.get('set-cookie') || '').split(';')[0];
+ok((await post('/v1/seal', { h: await sha256Hex('r1' + stamp), id: rsv.id }, cookie2)).status === 400, 'someone else cannot use your reserved id');
+ok((await post('/v1/seal', { h: await sha256Hex('r2' + stamp), id: 'S-AAAAAAAAAAAAAAAA' }, cookie)).status === 400, 'an id that was never reserved is refused');
+const rs = await (await post('/v1/seal', { h: await sha256Hex('r3' + stamp), id: rsv.id, title: 'with a QR' }, cookie)).json();
+ok(rs.seal && rs.seal.id === rsv.id, 'the seal is made under the reserved id');
+ok((await post('/v1/seal', { h: await sha256Hex('r4' + stamp), id: rsv.id }, cookie)).status === 400, 'a reserved id works only once');
+const bd = await get(`/badge/${rsv.id}.svg`);
+const bt = await bd.text();
+ok(bd.status === 200 && bd.headers.get('content-type') === 'image/svg+xml' && bt.startsWith('<svg') && /Sealed \d{4}-\d\d-\d\d/.test(bt) && bt.includes('#14633a'), 'the badge says Sealed with the date, in green');
+await post('/v1/revoke', { id: rsv.id }, cookie);
+ok((await (await get(`/badge/${rsv.id}.svg`)).text()).includes('Withdrawn'), 'the badge says Withdrawn after withdrawal');
+ok((await (await get('/badge/S-NOSUCHSEAL000001.svg')).text()).includes('Not found'), 'an unknown seal gets a Not found badge');
+ok(!(await (await get('/badge/S-A%3Cscript%3E.svg')).text()).includes('<script'), 'nothing from the URL is put in the badge');
+
 // ---- revoking a key ----
 ok((await post('/v1/keys/revoke', { id: k1.id }, cookie)).status === 200, 'a key can be revoked');
 ok((await fetch(BASE + '/v1/seal', { method: 'POST', headers: { 'content-type': 'application/json', ...KEY }, body: JSON.stringify({ h: await sha256Hex('late' + stamp) }) })).status === 401, 'a revoked key stops working at once');

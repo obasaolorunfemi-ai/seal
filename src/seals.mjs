@@ -87,6 +87,19 @@ export async function productSign(request, env) {
 }
 
 // ---- people ----
+// Reserves a seal id for an hour, so it can be printed (as a QR code) on a file before the file is fingerprinted and sealed.
+export async function reserveId(request, env) {
+  const user = await actor(request, env, { write: true });
+  if (!user) return json(401, { error: 'Sign in, or send an API key.' });
+  if (user.forbidden) return json(403, { error: 'Not allowed.' });
+  await init(env.DB);
+  if (await bumpUsage(env, 'rsv:' + user.id, 200)) return json(429, { error: 'Too many ids reserved today.' });
+  const id = newUserId();
+  await env.DB.prepare('INSERT INTO reserved (id, acct, exp) VALUES (?1, ?2, ?3)').bind(id, user.id, Date.now() + 3.6e6).run();
+  if (Math.random() < 0.05) await env.DB.prepare('DELETE FROM reserved WHERE exp < ?1').bind(Date.now()).run();
+  return json(200, { id, expires: new Date(Date.now() + 3.6e6).toISOString() });
+}
+
 export async function userSeal(request, env) {
   const user = await actor(request, env, { write: true });
   if (!user) return json(401, { error: 'Sign in, or send an API key, to seal a file.' });
@@ -99,7 +112,15 @@ export async function userSeal(request, env) {
   const existing = await env.DB.prepare("SELECT * FROM seals WHERE acct = ?1 AND h = ?2 AND p = 'user' AND revoked = 0").bind(user.id, body.h).first();
   if (existing) return json(200, { seal: sealOf(existing), again: true });
   if (await bumpUsage(env, 'acct:' + user.id, FREE_PER_DAY(env))) return json(429, { error: `You can make ${FREE_PER_DAY(env)} seals a day. Try again tomorrow.` });
-  const id = newUserId(), t = new Date().toISOString(), kid = activeKid(env), by = maskEmail(user.email);
+  let id = newUserId();
+  if (body.id !== undefined) {
+    // an id reserved earlier (it is printed on the file), by this account, still in date
+    const rsv = /^S-[A-Z2-7]{16}$/.test(String(body.id)) ? await env.DB.prepare('SELECT acct, exp FROM reserved WHERE id = ?1').bind(body.id).first() : null;
+    if (!rsv || rsv.acct !== user.id || rsv.exp < Date.now()) return json(400, { error: 'That seal id was not reserved by you, or has expired. Reserve a new one.' });
+    id = body.id;
+    await env.DB.prepare('DELETE FROM reserved WHERE id = ?1').bind(id).run();
+  }
+  const t = new Date().toISOString(), kid = activeKid(env), by = maskEmail(user.email);
   const jws = await signSeal3({ p: 'user', id, h: body.h, t, kid, by, k: 'file' }, env.SEAL_PRIVATE_KEY);
   const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'file', ?6, ?7, ?8, ?9)")
     .bind(id, body.h, t, kid, by, title, user.id, jws, i));

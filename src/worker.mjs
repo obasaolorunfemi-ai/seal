@@ -10,11 +10,11 @@
 import KEYS from '../keys.json';
 import { json, CORS, logEvent } from './http.mjs';
 import { handleAuth } from './accounts.mjs';
-import { productSign, userSeal, batchSeal, mine, revoke, lookup, byHash } from './seals.mjs';
+import { productSign, userSeal, reserveId, batchSeal, mine, revoke, lookup, byHash } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
 import { timestamp } from './timestamp.mjs';
 import { handleKeys, handleWebhooks } from './apikeys.mjs';
-import { jwks, didDocument, securityTxt, credential, revoked, logRoutes } from './standards.mjs';
+import { jwks, didDocument, securityTxt, credential, revoked, logRoutes, badge } from './standards.mjs';
 
 async function handle(request, env, ctx) {
     const url = new URL(request.url);
@@ -39,7 +39,9 @@ async function handle(request, env, ctx) {
     if (path === '/v1/sign' && request.method === 'POST') return productSign(request, env);
     if (path === '/v1/seal' && request.method === 'POST') return userSeal(request, env);
     if (path === '/v1/timestamp' && request.method === 'POST') return timestamp(request, env);
+    if (path === '/v1/seal/reserve' && request.method === 'POST') return reserveId(request, env);
     if (path === '/v1/batch' && request.method === 'POST') return batchSeal(request, env);
+    { const bm = /^\/badge\/([A-Za-z0-9:_.-]{3,80})\.svg$/.exec(path); if (bm && request.method === 'GET') return badge(env, bm[1]); }
     if (path === '/v1/keys' || path.startsWith('/v1/keys/')) return handleKeys(request, env, path);
     if (path === '/v1/webhooks' || path.startsWith('/v1/webhooks/')) return handleWebhooks(request, env, path);
     if (path === '/v1/mine' && request.method === 'GET') return mine(request, env);
