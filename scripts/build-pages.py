@@ -5,19 +5,35 @@ head='''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%(title)s | Seal</title>
 <meta name="description" content="%(desc)s">
-<meta name="color-scheme" content="light dark">
-<link rel="stylesheet" href="/doc.css">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fbfbf9">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/js-flag.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><div class="wrap bar"><a class="brand" href="/"><b>Seal</b></a>
-<nav class="nav" aria-label="Main"><a href="/">Check or seal a file</a><a href="/spec">Spec</a><a href="/api">API</a><a href="/status">Status</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></div></header>
-<main class="wrap doc" id="main">
-<section class="hero"><p class="label"><span class="num">%(kicker)s</span></p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></section>
+<div class="pagehead alt">
+<header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/#check">Check a file</a><a href="/#how">How it works</a><a href="/#trust">Trust</a><a href="/api">API</a><a href="/status">Status</a><a class="btn" href="/#seal">Seal a file</a></nav></div></header>
+<div class="wrap hero-in"><p class="label">%(kicker)s</p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></div>
+</div>
+<main class="doc wrap" id="main">
 %(body)s
 </main>
-<footer><div class="wrap inner"><p>Seal · <a href="/spec">Specification</a> · <a href="/api">API</a> · <a href="/status">Status</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a></p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></footer>
-</body>
+<footer class="site alt"><div class="wrap">
+<div class="fgrid">
+<div><h2>Product</h2><ul><li><a href="/#check">Check a file</a></li><li><a href="/#seal">Seal a file</a></li><li><a href="/#how">How it works</a></li><li><a href="/status">Status</a></li></ul></div>
+<div><h2>Developers</h2><ul><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/spec">Specification</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+<div><h2>Keys</h2><ul><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/jwks.json">JWKS</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+<div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+</div>
+<p class="wordmark" aria-hidden="true">Seal</p>
+<div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
+</div></footer>
+<script src="/menu.js"></script>
+%(script)s</body>
 </html>
 '''
 pages={}
@@ -71,11 +87,15 @@ body='''
 <h3>Witnesses</h3>
 <p>A witness is an independent party that checks the log only grows and cosigns each daily checkpoint it has checked (C2SP tlog-witness, with the <code>cosignature/v1</code> signature). Cosignature lines are added under our signature line. The witnesses we ask, with their keys, are listed at <a href="/log/witnesses">/log/witnesses</a>, and anyone can run one: see <code>witness/</code> in the repository. A witness we run ourselves adds little. The value is in witnesses run by other organisations.</p>
 <h3>Daily anchors outside Extrafemi</h3>
-<p>On the first activity of each UTC day we fix that day's checkpoint and anchor it twice. It is time stamped by two independent authorities under RFC 3161 (FreeTSA and DigiCert), and committed to Bitcoin through OpenTimestamps. The digest in both is the SHA 256 of the checkpoint's three line body. Get them at <a href="/log/daily">/log/daily</a>, <code>/log/daily/&lt;day&gt;.tsr</code> and <code>/log/daily/&lt;day&gt;.ots</code>.</p>
+<p>On the first activity of each UTC day we fix that day's checkpoint and anchor it. It is time stamped by three independent authorities under RFC 3161 (FreeTSA and DigiCert, which sign with RSA, and Sigstore, which signs with ECDSA only), and committed to Bitcoin through OpenTimestamps. The digest in both is the SHA 256 of the checkpoint's three line body. Get them at <a href="/log/daily">/log/daily</a>, <code>/log/daily/&lt;day&gt;.tsr</code> and <code>/log/daily/&lt;day&gt;.ots</code>.</p>
 <pre>openssl ts -verify -in seal-log-DAY-freetsa.org.tsr -digest DIGEST -sha256 -CAfile tsa-ca.pem
 ots upgrade seal-log-DAY.ots   # after a few hours, then
 ots verify seal-log-DAY.ots</pre>
 <p>A time stamp from a free authority is good evidence of when the checkpoint existed. It is not a qualified time stamp with legal status. The Bitcoin anchor is pending until the calendar's transaction is confirmed, which takes a few hours.</p>
+
+<h2>Post quantum signatures</h2>
+<p>If the algorithms behind today's signatures were ever broken, by a quantum computer or by mathematics, a forger could sign seals in our name. Two measures answer that. First, every seal and every daily checkpoint can carry a second signature from a post quantum algorithm. A seal's <code>pq</code> field is a compact JWS over the same payload, with <code>alg</code> <code>ML-DSA-65</code> (FIPS 204) and its key id in the protected header; embedded seals and certificates carry it beside the classical one. The daily checkpoint also gets an <code>SLH-DSA-SHA2-128f</code> (FIPS 205) signature, which rests only on SHA 256, as a backup that does not depend on lattice mathematics. They are extra lines on the signed note, named <code>seal.extrafemi.com+mldsa65</code> and <code>seal.extrafemi.com+slhdsa128f</code>, and other tools ignore them. The names and algorithm bytes are provisional until the JOSE and C2SP registrations settle.</p>
+<p>Second, a break date rule. The published keys document may carry <code>policy.classicalTrustedUntil</code>, a date. Once it is set, a seal with no valid post quantum signature is trusted only if the registry shows it was in a daily checkpoint confirmed by Bitcoin before that date. That evidence rests on hashes and proof of work, not on any signature algorithm, and a forger cannot go back and place an entry in a log that was anchored before the break. A seal that fails both tests is reported as <code>classical-only</code>, not trusted. The check is in the JavaScript library today; the Python and Go libraries do not apply the rule yet.</p>
 
 <h2>Limits</h2>
 <ul>
@@ -134,7 +154,7 @@ body='''
 <li><strong>Rate limit counters:</strong> a keyed hash of your network address, for about two hours, to limit abuse.</li>
 </ul>
 <h2>Who else sees data</h2>
-<p>If you add a passkey we keep only its public key, a name you give it and when it was last used. If you report a seal we keep what you wrote, and the email address if you gave one, for a year. We also delete, each day, old sign in codes, rate counters, usage counts, webhook delivery records and alerts. Resend sends the sign in email, so it sees your email address and the code. API keys are stored only as a keyed hash; webhook addresses you add are stored so we can call them. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
+<p>If you add a passkey we keep only its public key, a name you give it and when it was last used. If you report a seal we keep what you wrote, and the email address if you gave one, for a year. We also delete, each day, old sign in codes, rate counters, usage counts, webhook delivery records and alerts. Resend sends the sign in email, so it sees your email address and the code. API keys are stored only as a keyed hash; webhook addresses you add are stored so we can call them. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert, Sigstore and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
 <h2>A cookie</h2>
 <p>When you sign in we set one cookie that keeps you signed in for 30 days. It is not used for anything else.</p>
 <h2>Your choices</h2>
@@ -208,7 +228,17 @@ function valid(header, body, secret) {
 <p>20 seals a day per account, or 5 a day for the first 3 days of an account (a batch counts as one), 256 items per batch, 5 API keys and 3 webhooks per account, request bodies up to 64 KB (1 MB for batches). Errors are JSON: <code>{"error": "..."}</code>.</p>
 ''')
 
+pages['status']=dict(title='Status',desc='Whether Seal is working right now: sealing, checking, the transparency log and its anchors.',kicker='Status',
+h1='<span id="head">Checking <em>now.</em></span>',lede='<span id="lede">Asking the service how it is.</span>',
+script='<script type="module" src="/status.js"></script>\n',
+body='''<div aria-live="polite"><div class="scroll"><table><thead><tr><th>Part</th><th>State</th><th>Detail</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="cap" id="when"></p></div>
+<h2>What the parts are</h2>
+<ul><li><strong>Database:</strong> where seals and accounts are kept.</li><li><strong>Signing:</strong> the keys that make seals and sign the log are in place.</li><li><strong>Sign in email:</strong> the service that sends sign in codes is set up. It is not tested from here.</li><li><strong>Transparency log:</strong> the append only record of every seal, and the day of its latest checkpoint.</li><li><strong>Daily anchors:</strong> the outside time stamps and the Bitcoin proof for the latest checkpoint, and any witnesses that co signed it.</li></ul>
+<p>If something here is red, checking a file you already hold still works offline with the command line tool, because it needs only the file and the public keys.</p>''')
+
 import sys
 for name,p in pages.items():
+    p.setdefault('script','')
     open(f'public/{name}.html','w').write(head%p)
 print('written', len(pages))

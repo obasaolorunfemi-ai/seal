@@ -46,7 +46,7 @@ for (let i = 0; i < 25; i++) if ((await post('/v1/sign', { id: 'LIM-' + Date.now
 ok(limited > 0, 'the daily limit stops a runaway product');
 
 const page = await fetch(BASE + '/');
-ok(page.status === 200 && (await page.text()).includes('Prove it later'), 'the scan page is served');
+ok(page.status === 200 && (await page.text()).includes('Prove a file is exactly'), 'the scan page is served');
 ok((await fetch(BASE + '/seal.js')).status === 200, 'the library is served');
 
 if (fails) { console.error(fails + ' failed'); process.exit(1); }

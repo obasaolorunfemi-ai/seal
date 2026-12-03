@@ -23,7 +23,27 @@ KEYS = [
             "x": "rcTYCfjD-zueDSRsZEU6J4eFxUQI2R-iNLfIxSSnG1k",
         },
     },
+    {
+        "kid": "pq1",
+        "alg": "ML-DSA-65",
+        "purpose": "seal-pq",
+        "jwk": {
+            "kty": "AKP",
+            "alg": "ML-DSA-65",
+            "pub": "FBAB88KAarxTNJIUq_5PF2C-DoARVYighqOPZrv0HAspJyK4VZ9grNnwqgfJb3N1tz_XR_IrwVVCZ8EboK9A_nkiZOV7_2NareSytAD70ax6QNsfcgole5AEZEBh_blUPHtPyApiPughcVeOUpKfumm3LfD0HxxwPugimAg_PSAEAS5tNh5VlVeCkRkLpSU3ovHPmnIfU5h-8v2QU1AWI_1M5vzFey7cLYbJxV3iguD1sviODoiKNyc4KHE8JZwe5YQ2VmUQf_76PGYz_x1GrjCPQ13uyFr7yVV1bLJXzs37cu8yxFCcDZlBQw1nOxHG1x_5CWuuklrRt1Sq7oXPWD1caktYi_BLQzYkVAtgRM2OaC5WIUG_Lgya1YasiktYdBaVIPmLLYbc2zaWPVDuNOgD2aC6gL-Rx8mzjU80RIs6eZXqL5GWVItETi0HgL6cgThe5q2-9wR5Ga46DND9eHMUPN2H8pC66aW4cN-xlzXUmmxSsKXyzmrjDPjjoKvuNWE47-0CgCRcYbQpyUSrUGUCxevQ9JNxqtjoK0ef6igXSPPB9wwYYClYzvg0MAi9qavodbTNvuRWhKKl39MDitsKKZImwdw3MdpP5ABXYY-p6oTY2zq-yZWDyJSgcVk_rSWnCVh3aqkYum8HuwrQ-y9JDhJ3fSGKtekZCDmwLkr0_uc9kOkmQSvrbbhaETJg9-jx6w1xvgZ1JK7yXk5ndiNrQgEelsoouqE_2r0UXg5scb84tvdXYshFlGjNP41tQgn72LpVP3BlDlz4hEgUvQ9Ob8ejaUUUz6ikqEbJrrwLu5CCbWj1shIfrKhtJNOpnktDAcRlCZDAjGKJKP-TFeYNNsCWH-R_HzGw90ghm5NK492JjJi1tA7aZgMAQ_tb97wilGJU7yEOu0j-_sZ6RUs5KbK0vQBHTG3BRqZj1Ad5wXPoGs6t5sw-ABvAORwegH1rzSpniVjL3Y5B8Yx8eUjKTRkNiUIpXARUOUMaOhzWwy4re6tsx4f0tZyDGUeY748TcxAaX_2zHvDm4LitfrCAvvSv1on9QHqg3H7xcfvJtzHUoXi_or1ILhZaOy8f-g6TET2aLwFlEF4HCct0LMCuOAIjU3uGyMSUSN0KQFFJHGvkRzoaNM-t9t-M1ee2P1geV6MsT05eRg7gO26JKvUnnqM7QjggQ24aR8IpLU1upLIE3sc7vLPiJFBuVxZ5yI_FF2gu7cmuGRAuZFe2ilE65tmNMnHchmlOTdKGa70zqC1xzrrgVQjvceGqHPGyHoC9lXqwF_n9kJSi8EUUtS4jKdaU9z2Slfjr1_I03v3EI2p0clEk4htN75tdqLl_oNb2pF5b8yvA-Izwkdprrmr1T7tpPKOy214WxQ9s11qaGGlQiYeUXWAF_YQdjGAO6czevLeCCFTWSGH80N9C0UDn_7FdXK2njFfXczElTGzb0m4kud5Rxrwilte1qSi2gm_pzViLH-z6X9iT-dFlNdDb-JycRrFCn2Q0wVv5DWeCRJk5UJ3B_R2VbHpW8NanzDjRuk6qfBDPM7S3ilIStOiSVhfHv2dqKxYgxFborcE47Ojy_he4meq1R9zyPFWtiuY28tnRrX89abX8WhYxeTqPUQtP-rYqtMPssLGEGogwxIhWU3_iWIGw4sE49PMvRA1OmiCids0-1VUt2zWKQZdqEUGVXWwAZ1t5SM4WhKWR8IBgwq00wns4FIKaF1B0VlA6_1SKDhN2N_cBPsKrQ8jozqHZ1mXFWXI_J1Vj-cyQBKoWcZgtHQAYq7K0AqYVyoAKmDYDxfkFos-YeFdWjSZTzaXIgUnGUYyeha0BvjjxuLvHobP1cCh2hxW_RC6gvekOmy-adyzK3-r3WJ6hBu3p7JUbEeD5WeiVw9XKT_nLq5m3HEMGeA1j_nCBdm9dqAN4T39WSyy-lG3XO3m2Fz0W0jEO7bVZZHWGZm2vInGVKhBusf-c59YJWS2X5HmZzzLwc58g4qwix2qY4cNL9hsRdOVnnbMZtkUm6lXSxubZAcYyl61aZULlNgEGD_dZZ0nHyIm99Bn3ScPr25K-2xBXxOkM3mxnBYZT_OiLEze_VhcgoKdtgO1QFWfHnZkEwR-j4nr5VqJpy7khfhzu5BH3tDtjvT87lycaKxbODKz5LrOsnjG8uuqw3uOLXg6-n1gkj-ic_hTZYTY3RFgqPeo7Iix5iUpsvB0DPtRE5y-g-uxYbYD7fzmMITDcs678VCeNF0jcYxBjbQqJSSyoUugtrAwackMhdxVf03x4ygBRfSRrqJ3WKYthTV435Us_tTDsDRYhvESqmpRu75pvz-svLrSZ0zuQeW1CE36RTsiERKeoLhKeP3TkpSaory1VswKQg1tA3ITE6ABLUVVI26TeNy0xt5Xj8nU1z-pW2uUjvj4wuA1Kj1_rnpLB7stgOcUyClgsg339F8CBj8E6wA2ORFz7ar-kqL6AVh_sPzH-oFZaxeFJ-8XTinrAngeJ56Ydj80rJR6slfSX7cO2dyoz_OSM_lVUQOJPm4wsuxE4FEHclRQAVAhMkk7bm0KB8_gxcrbvyiJLdORuWN_ErJyXkDepzYZDfma1w8FUmcI",
+        },
+    },
+    {
+        "kid": "slh1",
+        "alg": "SLH-DSA-SHA2-128f",
+        "purpose": "log-pq-backup",
+        "jwk": {
+            "kty": "AKP",
+            "alg": "SLH-DSA-SHA2-128f",
+            "pub": "lzAc7b2ge6WXCjH3d3i22Ck3OkSk2Nu7qpT6XEvLCv4",
+        },
+    },
 ]
-KEYS_SHA256 = "a256c2231dc2159d3db75af4291d109bc483a11f32b1da90c3b2ed1c9bfea596"
+KEYS_SHA256 = "3e74e651e642a9c8e5ecfa53ce391f008ad378123420192548e400ffcefff903"
 # the keys that sign seals (the log key signs only transparency log checkpoints)
 SEAL_KEYS = [k for k in KEYS if k.get("purpose", "seal") == "seal"]

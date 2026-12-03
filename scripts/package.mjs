@@ -8,6 +8,9 @@ rmSync(`${out}/bin`, { recursive: true, force: true });
 mkdirSync(`${out}/lib`, { recursive: true });
 mkdirSync(`${out}/bin`, { recursive: true });
 for (const f of ['seal.js', 'merkle.js', 'batch.js', 'note.js', 'cosign.js', 'tsr.js', 'ots.js', 'stamp.js', 'qrcode.mjs', 'keys.js']) cpSync(`lib/${f}`, `${out}/lib/${f}`);
+// the post quantum module is bundled with its dependency, so the package still has no dependencies
+import { buildSync } from 'esbuild';
+buildSync({ entryPoints: ['lib/pq.js'], bundle: true, format: 'esm', minify: true, target: 'es2022', outfile: `${out}/lib/pq.js`, legalComments: 'none' });
 // The CLI imports ../lib/..., which is the same relative layout inside the package.
 copyFileSync('bin/seal.mjs', `${out}/bin/seal.mjs`);
 copyFileSync('LICENSE', `${out}/LICENSE`);

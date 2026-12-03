@@ -29,13 +29,26 @@ z('${dir}/a.docx', [('[Content_Types].xml','<?xml version="1.0"?><Types xmlns="h
 z('${dir}/a.zip', [('hello.txt','hello'),('dir/b.txt','b'*5000)])
 z('${dir}/a.epub', [('mimetype','application/epub+zip'),('META-INF/container.xml','<container/>'),('c.xhtml','<html/>')])
 `);
-execFileSync('sips', ['-s', 'format', 'png', '/System/Library/CoreServices/DefaultDesktop.heic', '--out', join(dir, 'a.png'), '-Z', '64'], { stdio: 'ignore' });
-execFileSync('sips', ['-s', 'format', 'jpeg', join(dir, 'a.png'), '--out', join(dir, 'a.jpg')], { stdio: 'ignore' });
-execFileSync('sips', ['-s', 'format', 'gif', join(dir, 'a.png'), '--out', join(dir, 'a.gif')], { stdio: 'ignore' });
-if (have('ffmpeg')) execFileSync('ffmpeg', ['-loglevel', 'quiet', '-f', 'lavfi', '-i', 'color=c=red:s=64x64:d=1', '-pix_fmt', 'yuv420p', join(dir, 'a.mp4')], { stdio: 'ignore' });
+const NO_TOOLS = !!process.env.SEAL_TEST_NO_TOOLS;       // pretend this machine has none of the native readers (for trying the CI path)
+const has = (c) => !NO_TOOLS && have(c);
+if (has('sips')) {
+  execFileSync('sips', ['-s', 'format', 'png', '/System/Library/CoreServices/DefaultDesktop.heic', '--out', join(dir, 'a.png'), '-Z', '64'], { stdio: 'ignore' });
+  execFileSync('sips', ['-s', 'format', 'jpeg', join(dir, 'a.png'), '--out', join(dir, 'a.jpg')], { stdio: 'ignore' });
+  execFileSync('sips', ['-s', 'format', 'gif', join(dir, 'a.png'), '--out', join(dir, 'a.gif')], { stdio: 'ignore' });
+} else {
+  // Without macOS tools: a real 64 pixel PNG made here, and a minimal JPEG and GIF. They are enough to check where a seal
+  // goes and that the original bytes stay put; a viewer is not asked to open them.
+  const { PNG } = await import('pngjs');
+  const png = new PNG({ width: 64, height: 64 });
+  for (let i = 0; i < png.data.length; i += 4) { png.data[i] = i % 251; png.data[i + 1] = (i >> 3) % 241; png.data[i + 2] = 90; png.data[i + 3] = 255; }
+  writeFileSync(join(dir, 'a.png'), PNG.sync.write(png));
+  writeFileSync(join(dir, 'a.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0xff, 0xd9]));
+  writeFileSync(join(dir, 'a.gif'), Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'));
+}
+if (has('ffmpeg')) execFileSync('ffmpeg', ['-loglevel', 'quiet', '-f', 'lavfi', '-i', 'color=c=red:s=64x64:d=1', '-pix_fmt', 'yuv420p', join(dir, 'a.mp4')], { stdio: 'ignore' });
 writeFileSync(join(dir, 'a.txt'), 'plain text that cannot carry a seal\n');
 
-const files = ['a.docx', 'a.zip', 'a.epub', 'a.png', 'a.jpg', 'a.gif'].concat(have('ffmpeg') ? ['a.mp4'] : []);
+const files = ['a.docx', 'a.zip', 'a.epub', 'a.png', 'a.jpg', 'a.gif'].concat(has('ffmpeg') ? ['a.mp4'] : []);
 for (const f of files) {
   const original = new Uint8Array(readFileSync(join(dir, f)));
   const kind = sniff(original);
@@ -54,11 +67,11 @@ for (const f of files) {
     const was = JSON.parse(py(`import zipfile,json;print(json.dumps(zipfile.ZipFile('${dir}/${f}').namelist()))`));
     ok(names[0] === null && names[1].length === was.length + 1 && was.every((n) => names[1].includes(n)), `${f}: Python's zipfile reads every original entry plus the seal`);
   }
-  if (f === 'a.docx' && have('textutil')) {
+  if (f === 'a.docx' && has('textutil')) {
     execFileSync('textutil', ['-convert', 'txt', '-output', join(dir, 'out.txt'), join(dir, 's-a.docx')], { stdio: 'ignore' });
     ok(readFileSync(join(dir, 'out.txt'), 'utf8').includes('Sealed agreement text'), 'a.docx: macOS text reader still reads the sealed document');
   }
-  if (/png|jpg|gif/.test(f)) {
+  if (/png|jpg|gif/.test(f) && has('sips')) {
     const w = execFileSync('sips', ['-g', 'pixelWidth', join(dir, 's-' + f)], { encoding: 'utf8' });
     ok(/pixelWidth: 64/.test(w), `${f}: macOS image reader still decodes the sealed image`);
   }
@@ -78,7 +91,7 @@ ok(side.type === 'extrafemi-seal-sidecar' && side.seal === seal.jws && /\/v\/S-F
 let r = await scanSidecar(txt, JSON.parse(JSON.stringify(side)), { keys, lookup: async () => ({ registered: true, h: seal.h, revoked: false }) });
 ok(r.status === 'genuine' && r.checks.registry === 'registered', 'the file and its sidecar check out');
 ok((await scanSidecar(new TextEncoder().encode('different'), side, { keys })).status === 'altered', 'a different file does not match the sidecar');
-const forged = { ...side, seal: side.seal.split('.').map((p, i) => (i === 2 ? p.slice(0, -2) + 'AA' : p)).join('.') };
+const forged = { ...side, seal: side.seal.split('.').map((p, i) => (i === 2 ? p.slice(0, -2) + (p.endsWith('AA') ? 'BB' : 'AA') : p)).join('.') };
 ok((await scanSidecar(txt, forged, { keys })).status === 'altered', 'a forged sidecar fails its signature');
 ok((await scanSidecar(txt, { hello: 1 }, { keys })).status === 'unreadable', 'something that is not a sidecar is refused');
 // a sidecar works for appendable types too (when a chat app strips the embedded seal)

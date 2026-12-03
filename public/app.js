@@ -7,11 +7,11 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const MAX_BYTES = 100 * 1024 * 1024;
 const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', seal: 'Seal' };
-const TITLES = { genuine: 'Unchanged since sealed', registered: 'Sealed', altered: 'Altered or forged', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
+const TITLES = { genuine: 'Unchanged since sealed', registered: 'Sealed', altered: 'Altered or forged', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'classical-only': 'Not trusted after the break', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
 const fmtTime = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-let keys = [];
-const keysReady = fetch('/.well-known/seal-keys.json').then((r) => r.json()).then((d) => { keys = d.keys || []; }).catch(() => {});
+let keys = [], policy;
+const keysReady = fetch('/.well-known/seal-keys.json').then((r) => r.json()).then((d) => { keys = d.keys || []; policy = d.policy; }).catch(() => {});
 
 async function api(path, body, method, retried) {
   const init = { method: method || (body ? 'POST' : 'GET'), credentials: 'same-origin', headers: { Accept: 'application/json' } };
@@ -124,6 +124,7 @@ function showResult(box, res, name) {
     if (res.checks) {
       add('Signature', res.checks.signature ? 'Valid' : 'Not valid');
       add('Sealed content', res.checks.content === null ? 'Not checked' : res.checks.content ? 'Unchanged' : 'Changed');
+      add('Post quantum signature', { valid: 'Valid', absent: 'None on this seal', invalid: 'Not valid', 'unknown-key': 'Unknown key', unchecked: 'Not checked' }[res.checks.pq] || 'None on this seal');
       add('Registry', { registered: 'On record', unregistered: 'No record found', unchecked: 'Not reached', revoked: 'Withdrawn', mismatch: 'Different fingerprint on record' }[res.checks.registry] || res.checks.registry);
     }
     add('Seal', res.seal.id);
@@ -147,7 +148,7 @@ async function checkFiles(list) {
   let sidecar; try { sidecar = JSON.parse(await side.text()); } catch { showResult(out, { status: 'unreadable', message: 'That certificate could not be read.' }, side.name); return; }
   if (!main) { showResult(out, { status: 'no-seal', message: 'That is a seal certificate. Drop the file it was made for together with it, to check them.' }, side.name); return; }
   $('busy-check').hidden = false;
-  try { await keysReady; const { bytes } = await readFile(main); showResult(out, await scanSidecar(bytes, sidecar, { keys, lookup }), main.name); }
+  try { await keysReady; const { bytes } = await readFile(main); showResult(out, await scanSidecar(bytes, sidecar, { keys, lookup, policy }), main.name); }
   catch (e) { showResult(out, { status: 'unreadable', message: e.message || 'This file could not be read.' }, main.name); }
   $('busy-check').hidden = true;
 }
@@ -159,7 +160,7 @@ async function check(file) {
     await keysReady;
     const { bytes, h } = await readFile(file);
     let res = null;
-    if (sniff(bytes)) res = await scan(bytes, { PDFLib: window.PDFLib, keys, lookup });
+    if (sniff(bytes)) res = await scan(bytes, { PDFLib: window.PDFLib, keys, lookup, policy });
     if (!res || res.status === 'no-seal' || res.status === 'unreadable') {
       const r = await fetch('/v1/by-hash?h=' + h).then((x) => x.json()).catch(() => ({ seals: [] }));
       if (r.seals && r.seals.length) {

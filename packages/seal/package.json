@@ -14,7 +14,8 @@
     "./ots": "./lib/ots.js",
     "./stamp": "./lib/stamp.js",
     "./package.json": "./package.json",
-    "./keys": "./lib/keys.js"
+    "./keys": "./lib/keys.js",
+    "./pq": "./lib/pq.js"
   },
   "bin": {
     "seal": "./bin/seal.mjs"
