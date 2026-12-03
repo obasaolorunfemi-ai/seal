@@ -55,7 +55,7 @@ export async function sha256Hex(data) {
 export const signedString = (s) => (s.v === VERSION_FILE
   ? `extrafemi-seal/2\n${s.p}\n${s.id}\n${s.h}\n${s.t}\n${s.kid}\n${s.by || ''}\n${s.k}`
   : `extrafemi-seal/1\n${s.p}\n${s.id}\n${s.h}\n${s.t}\n${s.kid}`);
-export const encodeSeal = (seal) => b64u(enc.encode(JSON.stringify(seal && seal.v === VERSION_JWS ? { v: VERSION_JWS, jws: seal.jws } : seal)));
+export const encodeSeal = (seal) => b64u(enc.encode(JSON.stringify(seal && seal.v === VERSION_JWS ? { v: VERSION_JWS, jws: seal.jws, ...(seal.pq ? { pq: seal.pq } : {}) } : seal)));
 export const decodeSeal = (token) => JSON.parse(dec.decode(unb64u(token)));
 
 export function validSealShape(s) {
@@ -605,5 +605,5 @@ export async function scan(pdfBytes, { PDFLib, keys, lookup, policy }) {
   if (payload == null) return { status: 'altered', message: 'The sealed content has been removed from this document.', seal, checks };
   checks.content = (await sha256Hex(payload)) === seal.h;
   if (!checks.content) return { status: 'altered', message: 'The sealed content no longer matches its hash. The document was changed after it was sealed.', seal, checks };
-  return finish(seal, checks, lookup);
+  return finish(seal, checks, lookup, '', { keys, pq: typeof (got.seal && got.seal.pq) === 'string' ? got.seal.pq : undefined, policy });
 }

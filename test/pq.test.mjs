@@ -75,6 +75,23 @@ ok((await run(strippedSide, { registered: true, h, revoked: false }, POLICY)).st
 ok((await scanSidecar(bytes, strippedSide, { keys: classicalKeys, policy: POLICY })).status === 'classical-only', 'offline, with no log evidence, a classical only seal is not trusted after a break');
 ok((await scanSidecar(bytes, { ...side, pq: side.pq.slice(0, -4) + (side.pq.endsWith('AAAA') ? 'BBBB' : 'AAAA') }, { keys: classicalKeys })).status === 'altered', 'a damaged post quantum signature makes the seal altered, even with no break date');
 
+// ---- a product's PDF (hidden text seal) carries the co-signature too ----
+{
+  const PDFLib = await import('pdf-lib');
+  const { embed, scan } = await import('../lib/seal.js');
+  const text = 'FIELDSTONE REPORT ' + Date.now();
+  const jws = await signSeal3({ p: 'fieldstone', id: 'FST-2026-PQPDF-aaaaaaaa', h: await sha256Hex(new TextEncoder().encode(text)), t: new Date().toISOString(), kid: 'k1', k: 'payload' }, priv);
+  const prodSeal = { ...sealFromJws(jws), pq: signSealPq(jws, ml.secret, 'pq1') };
+  const doc = await PDFLib.PDFDocument.create(); doc.addPage().drawText('report');
+  const pdf = await embed(new Uint8Array(await doc.save()), { seal: prodSeal, payload: text }, PDFLib);
+  const r = await scan(pdf, { PDFLib, keys });
+  ok(r.status === 'genuine' && r.checks.pq === 'valid', 'a product PDF carries the post quantum signature, and the scanner checks it');
+  const plainSeal = sealFromJws(jws);
+  const pdf2 = await embed(new Uint8Array(await (async () => { const d = await PDFLib.PDFDocument.create(); d.addPage(); return d.save(); })()), { seal: plainSeal, payload: text }, PDFLib);
+  const r2 = await scan(pdf2, { PDFLib, keys, policy: { classicalTrustedUntil: '2026-12-10T00:00:00Z' } });
+  ok(r2.status === 'classical-only', 'a product PDF with no co-signature is not trusted after a declared break unless it was anchored earlier');
+}
+
 // ---- checkpoints ----
 {
   const origin = 'seal.extrafemi.com/log';
