@@ -108,7 +108,14 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           files=$(find dist -type f | sort)
-          gh release create "$TAG" $files --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "Libraries for JavaScript, Python and Go. Check each file against SHA256SUMS. If a .seal.json certificate is present, it is a Seal certificate for that file and can be checked at https://seal.extrafemi.com."
+          notes="Libraries for JavaScript, Python and Go. Check each file against SHA256SUMS. If a .seal.json certificate is present, it is a Seal certificate for that file and can be checked at https://seal.extrafemi.com."
+          # a re run of the same tag replaces the files of its release instead of failing
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" $files --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --notes "$notes" --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" $files --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "$notes"
+          fi
 
   publish-npm:
     needs: build
