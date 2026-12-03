@@ -5,19 +5,35 @@ head='''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>%(title)s | Seal</title>
 <meta name="description" content="%(desc)s">
-<meta name="color-scheme" content="light dark">
-<link rel="stylesheet" href="/doc.css">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/js-flag.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><div class="wrap bar"><a class="brand" href="/"><b>Seal</b></a>
-<nav class="nav" aria-label="Main"><a href="/">Check or seal a file</a><a href="/spec">Spec</a><a href="/api">API</a><a href="/status">Status</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></div></header>
-<main class="wrap doc" id="main">
-<section class="hero"><p class="label"><span class="num">%(kicker)s</span></p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></section>
+<div class="pagehead dark">
+<header class="top dark"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/#check">Check a file</a><a href="/#how">How it works</a><a href="/#trust">Trust</a><a href="/api">API</a><a href="/status">Status</a><a class="btn" href="/#seal">Seal a file</a></nav></div></header>
+<div class="wrap hero-in"><p class="label">%(kicker)s</p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></div>
+</div>
+<main class="doc wrap" id="main">
 %(body)s
 </main>
-<footer><div class="wrap inner"><p>Seal · <a href="/spec">Specification</a> · <a href="/api">API</a> · <a href="/status">Status</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a></p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></footer>
-</body>
+<footer class="site dark"><div class="wrap">
+<div class="fgrid">
+<div><h2>Product</h2><ul><li><a href="/#check">Check a file</a></li><li><a href="/#seal">Seal a file</a></li><li><a href="/#how">How it works</a></li><li><a href="/status">Status</a></li></ul></div>
+<div><h2>Developers</h2><ul><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/spec">Specification</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+<div><h2>Keys</h2><ul><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/jwks.json">JWKS</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+<div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+</div>
+<p class="wordmark" aria-hidden="true">Seal</p>
+<div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
+</div></footer>
+<script src="/menu.js"></script>
+%(script)s</body>
 </html>
 '''
 pages={}
@@ -208,7 +224,17 @@ function valid(header, body, secret) {
 <p>20 seals a day per account, or 5 a day for the first 3 days of an account (a batch counts as one), 256 items per batch, 5 API keys and 3 webhooks per account, request bodies up to 64 KB (1 MB for batches). Errors are JSON: <code>{"error": "..."}</code>.</p>
 ''')
 
+pages['status']=dict(title='Status',desc='Whether Seal is working right now: sealing, checking, the transparency log and its anchors.',kicker='Status',
+h1='<span id="head">Checking <em>now.</em></span>',lede='<span id="lede">Asking the service how it is.</span>',
+script='<script type="module" src="/status.js"></script>\n',
+body='''<div aria-live="polite"><div class="scroll"><table><thead><tr><th>Part</th><th>State</th><th>Detail</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="cap" id="when"></p></div>
+<h2>What the parts are</h2>
+<ul><li><strong>Database:</strong> where seals and accounts are kept.</li><li><strong>Signing:</strong> the keys that make seals and sign the log are in place.</li><li><strong>Sign in email:</strong> the service that sends sign in codes is set up. It is not tested from here.</li><li><strong>Transparency log:</strong> the append only record of every seal, and the day of its latest checkpoint.</li><li><strong>Daily anchors:</strong> the outside time stamps and the Bitcoin proof for the latest checkpoint, and any witnesses that co signed it.</li></ul>
+<p>If something here is red, checking a file you already hold still works offline with the command line tool, because it needs only the file and the public keys.</p>''')
+
 import sys
 for name,p in pages.items():
+    p.setdefault('script','')
     open(f'public/{name}.html','w').write(head%p)
 print('written', len(pages))

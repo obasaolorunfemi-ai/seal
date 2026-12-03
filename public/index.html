@@ -3,260 +3,503 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Seal | Seal a file, prove it later</title>
+<title>Seal | Prove a file is exactly what it was</title>
 <meta name="description" content="Seal any file, a PDF, a Word document, a photo or a video, so anyone can later check it is unchanged, who sealed it and when. Free to check, free to seal. Every seal goes into a public log that anyone can audit.">
-<meta name="color-scheme" content="light dark">
-<style>
-:root {
-  --bg: #ffffff; --bg2: #f6f6f3; --ink: #101010; --body: #2c2c2a; --mut: #6a6862; --rule: #e3e2dd;
-  --blue: #1f36ff; --blue2: #1226d6; --on-blue: #ffffff;
-  --good: #14633a; --good-bg: #e6f4ec; --bad: #b3261e; --bad-bg: #fbe9e7; --warn: #7a5200; --warn-bg: #fdf1d8;
-  --sans: 'Helvetica Neue', Helvetica, 'Arial Nova', Arial, system-ui, sans-serif;
-  --pad: clamp(1.125rem, 4vw, 8rem);
-  --t-label: clamp(0.75rem, 0.72rem + 0.1vw, 0.8125rem);
-  --t-small: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
-  --t-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
-  --t-quote: clamp(1.0625rem, 0.98rem + 0.35vw, 1.375rem);
-  --t-h2: clamp(1.625rem, 1.1rem + 1.8vw, 3rem);
-  --t-h1: clamp(2.5rem, 0.9rem + 5.2vw, 8.5rem);
-  --ctl: 2.75rem;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #101012; --bg2: #18181b; --ink: #ece9e2; --body: #c6c3bb; --mut: #8f8c85; --rule: #2b2b2e;
-    --blue: #7d8cff; --blue2: #a0abff; --on-blue: #101010;
-    --good: #6fdc9b; --good-bg: #12301f; --bad: #ff8a80; --bad-bg: #3a1714; --warn: #f2c35b; --warn-bg: #33270b;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #101012; --bg2: #18181b; --ink: #ece9e2; --body: #c6c3bb; --mut: #8f8c85; --rule: #2b2b2e;
-  --blue: #7d8cff; --blue2: #a0abff; --on-blue: #101010;
-  --good: #6fdc9b; --good-bg: #12301f; --bad: #ff8a80; --bad-bg: #3a1714; --warn: #f2c35b; --warn-bg: #33270b;
-  color-scheme: dark;
-}
-*, *::before, *::after { box-sizing: border-box; }
-html { font-size: clamp(16px, 0.75vw + 6.4px, 28px); }
-body { margin: 0; background: var(--bg); color: var(--body); font-family: var(--sans); font-size: var(--t-body); line-height: 1.6; }
-a { color: var(--blue); text-underline-offset: 0.2em; }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-.wrap { padding-inline: max(var(--pad), env(safe-area-inset-left, 0px)); }
-header { border-bottom: 1px solid var(--ink); }
-header .bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; padding-block: 0.75rem; }
-.brand { font-weight: 800; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; text-transform: uppercase; }
-.brand b { color: var(--blue); }
-.label { font-size: var(--t-label); font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--mut); margin: 0; }
-.num { color: var(--blue); font-weight: 700; }
-h1 { font-weight: 800; font-size: var(--t-h1); line-height: 0.95; letter-spacing: -0.04em; text-transform: uppercase; color: var(--ink); margin: 1.125rem 0 1.5rem; text-wrap: balance; }
-h1 em { display: block; font-style: normal; color: var(--blue); }
-h2 { font-weight: 800; font-size: var(--t-h2); line-height: 1; letter-spacing: -0.03em; text-transform: uppercase; color: var(--ink); margin: 0 0 0.75rem; text-wrap: balance; }
-.hero { padding-top: clamp(2.5rem, 5vw, 6rem); padding-bottom: clamp(1.5rem, 3vw, 3rem); }
-.lede { font-size: var(--t-quote); margin: 0 0 1rem; line-height: 1.55; }
-.sec { padding-top: clamp(2.5rem, 4vw, 5rem); }
-.drop { position: relative; display: grid; gap: 0.75rem; justify-items: start; border: 1px dashed var(--ink); padding: 1.75rem clamp(1.5rem, 3vw, 3rem); background: var(--bg); }
-.drop.over { background: var(--bg2); border-style: solid; border-color: var(--blue); }
-.drop p { margin: 0; font-size: var(--t-small); color: var(--mut); }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--ctl); padding: 0 1.25rem; font: inherit; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; background: var(--blue); color: var(--on-blue); border: 1px solid var(--blue); border-radius: 0; cursor: pointer; }
-.btn:hover { background: var(--blue2); border-color: var(--blue2); }
-.btn.ghost { background: var(--bg); color: var(--blue); }
-.btn.ghost:hover { background: var(--blue); color: var(--on-blue); }
-input[type=file] { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-input[type=file]:focus-visible + .btn { outline: 2px solid var(--blue); outline-offset: 2px; }
-.result { border: 1px solid var(--ink); }
-.verdict { padding: clamp(1rem, 2vw, 2rem); display: grid; gap: 0.375rem; }
-.verdict h2 { margin: 0; }
-.verdict p { margin: 0; font-size: var(--t-quote); }
-.verdict.genuine { background: var(--good-bg); color: var(--good); }
-.verdict.altered, .verdict.revoked, .verdict.unknown-key { background: var(--bad-bg); color: var(--bad); }
-.verdict.no-seal, .verdict.unreadable { background: var(--warn-bg); color: var(--warn); }
-.verdict h2 { color: inherit; }
-dl { display: grid; grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr); gap: 0.625rem 1rem; margin: 0; padding: clamp(1rem, 2vw, 2rem); font-size: var(--t-small); }
-dt { color: var(--mut); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--t-label); padding-top: 0.15em; }
-dd { margin: 0; overflow-wrap: anywhere; }
-.row { display: flex; flex-wrap: wrap; gap: 0.625rem; padding: 0 clamp(1rem, 2vw, 2rem) clamp(1rem, 2vw, 2rem); }
-details { margin-top: 1.5rem; border-top: 1px solid var(--ink); padding-top: 0.75rem; }
-summary { cursor: pointer; min-height: var(--ctl); display: flex; align-items: center; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue); }
-details p { margin: 0.5rem 0; font-size: var(--t-small); }
-footer { margin-top: clamp(3rem, 5vw, 6rem); background: #101010; color: #c9c8c2; }
-footer .inner { padding-block: 1.625rem; display: grid; gap: 0.5rem; }
-footer p { margin: 0; font-size: var(--t-small); }
-footer a { color: #fff; font-weight: 600; }
-@media (min-width: 1200px) { .card { padding: 2rem; } }
-@media (max-width: 640px) { dl { grid-template-columns: 1fr; gap: 0.125rem; } dt { margin-top: 0.625rem; } }
-
-.nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
-.nav a, .nav button.linkbtn { color: var(--body); text-decoration: none; font-size: var(--t-small); font-weight: 500; }
-.nav a:hover, .nav button.linkbtn:hover { color: var(--blue); }
-.linkbtn { font: inherit; background: none; border: 0; padding: 0; min-height: var(--ctl); cursor: pointer; color: var(--blue); text-decoration: underline; text-underline-offset: 0.2em; font-size: var(--t-small); }
-.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: clamp(1rem, 2vw, 2rem); align-items: start; }
-.card { border: 1px solid var(--ink); padding: 1.5rem; display: grid; gap: 0.75rem; background: var(--bg); }
-.card h2 { font-size: clamp(1.25rem, 0.9rem + 1vw, 2rem); margin: 0; }
-.card p { margin: 0; font-size: var(--t-small); }
-.cap { color: var(--mut); }
-.field { width: 100%; min-height: var(--ctl); padding: 0 0.875rem; font: inherit; font-size: var(--t-body); color: var(--ink); background: var(--bg); border: 1px solid var(--ink); border-radius: 0; }
-.fl { display: block; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); margin-bottom: 0.375rem; }
-.err { margin: 0; min-height: 1.4em; font-size: var(--t-small); color: var(--bad); }
-.ok { color: var(--good); }
-table { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
-th, td { text-align: left; padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
-th { font-size: var(--t-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
-.scroll { overflow-x: auto; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.skip { position: absolute; left: 0.5rem; top: -4rem; background: var(--blue); color: var(--on-blue); padding: 0.75rem 1rem; z-index: 10; font-weight: 700; }
-.skip:focus { top: 0.5rem; }
-.tag { display: inline-block; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.125rem 0.5rem; border: 1px solid var(--ink); }
-.tag.good { background: var(--good-bg); color: var(--good); border-color: var(--good); }
-.tag.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
-.tag.warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
-.who { padding: clamp(1rem, 2vw, 2rem); display: grid; gap: 0.5rem; border-bottom: 1px solid var(--rule); }
-.who p { margin: 0; }
-.whoname { font-size: var(--t-h2); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: var(--ink); overflow-wrap: anywhere; }
-.tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-textarea.field { padding: 0.625rem 0.875rem; font: inherit; }
-.recs { display: grid; gap: 0.75rem; padding: 0 clamp(1rem, 2vw, 2rem) clamp(1rem, 2vw, 2rem); }
-.rec { border: 1px solid var(--rule); padding: 0.75rem 1rem; display: grid; gap: 0.25rem; font-size: var(--t-small); }
-code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
-@media (min-width: 0) { .sec h2 { margin-bottom: 0.75rem; } }
-
-.menu { display: none; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl); padding: 0; background: var(--bg); color: var(--ink); border: 1px solid var(--ink); border-radius: 0; cursor: pointer; }
-.menu svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; fill: none; stroke-width: 2; }
-@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
-  .menu { display: inline-flex; }
-  .nav { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 0; border-top: 1px solid var(--rule); }
-  .nav.open { display: flex; }
-  .nav > a, #acct { min-height: var(--ctl); display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid var(--rule); }
-}
-.lead { max-width: none; font-size: var(--t-quote); margin: 0 0 1.5rem; line-height: 1.55; }
-.card h3 { margin: 0; font-size: var(--t-quote); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; text-transform: uppercase; color: var(--ink); }
-.card .num { font-size: var(--t-label); letter-spacing: 0.12em; text-transform: uppercase; }
-.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: clamp(1rem, 2vw, 2rem); margin: 0; padding: 0; list-style: none; }
-.facts li { border-top: 1px solid var(--ink); padding-top: 0.75rem; font-size: var(--t-small); }
-.facts b { display: block; color: var(--ink); font-size: var(--t-body); margin-bottom: 0.25rem; }
-.stdrow { font-size: var(--t-small); color: var(--mut); margin: 1.5rem 0 0; }
-</style>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050505">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/js-flag.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header><div class="wrap bar">
-  <a class="brand" href="/"><b>Seal</b></a>
-  <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="sr">Menu</span></button>
-  <nav class="nav" id="nav" aria-label="Main">
-    <a href="/#check">Check a file</a><a href="/#seal">Seal a file</a><a href="/#anything">What you can seal</a><a href="/#trust">Why trust it</a><a href="/#how">How it works</a><a href="/api">API</a><a href="/spec">Spec</a><a href="/status">Status</a>
-    <span id="acct"></span>
-  </nav>
-</div></header>
-<main class="wrap" id="main">
-  <section class="hero" aria-labelledby="t">
-    <p class="label"><span class="num">Seal</span> &nbsp;·&nbsp; Free to check, free to seal</p>
-    <h1 id="t">Seal it now. <em>Prove it later.</em></h1>
-    <p class="lede">A seal records that a file existed, exactly as it is, at a moment in time, and who sealed it. Seal a contract, a photo, a spreadsheet or a video, and anyone can check later that not one byte has changed. The file never leaves your device: only its fingerprint is sent.</p>
-  </section>
 
-  <section id="view-seal-page" hidden aria-live="polite"></section>
+<div class="hero dark">
+  <div class="hero-art">
+<svg viewBox="0 0 1000 1000" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="sheet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c32"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.04"/></linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#5b6bff" stop-opacity="0.6"/><stop offset="0.55" stop-color="#3a49e8" stop-opacity="0.16"/><stop offset="1" stop-color="#1f36ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050505" stop-opacity="1"/><stop offset="0.45" stop-color="#050505" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1000" height="1000" fill="#050505"/>
+<circle cx="650" cy="470" r="420" fill="url(#glow)"/>
+<line x1="110" y1="380" x2="146.0" y2="290" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="182" y1="380" x2="146.0" y2="290" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="254" y1="380" x2="290.0" y2="290" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="326" y1="380" x2="290.0" y2="290" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="398" y1="380" x2="434.0" y2="290" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="470" y1="380" x2="434.0" y2="290" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="542" y1="380" x2="578.0" y2="290" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="614" y1="380" x2="578.0" y2="290" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="146.0" y1="290" x2="218.0" y2="200" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="290.0" y1="290" x2="218.0" y2="200" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="434.0" y1="290" x2="506.0" y2="200" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="578.0" y1="290" x2="506.0" y2="200" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="218.0" y1="200" x2="362.0" y2="110" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<line x1="506.0" y1="200" x2="362.0" y2="110" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2"/>
+<circle cx="110" cy="380" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="182" cy="380" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="254" cy="380" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="326" cy="380" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="398" cy="380" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="470" cy="380" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="542" cy="380" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="614" cy="380" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="146" cy="290" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="290" cy="290" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="434" cy="290" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="578" cy="290" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="218" cy="200" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="506" cy="200" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle cx="362" cy="110" r="4.5" fill="#0e0e10" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+<circle class="pulse" cx="362" cy="110" r="9" fill="#9aa6ff"/>
+<g transform="translate(300 190) skewY(-6)">
+<rect width="200" height="640" rx="10" fill="url(#sheet)" stroke="url(#edge)" stroke-width="1.4"/>
+<rect x="24" y="30" width="70" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.16"/>
+<rect x="24" y="56" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="76" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="96" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="116" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="136" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="156" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="176" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="196" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="216" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="236" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="256" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="276" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="296" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="316" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="336" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="356" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="376" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="396" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="416" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="436" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="474" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="494" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="514" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="534" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="554" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="574" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+</g>
+<g transform="translate(418 220) skewY(-6)">
+<rect width="200" height="640" rx="10" fill="url(#sheet)" stroke="url(#edge)" stroke-width="1.4"/>
+<rect x="24" y="30" width="82" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.16"/>
+<rect x="24" y="56" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="76" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="96" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="116" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="154" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="174" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="194" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="232" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="252" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="272" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="292" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="312" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="332" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="352" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="390" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="410" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="430" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="450" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="470" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="490" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="510" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="530" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="550" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="570" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+</g>
+<g transform="translate(536 250) skewY(-6)">
+<rect width="200" height="640" rx="10" fill="url(#sheet)" stroke="url(#edge)" stroke-width="1.4"/>
+<rect x="24" y="30" width="94" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.16"/>
+<rect x="24" y="56" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="76" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="96" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="134" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="154" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="174" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="194" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="232" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="270" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="290" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="310" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="330" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="350" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="370" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="390" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="410" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="430" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="468" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="488" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="526" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="546" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="566" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+</g>
+<g transform="translate(654 280) skewY(-6)">
+<rect width="200" height="640" rx="10" fill="url(#sheet)" stroke="url(#edge)" stroke-width="1.4"/>
+<rect x="24" y="30" width="106" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.16"/>
+<rect x="24" y="56" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="76" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="96" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="116" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="136" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="156" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="176" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="196" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="234" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="254" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="274" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="294" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="314" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="334" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="354" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="392" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="412" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="432" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="452" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="472" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="492" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="512" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="532" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="552" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="572" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+</g>
+<g transform="translate(772 310) skewY(-6)">
+<rect width="200" height="640" rx="10" fill="url(#sheet)" stroke="url(#edge)" stroke-width="1.4"/>
+<rect x="24" y="30" width="118" height="9" rx="4.5" fill="#ffffff" fill-opacity="0.16"/>
+<rect x="24" y="56" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="76" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="114" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="152" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="172" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="210" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="230" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="250" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="270" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="290" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="328" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="348" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="368" width="100" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="388" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="408" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="428" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="448" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="468" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="506" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="544" width="152" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+<rect x="24" y="564" width="130" height="6" rx="3" fill="#ffffff" fill-opacity="0.07"/>
+</g>
+<g class="pulse" style="animation-delay:0.0s" stroke="#9aa6ff" stroke-width="2" stroke-linecap="round">
+<line x1="774.0" y1="470.0" x2="792.0" y2="470.0"/>
+<line x1="770.4" y1="497.4" x2="787.8" y2="502.1"/>
+<line x1="759.8" y1="523.0" x2="775.4" y2="532.0"/>
+<line x1="743.0" y1="545.0" x2="755.7" y2="557.7"/>
+<line x1="721.0" y1="561.8" x2="730.0" y2="577.4"/>
+<line x1="695.4" y1="572.4" x2="700.1" y2="589.8"/>
+<line x1="668.0" y1="576.0" x2="668.0" y2="594.0"/>
+<line x1="640.6" y1="572.4" x2="635.9" y2="589.8"/>
+<line x1="615.0" y1="561.8" x2="606.0" y2="577.4"/>
+<line x1="593.0" y1="545.0" x2="580.3" y2="557.7"/>
+<line x1="576.2" y1="523.0" x2="560.6" y2="532.0"/>
+<line x1="565.6" y1="497.4" x2="548.2" y2="502.1"/>
+<line x1="562.0" y1="470.0" x2="544.0" y2="470.0"/>
+<line x1="565.6" y1="442.6" x2="548.2" y2="437.9"/>
+<line x1="576.2" y1="417.0" x2="560.6" y2="408.0"/>
+<line x1="593.0" y1="395.0" x2="580.3" y2="382.3"/>
+<line x1="615.0" y1="378.2" x2="606.0" y2="362.6"/>
+<line x1="640.6" y1="367.6" x2="635.9" y2="350.2"/>
+<line x1="668.0" y1="364.0" x2="668.0" y2="346.0"/>
+<line x1="695.4" y1="367.6" x2="700.1" y2="350.2"/>
+<line x1="721.0" y1="378.2" x2="730.0" y2="362.6"/>
+<line x1="743.0" y1="395.0" x2="755.7" y2="382.3"/>
+<line x1="759.8" y1="417.0" x2="775.4" y2="408.0"/>
+<line x1="770.4" y1="442.6" x2="787.8" y2="437.9"/>
+</g>
+<g class="pulse" style="animation-delay:1.0s" stroke="#9aa6ff" stroke-width="2" stroke-linecap="round">
+<line x1="773.6" y1="479.2" x2="783.6" y2="480.1"/>
+<line x1="767.6" y1="506.3" x2="777.0" y2="509.7"/>
+<line x1="754.8" y1="530.8" x2="763.0" y2="536.5"/>
+<line x1="736.1" y1="551.2" x2="742.6" y2="558.9"/>
+<line x1="712.8" y1="566.1" x2="717.0" y2="575.1"/>
+<line x1="686.4" y1="574.4" x2="688.1" y2="584.2"/>
+<line x1="658.8" y1="575.6" x2="657.9" y2="585.6"/>
+<line x1="631.7" y1="569.6" x2="628.3" y2="579.0"/>
+<line x1="607.2" y1="556.8" x2="601.5" y2="565.0"/>
+<line x1="586.8" y1="538.1" x2="579.1" y2="544.6"/>
+<line x1="571.9" y1="514.8" x2="562.9" y2="519.0"/>
+<line x1="563.6" y1="488.4" x2="553.8" y2="490.1"/>
+<line x1="562.4" y1="460.8" x2="552.4" y2="459.9"/>
+<line x1="568.4" y1="433.7" x2="559.0" y2="430.3"/>
+<line x1="581.2" y1="409.2" x2="573.0" y2="403.5"/>
+<line x1="599.9" y1="388.8" x2="593.4" y2="381.1"/>
+<line x1="623.2" y1="373.9" x2="619.0" y2="364.9"/>
+<line x1="649.6" y1="365.6" x2="647.9" y2="355.8"/>
+<line x1="677.2" y1="364.4" x2="678.1" y2="354.4"/>
+<line x1="704.3" y1="370.4" x2="707.7" y2="361.0"/>
+<line x1="728.8" y1="383.2" x2="734.5" y2="375.0"/>
+<line x1="749.2" y1="401.9" x2="756.9" y2="395.4"/>
+<line x1="764.1" y1="425.2" x2="773.1" y2="421.0"/>
+<line x1="772.4" y1="451.6" x2="782.2" y2="449.9"/>
+</g>
+<g class="pulse" style="animation-delay:2.0s" stroke="#9aa6ff" stroke-width="2" stroke-linecap="round">
+<line x1="772.4" y1="488.4" x2="782.2" y2="490.1"/>
+<line x1="764.1" y1="514.8" x2="773.1" y2="519.0"/>
+<line x1="749.2" y1="538.1" x2="756.9" y2="544.6"/>
+<line x1="728.8" y1="556.8" x2="734.5" y2="565.0"/>
+<line x1="704.3" y1="569.6" x2="707.7" y2="579.0"/>
+<line x1="677.2" y1="575.6" x2="678.1" y2="585.6"/>
+<line x1="649.6" y1="574.4" x2="647.9" y2="584.2"/>
+<line x1="623.2" y1="566.1" x2="619.0" y2="575.1"/>
+<line x1="599.9" y1="551.2" x2="593.4" y2="558.9"/>
+<line x1="581.2" y1="530.8" x2="573.0" y2="536.5"/>
+<line x1="568.4" y1="506.3" x2="559.0" y2="509.7"/>
+<line x1="562.4" y1="479.2" x2="552.4" y2="480.1"/>
+<line x1="563.6" y1="451.6" x2="553.8" y2="449.9"/>
+<line x1="571.9" y1="425.2" x2="562.9" y2="421.0"/>
+<line x1="586.8" y1="401.9" x2="579.1" y2="395.4"/>
+<line x1="607.2" y1="383.2" x2="601.5" y2="375.0"/>
+<line x1="631.7" y1="370.4" x2="628.3" y2="361.0"/>
+<line x1="658.8" y1="364.4" x2="657.9" y2="354.4"/>
+<line x1="686.4" y1="365.6" x2="688.1" y2="355.8"/>
+<line x1="712.8" y1="373.9" x2="717.0" y2="364.9"/>
+<line x1="736.1" y1="388.8" x2="742.6" y2="381.1"/>
+<line x1="754.8" y1="409.2" x2="763.0" y2="403.5"/>
+<line x1="767.6" y1="433.7" x2="777.0" y2="430.3"/>
+<line x1="773.6" y1="460.8" x2="783.6" y2="459.9"/>
+</g>
+<circle cx="668" cy="470" r="96" fill="#050505" fill-opacity="0.72" stroke="#9aa6ff" stroke-width="2"/>
+<circle cx="668" cy="470" r="82" fill="none" stroke="#9aa6ff" stroke-opacity="0.35" stroke-width="1.2"/>
+<path d="M634 472 l24 26 l46 -54" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect width="1000" height="1000" fill="url(#fade)"/>
+</svg>
+  </div>
+  <div class="announce">New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/#trust">See what is new</a></div>
+  <header class="top dark"><div class="wrap bar">
+    <a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
+    <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="/#check">Check a file</a><a href="/#how">How it works</a><a href="/#trust">Trust</a><a href="/api">API</a><a href="/status">Status</a>
+      <span id="acct"></span>
+      <a class="btn" href="/#seal">Seal a file</a>
+    </nav>
+  </div></header>
+  <div class="wrap hero-body">
+    <h1>Prove a file is exactly <em>what it was.</em></h1>
+    <p class="lead">Seal records a file's fingerprint, who sealed it and when, in a public log anyone can audit. The file never leaves your device.</p>
+    <div class="actions"><a class="btn" href="#seal">Seal a file</a><a class="btn ghost" href="#check">Check a file</a></div>
+  </div>
+</div>
 
-  <div class="grid2" id="tools">
-    <section class="card" id="check" aria-labelledby="ck">
-      <h2 id="ck">Check a file</h2>
-      <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when. Have a certificate (a .seal.json file)? Drop it together with the file.</p>
-      <div class="drop" id="drop-check">
-        <span class="label">Any file</span>
-        <label class="btn" for="file-check">Choose a file</label>
-        <input type="file" id="file-check" multiple>
-        <p>or drop it here. Read in your browser, not uploaded.</p>
-      </div>
-      <p class="label" id="busy-check" role="status" hidden>Checking the file.</p>
-      <div id="out-check" aria-live="polite"></div>
+<main id="main">
+
+<section class="band light" id="tools" aria-labelledby="toolsk">
+  <div class="wrap">
+    <p class="label">Try it</p>
+    <h2 id="toolsk">Check a file, or seal one.</h2>
+    <p class="lead">Checking is free and needs no account. Sealing needs only an email address.</p>
+
+    <section id="view-seal-page" hidden aria-live="polite"></section>
+
+    <div class="grid2" id="tools-grid">
+      <section class="card" id="check" aria-labelledby="ck">
+        <h2 id="ck">Check a file</h2>
+        <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when. Have a certificate (a .seal.json file)? Drop it together with the file.</p>
+        <div class="drop" id="drop-check">
+          <span class="label">Any file</span>
+          <label class="btn" for="file-check">Choose a file</label>
+          <input type="file" id="file-check" multiple>
+          <p>or drop it here. Read in your browser, not uploaded.</p>
+        </div>
+        <p class="label" id="busy-check" role="status" hidden>Checking the file.</p>
+        <div id="out-check" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="seal" aria-labelledby="sk">
+        <h2 id="sk">Seal a file</h2>
+        <div id="seal-box"></div>
+      </section>
+    </div>
+
+    <section class="sec" id="mine-sec" hidden aria-labelledby="mk">
+      <h2 id="mk">Your seals</h2>
+      <p class="cap" id="mine-cap"></p>
+      <p class="cap"><a href="/v1/export" download>Download everything we hold about your account</a> as a file.</p>
+      <div class="scroll"><table><thead><tr><th>Title</th><th>Sealed</th><th>Seal</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="mine-rows"></tbody></table></div>
     </section>
 
-    <section class="card" id="seal" aria-labelledby="sk">
-      <h2 id="sk">Seal a file</h2>
-      <div id="seal-box"></div>
+    <section class="sec" id="dom-sec" hidden aria-labelledby="dk">
+      <h2 id="dk">Show your domain on your seals</h2>
+      <p class="cap">Anyone can sign up with any email, so a seal shows only a partly hidden address. If you prove you control a domain, seals from your address on it show that domain as verified. Add the domain, publish the record we show you, then press Check.</p>
+      <div class="card">
+        <label class="fl" for="dom-input">Domain</label>
+        <input class="field" id="dom-input" type="text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <div><button class="btn" id="dom-add" type="button">Add domain</button></div>
+        <p class="err" id="dom-err" role="alert"></p>
+        <div id="dom-list"></div>
+      </div>
+    </section>
+
+    <section class="sec" id="pk-sec" hidden aria-labelledby="pkk">
+      <h2 id="pkk">Passkeys</h2>
+      <p class="cap" id="pk-cap"></p>
+      <div class="card">
+        <div id="pk-list"></div>
+        <label class="fl" for="pk-label">Name for this passkey (optional)</label>
+        <input class="field" id="pk-label" type="text" maxlength="40" placeholder="My phone" autocomplete="off">
+        <div><button class="btn" id="pk-add" type="button">Add a passkey</button></div>
+        <p class="err" id="pk-err" role="alert"></p>
+      </div>
+    </section>
+
+    <section class="sec" id="dev-sec" hidden aria-labelledby="devk">
+      <h2 id="devk">For developers</h2>
+      <p class="cap">Seal from your own systems. An API key acts as your account for sealing and batch sealing. Webhooks tell your system when seals are made or withdrawn. See <a href="/api">the API guide</a>.</p>
+      <div class="grid2">
+        <div class="card"><h2>API keys</h2><div id="key-new"></div><label class="fl" for="key-label">Label</label><input class="field" id="key-label" type="text" maxlength="40" placeholder="Production server" autocomplete="off"><div><button class="btn" id="key-add" type="button">Create a key</button></div><p class="err" id="key-err" role="alert"></p><div id="key-list"></div></div>
+        <div class="card"><h2>Webhooks</h2><div id="hook-new"></div><label class="fl" for="hook-url">Address (https)</label><input class="field" id="hook-url" type="text" placeholder="https://example.com/hooks/seal" autocomplete="off" autocapitalize="none" spellcheck="false"><div><button class="btn" id="hook-add" type="button">Add a webhook</button></div><p class="err" id="hook-err" role="alert"></p><div id="hook-list"></div></div>
+      </div>
     </section>
   </div>
+</section>
 
-  <section class="sec" id="mine-sec" hidden aria-labelledby="mk">
-    <h2 id="mk">Your seals</h2>
-    <p class="cap" id="mine-cap"></p>
-    <p class="cap"><a href="/v1/export" download>Download everything we hold about your account</a> as a file.</p>
-    <div class="scroll"><table><thead><tr><th>Title</th><th>Sealed</th><th>Seal</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="mine-rows"></tbody></table></div>
-  </section>
+<section class="band dark" aria-labelledby="stk">
+  <div class="wrap split">
+    <p class="label" id="stk">What Seal does</p>
+    <p class="statement" data-reveal>Files change hands, get edited, copied and forwarded. Seal gives each one a record of exactly what it was, who sealed it and when, so anyone can check it later without taking our word for it.</p>
+  </div>
+</section>
 
-  <section class="sec" id="dom-sec" hidden aria-labelledby="dk">
-    <h2 id="dk">Show your domain on your seals</h2>
-    <p class="cap">Anyone can sign up with any email, so a seal shows only a partly hidden address. If you prove you control a domain, seals from your address on it show that domain as verified. Add the domain, publish the record we show you, then press Check.</p>
-    <div class="card">
-      <label class="fl" for="dom-input">Domain</label>
-      <input class="field" id="dom-input" type="text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
-      <div><button class="btn" id="dom-add" type="button">Add domain</button></div>
-      <p class="err" id="dom-err" role="alert"></p>
-      <div id="dom-list"></div>
-    </div>
-  </section>
-
-  <section class="sec" id="pk-sec" hidden aria-labelledby="pkk">
-    <h2 id="pkk">Passkeys</h2>
-    <p class="cap" id="pk-cap"></p>
-    <div class="card">
-      <div id="pk-list"></div>
-      <label class="fl" for="pk-label">Name for this passkey (optional)</label>
-      <input class="field" id="pk-label" type="text" maxlength="40" placeholder="My phone" autocomplete="off">
-      <div><button class="btn" id="pk-add" type="button">Add a passkey</button></div>
-      <p class="err" id="pk-err" role="alert"></p>
-    </div>
-  </section>
-
-  <section class="sec" id="dev-sec" hidden aria-labelledby="devk">
-    <h2 id="devk">For developers</h2>
-    <p class="cap">Seal from your own systems. An API key acts as your account for sealing and batch sealing. Webhooks tell your system when seals are made or withdrawn. See <a href="/api">the API guide</a>.</p>
-    <div class="grid2">
-      <div class="card"><h2>API keys</h2><div id="key-new"></div><label class="fl" for="key-label">Label</label><input class="field" id="key-label" type="text" maxlength="40" placeholder="Production server" autocomplete="off"><div><button class="btn" id="key-add" type="button">Create a key</button></div><p class="err" id="key-err" role="alert"></p><div id="key-list"></div></div>
-      <div class="card"><h2>Webhooks</h2><div id="hook-new"></div><label class="fl" for="hook-url">Address (https)</label><input class="field" id="hook-url" type="text" placeholder="https://example.com/hooks/seal" autocomplete="off" autocapitalize="none" spellcheck="false"><div><button class="btn" id="hook-add" type="button">Add a webhook</button></div><p class="err" id="hook-err" role="alert"></p><div id="hook-list"></div></div>
-    </div>
-  </section>
-
-  <section class="sec" id="anything" aria-labelledby="anyk">
-    <h2 id="anyk">Seal anything</h2>
+<section class="band light" id="anything" aria-labelledby="anyk">
+  <div class="wrap">
+    <p class="label">What you can seal</p>
+    <h2 id="anyk">Seal anything.</h2>
     <p class="lead">Not only PDFs. Pick the file, get the seal, and anyone can check it with no account.</p>
-    <div class="grid2">
-      <div class="card"><span class="num">01</span><h3>Documents</h3><p>PDF, Word, Excel, PowerPoint, OpenDocument and EPUB carry the seal inside them. Open the file as usual: nothing on the page changes.</p></div>
-      <div class="card"><span class="num">02</span><h3>Pictures and video</h3><p>PNG, JPEG, GIF and MP4 carry the seal too, and still open in every viewer. Change one pixel and the check says so.</p></div>
-      <div class="card"><span class="num">03</span><h3>Any other file</h3><p>Anything else gets a small certificate, a .seal.json file, kept beside it. Drop both on the check box to verify them together.</p></div>
-      <div class="card"><span class="num">04</span><h3>Many at once</h3><p>Seal up to 256 items with one signature through the API. Each item gets its own receipt that proves it was in the batch.</p></div>
-      <div class="card"><span class="num">05</span><h3>Printed copies</h3><p>Add a QR code to a sealed PDF so a printed page can be checked with a phone camera, and add a badge to a web page that links to its seal.</p></div>
-      <div class="card"><span class="num">06</span><h3>Tell your systems</h3><p>Webhooks call your server when a seal is made or withdrawn, so a record elsewhere can follow the seal.</p></div>
+    <div class="grid3">
+      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="tg" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#3a49e8" stop-opacity="0.28"/><stop offset="1" stop-color="#3a49e8" stop-opacity="0"/></radialGradient></defs><rect width="400" height="300" fill="#0b0b0d"/><rect width="400" height="300" fill="url(#tg)"/><rect x="140" y="52" width="120" height="170" rx="9" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="162" y1="76" x2="206" y2="76" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="162" y1="98" x2="246" y2="98" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><line x1="162" y1="116" x2="232" y2="116" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><line x1="162" y1="134" x2="246" y2="134" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><line x1="162" y1="152" x2="232" y2="152" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><line x1="162" y1="170" x2="246" y2="170" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><circle cx="256" cy="214" r="32" fill="#0b0b0d" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M242 214 l10 11 l19 -22" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h3>Documents</h3><p>PDF, Word, Excel, PowerPoint, OpenDocument and EPUB carry the seal inside them. Open the file as usual: nothing on the page changes.</p></div>
+      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="tg" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#3a49e8" stop-opacity="0.28"/><stop offset="1" stop-color="#3a49e8" stop-opacity="0"/></radialGradient></defs><rect width="400" height="300" fill="#0b0b0d"/><rect width="400" height="300" fill="url(#tg)"/><rect x="78" y="62" width="244" height="168" rx="16" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="142" cy="118" r="16" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><polyline points="78,206 150,150 198,190 252,132 322,206" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="292" cy="100" r="22" fill="#0b0b0d" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M286 92 l14 8 l-14 8 z" fill="#9aa6ff" stroke="none"/></svg></div><h3>Pictures and video</h3><p>PNG, JPEG, GIF and MP4 carry the seal too, and still open in every viewer. Change one pixel and the check says so.</p></div>
+      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="tg" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#3a49e8" stop-opacity="0.28"/><stop offset="1" stop-color="#3a49e8" stop-opacity="0"/></radialGradient></defs><rect width="400" height="300" fill="#0b0b0d"/><rect width="400" height="300" fill="url(#tg)"/><path d="M118 58 h74 l34 34 v132 h-108 z" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M192 58 v34 h34" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="138" y1="122" x2="206" y2="122" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><line x1="138" y1="142" x2="190" y2="142" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><rect x="206" y="170" width="112" height="74" rx="10" fill="#0b0b0d" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="224" y1="194" x2="290" y2="194" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.6"/><line x1="224" y1="214" x2="270" y2="214" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.6"/></svg></div><h3>Any other file</h3><p>Anything else gets a small certificate, a .seal.json file, kept beside it. Drop both on the check box to verify them together.</p></div>
+      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="tg" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#3a49e8" stop-opacity="0.28"/><stop offset="1" stop-color="#3a49e8" stop-opacity="0"/></radialGradient></defs><rect width="400" height="300" fill="#0b0b0d"/><rect width="400" height="300" fill="url(#tg)"/><line x1="70" y1="236" x2="88.5" y2="184" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="107" y1="236" x2="88.5" y2="184" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="144" y1="236" x2="162.5" y2="184" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="181" y1="236" x2="162.5" y2="184" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="218" y1="236" x2="236.5" y2="184" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="255" y1="236" x2="236.5" y2="184" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="292" y1="236" x2="310.5" y2="184" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="329" y1="236" x2="310.5" y2="184" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="88.5" y1="184" x2="125.5" y2="132" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="162.5" y1="184" x2="125.5" y2="132" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="236.5" y1="184" x2="273.5" y2="132" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="310.5" y1="184" x2="273.5" y2="132" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="125.5" y1="132" x2="199.5" y2="80" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="273.5" y1="132" x2="199.5" y2="80" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="236" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="107" cy="236" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="144" cy="236" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="181" cy="236" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="218" cy="236" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="255" cy="236" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="292" cy="236" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="329" cy="236" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="88" cy="184" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="162" cy="184" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="236" cy="184" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="310" cy="184" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="126" cy="132" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="274" cy="132" r="5" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="200" cy="80" r="11" fill="#9aa6ff"/></svg></div><h3>Many at once</h3><p>Seal up to 256 items with one signature through the API. Each item gets its own receipt that proves it was in the batch.</p></div>
+      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="tg" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#3a49e8" stop-opacity="0.28"/><stop offset="1" stop-color="#3a49e8" stop-opacity="0"/></radialGradient></defs><rect width="400" height="300" fill="#0b0b0d"/><rect width="400" height="300" fill="url(#tg)"/><rect x="114" y="36" width="169" height="165" rx="12" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.4"/><rect x="140" y="60" width="39" height="39" rx="2" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="153" y="73" width="13" height="13" fill="#9aa6ff"/><rect x="218" y="60" width="39" height="39" rx="2" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="231" y="73" width="13" height="13" fill="#9aa6ff"/><rect x="140" y="138" width="39" height="39" rx="2" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="153" y="151" width="13" height="13" fill="#9aa6ff"/><rect x="193" y="61" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="206" y="61" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="193" y="74" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="206" y="74" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="193" y="87" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="206" y="87" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="141" y="100" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="193" y="100" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="206" y="100" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="232" y="100" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="245" y="100" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="141" y="113" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="154" y="113" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="193" y="113" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="167" y="126" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="180" y="126" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="193" y="126" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="219" y="126" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="180" y="139" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="193" y="139" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="206" y="139" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="219" y="139" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="206" y="152" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="232" y="152" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="180" y="165" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="193" y="165" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/><rect x="232" y="165" width="11" height="11" rx="1.5" fill="#d6d6ee" fill-opacity="0.85"/></svg></div><h3>Printed copies</h3><p>Add a QR code to a sealed PDF so a printed page can be checked with a phone camera, and add a badge to a web page that links to its seal.</p></div>
+      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="tg" cx="0.5" cy="0.5" r="0.6"><stop offset="0" stop-color="#3a49e8" stop-opacity="0.28"/><stop offset="1" stop-color="#3a49e8" stop-opacity="0"/></radialGradient></defs><rect width="400" height="300" fill="#0b0b0d"/><rect width="400" height="300" fill="url(#tg)"/><line x1="200" y1="150" x2="90" y2="70" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5"/><circle cx="90" cy="70" r="16" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="200" y1="150" x2="310" y2="70" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5"/><circle cx="310" cy="70" r="16" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="200" y1="150" x2="90" y2="230" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5"/><circle cx="90" cy="230" r="16" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="200" y1="150" x2="310" y2="230" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.5"/><circle cx="310" cy="230" r="16" fill="#0b0b0d" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="200" cy="150" r="30" fill="#0b0b0d" stroke="#9aa6ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="200" cy="150" r="8" fill="#9aa6ff"/><circle cx="200" cy="150" r="48" stroke="#d6d6ee" stroke-opacity="0.85" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.25"/></svg></div><h3>Tell your systems</h3><p>Webhooks call your server when a seal is made or withdrawn, so a record elsewhere can follow the seal.</p></div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="sec" id="trust" aria-labelledby="trk">
-    <h2 id="trk">You do not have to take our word for it</h2>
-    <p class="lead">A seal that only we could confirm would be worth little. These are the parts built so that anyone can check us.</p>
+<section class="band dark" id="how" aria-labelledby="hk">
+  <div class="wrap">
+    <p class="label">How it works</p>
+    <h2 id="hk">Three steps. One minute.</h2>
+    <ol class="steps">
+      <li><span class="n">01</span><h3>Fingerprint</h3><p>Your browser makes a SHA 256 fingerprint of the file. The file is never uploaded. Only the fingerprint is sent.</p></li>
+      <li><span class="n">02</span><h3>Seal</h3><p>We sign the fingerprint and the time with an Ed25519 key and add it to a public log. For PDFs, Word, images and video the seal is written into the file itself. Other files get a small certificate.</p></li>
+      <li><span class="n">03</span><h3>Check</h3><p>Anyone drops the file on this page, or checks it from code, and sees who sealed it, when, and whether a single byte has changed. It works offline with the public keys.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band light" id="trust" aria-labelledby="trk">
+  <div class="wrap">
+    <p class="label">Trust</p>
+    <h2 id="trk">You do not have to take our word for it.</h2>
+    <p class="lead">A seal that only we could confirm would be worth little. These are the parts built so that anyone can check us. The numbers below are read from the live service.</p>
+    <ul class="live" aria-label="The public log, live">
+      <li><span class="v" id="live-size">...</span><span class="k">Entries in the public log</span></li>
+      <li><span class="v" id="live-day">...</span><span class="k">Latest daily checkpoint</span></li>
+      <li><span class="v" id="live-tsa">...</span><span class="k">Time stamps from outside authorities</span></li>
+      <li><span class="v" id="live-btc">...</span><span class="k">Bitcoin anchor</span></li>
+    </ul>
+    <p class="live-note" id="live-note"></p>
     <ul class="facts">
-      <li><b>A public log</b>Every seal is added to an append only log built as a Merkle tree. Anyone can download all of it and check that nothing was removed or rewritten.</li>
+      <li><b>A public log</b>Every seal is added to an append only log built as a Merkle tree. Anyone can download all of it and check that nothing was removed or rewritten. A daily copy is kept offsite.</li>
       <li><b>Time from outside</b>Each day's log is time stamped by two independent authorities and anchored to Bitcoin, so the date does not rest on our clock.</li>
-      <li><b>Check it offline</b>The public keys are published. A seal is a standard signed token, so you can check it on your own computer with common tools.</li>
+      <li><b>Check it offline</b>The public keys are published, and they are sealed in the log too. A seal is a standard signed token, so you can check it on your own computer with common tools.</li>
       <li><b>Keys kept apart</b>The key that signs seals is not the key that signs the log. An old key stays valid for the seals it made and cannot sign new ones.</li>
+      <li><b>Passkeys</b>Sign in with your fingerprint, face or device PIN. With a passkey on the account, API keys, webhooks and closing the account need it, so a stolen emailed code is not enough.</li>
+      <li><b>Reports and takedown</b>Anyone can report a seal that is being used to mislead people. New accounts have a small allowance for their first days, and we can withdraw a seal.</li>
       <li><b>Open standards</b>The format follows published standards, listed in the specification, and the system status and security notes are public.</li>
       <li><b>Room for witnesses</b>Outside organisations can co sign the log's checkpoints, which makes a quiet rewrite by us detectable. We are looking for them.</li>
     </ul>
-    <p class="stdrow">Built on JWS, RFC 8785, RFC 9162, RFC 3161, OpenTimestamps, C2SP signed notes, W3C DID and Verifiable Credentials, and OpenAPI 3.1. See the <a href="/spec">specification</a>, the <a href="/api">API guide</a>, the <a href="/security">security page</a> and the live <a href="/status">status</a>.</p>
-  </section>
+    <p class="stdrow">Built on JWS, RFC 8785, RFC 9162, RFC 3161, OpenTimestamps, C2SP signed notes, WebAuthn, W3C DID and Verifiable Credentials, and OpenAPI 3.1. See the <a href="/spec">specification</a>, the <a href="/security">security page</a> and the live <a href="/status">status</a>.</p>
+  </div>
+</section>
 
-  <section class="sec" id="how" aria-labelledby="h">
-    <h2 id="h">How it works</h2>
-    <details open><summary>What a seal is</summary><p>A seal is a signed record: this fingerprint (a SHA 256 hash of the file), sealed by this person, at this time. We sign it with an Extrafemi key and keep it in a public registry. A PDF also carries the seal inside it, added after its last page, so a change to the PDF shows up even without the registry.</p></details>
-    <details><summary>What a seal proves, and what it does not</summary><p>It proves the file is byte for byte what was sealed, and that the person with that email address sealed it at that time. It does not prove the contents are true, that the sealer wrote them, or who the person is beyond their email. Seals show only a partly hidden email, plus any domain the sealer has proved they control. Weigh a seal as you would a postmark.</p></details>
+<section class="band dark" id="developers" aria-labelledby="dvk">
+  <div class="wrap devgrid">
+    <div>
+      <p class="label">For developers</p>
+      <h2 id="dvk">Seal from your own code.</h2>
+      <p class="lead">An API key acts as your account. Seal one file, or up to 256 items in one signature, and get told by webhook. Checking needs no key at all.</p>
+      <p class="cap">Libraries for JavaScript, Python and Go are built and tested, and will be published soon. The API is described in OpenAPI 3.1.</p>
+      <div class="row-actions"><a class="btn" href="/api">API guide</a><a class="btn ghost" href="/openapi.json">OpenAPI description</a><a class="btn ghost" href="/status">Status</a></div>
+    </div>
+    <div class="devpanel" role="img" aria-label="Three example requests: seal a fingerprint, seal a batch, and check a fingerprint">
+      <p class="c">Seal a file's fingerprint</p>
+      <p><b>POST</b> /v1/seal</p>
+      <p>Authorization: Bearer sk_<span class="c">your key</span></p>
+      <p>{ "h": "<span class="hl">sha256 of the file</span>" }</p>
+      <p>&nbsp;</p>
+      <p class="c">Seal many items with one signature</p>
+      <p><b>POST</b> /v1/batch</p>
+      <p>{ "items": [ { "h": "<span class="hl">..</span>" }, { "h": "<span class="hl">..</span>" } ] }</p>
+      <p>&nbsp;</p>
+      <p class="c">Check any file, no key needed</p>
+      <p><b>GET</b> /v1/by-hash?h=<span class="hl">sha256</span></p>
+    </div>
+  </div>
+</section>
+
+<section class="band light" id="limits" aria-labelledby="lk">
+  <div class="wrap">
+    <p class="label">Before you rely on a seal</p>
+    <h2 id="lk">What a seal proves, and what it does not.</h2>
+    <details open><summary>What a seal is</summary><p>A seal is a signed record: this fingerprint (a SHA 256 hash of the file), sealed by this person, at this time. We sign it with a Seal key and keep it in a public registry and log. A PDF, Word document or image also carries the seal inside it, so a change shows up even without the registry.</p></details>
+    <details><summary>What it proves, and what it does not</summary><p>It proves the file is byte for byte what was sealed, and that the person with that email address sealed it at that time. It does not prove the contents are true, that the sealer wrote them, or who the person is beyond their email. Seals show only a partly hidden email, plus any domain the sealer has proved they control. Weigh a seal as you would a postmark.</p></details>
     <details><summary>Privacy</summary><p>Your file is read in your browser and never uploaded. We store the fingerprint, the time, your partly hidden email and an optional title. A title is public, so do not put anything private in it. Closing your account keeps your seals in the registry, with the title removed, so people who rely on them can still check them.</p></details>
-    <details><summary>For developers</summary><p>Products seal their own documents through the API, and anyone can check a file with <code>GET /v1/by-hash?h=&lt;sha256&gt;</code>. The library and the public keys are at <a href="/seal.js">/seal.js</a> and <a href="/.well-known/seal-keys.json">/.well-known/seal-keys.json</a>. Documents from Fieldstone, Whetstone, Inkstone and SignSecure are sealed by those products.</p></details>
-  </section>
+    <details><summary>If a seal is being misused</summary><p>Open the seal's page and use Report this seal. We read every report and can withdraw a seal. Anyone can also check what the public log holds.</p></details>
+  </div>
+</section>
+
+<section class="band dark" id="docs" aria-labelledby="dck">
+  <div class="wrap">
+    <p class="label">Documentation</p>
+    <h2 id="dck">Everything is written down.</h2>
+    <ul class="index">
+      <li><a href="/spec"><span class="t">Specification</span><span class="d">Exactly how a seal is made, stored, logged and checked, precisely enough to build a verifier.</span></a></li>
+      <li><a href="/api"><span class="t">API guide</span><span class="d">Seal files and batches from your own code, check seals, and get told by webhook.</span></a></li>
+      <li><a href="/security"><span class="t">Security</span><span class="d">How to report a problem, and how the signing keys are protected.</span></a></li>
+      <li><a href="/status"><span class="t">Status</span><span class="d">Whether sealing, checking, the log and its anchors are working right now.</span></a></li>
+      <li><a href="/privacy"><span class="t">Privacy</span><span class="d">What we keep, what we delete each day, and what we never receive.</span></a></li>
+      <li><a href="/terms"><span class="t">Terms</span><span class="d">Plain terms for a free service.</span></a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band dark cta" id="start" aria-labelledby="ctk" style="padding-top:0">
+  <div class="wrap">
+    <h2 id="ctk">Seal your first file.</h2>
+    <a class="btn" href="#seal" style="--pill:#f3f3ef;--pill-fg:#050505;--accent:#9aa6ff;--accent-fg:#050505">Seal a file</a>
+  </div>
+</section>
 </main>
-<footer><div class="wrap inner">
-  <p>Seal · Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p>
-  <p><a href="/spec">Specification</a> · <a href="/api">API</a> · <a href="/status">Status</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a> · <a href="/log/checkpoint">Log checkpoint</a> · <a href="/.well-known/did.json">did:web</a> · <a href="/.well-known/jwks.json">JWKS</a></p>
-  <p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p>
+
+<footer class="site dark"><div class="wrap">
+  <div class="fgrid">
+    <div><h2>Product</h2><ul><li><a href="/#check">Check a file</a></li><li><a href="/#seal">Seal a file</a></li><li><a href="/#how">How it works</a></li><li><a href="/status">Status</a></li></ul></div>
+    <div><h2>Developers</h2><ul><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/spec">Specification</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+    <div><h2>Keys</h2><ul><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/jwks.json">JWKS</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+  </div>
+  <p class="wordmark" aria-hidden="true">Seal</p>
+  <div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
 </div></footer>
 
 <script src="/pdf-lib.min.js"></script>
 <script src="/menu.js"></script>
+<script type="module" src="/home.js"></script>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
