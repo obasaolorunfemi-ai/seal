@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For developers | Seal</title>
+<meta name="description" content="Seal files and batches from your own code, check seals with no key, and get told by webhook.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fbfbf9">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/js-flag.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="pagehead alt">
+<header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
+<section class="wrap hero-in" aria-label="Page title"><p class="label">For developers</p><h1>Seal from <em>your own code.</em></h1><p class="lede">An API key acts as your account. Seal one file, or up to 256 items in one signature, and get told by webhook. Checking needs no key at all.</p></section>
+</div>
+<main class="doc wrap light" id="main">
+<div class="devgrid" style="align-items: start;">
+<div>
+<h2>Start here</h2>
+<p>Make an API key on the <a href="/app">seal page</a> after you sign in. Send the SHA 256 fingerprint of a file, never the file. The API is described in OpenAPI 3.1, and the guide walks through sealing, batches, webhooks and checking.</p>
+<p class="cap">Libraries for JavaScript, Python and Go are built and tested, and will be published soon.</p>
+<div class="row-actions"><a class="btn" href="/api">API guide</a><a class="btn ghost" href="/openapi.json">OpenAPI description</a><a class="btn ghost" href="/status">Status</a></div>
+</div>
+<div class="devpanel" role="img" aria-label="Three example requests: seal a fingerprint, seal a batch, and check a fingerprint">
+<p class="c">Seal a file's fingerprint</p><p><b>POST</b> /v1/seal</p><p>Authorization: Bearer sk_<span class="c">your key</span></p><p>{ "h": "<span class="hl">sha256 of the file</span>" }</p><p>&nbsp;</p>
+<p class="c">Seal many items with one signature</p><p><b>POST</b> /v1/batch</p><p>{ "items": [ { "h": "<span class="hl">..</span>" }, { "h": "<span class="hl">..</span>" } ] }</p><p>&nbsp;</p>
+<p class="c">Check any file, no key needed</p><p><b>GET</b> /v1/by-hash?h=<span class="hl">sha256</span></p>
+</div></div>
+<h2>What you get</h2>
+<ul><li>Batches of up to 256 items under one signature, with a receipt for each item.</li><li>Webhooks when a seal is made or withdrawn, signed so you can trust them.</li><li>Public keys, a public log and checkpoints, so you can check seals without us.</li><li>A command line checker, and the log export, in the project repository.</li></ul>
+</main>
+<footer class="site alt">
+  <div class="wrap">
+    <div class="fgrid">
+      <div><h2>Product</h2><ul><li><a href="/app#check">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+      <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    </div>
+  </div>
+  <svg class="wm" viewBox="0 0 1000 280" role="img" aria-label="Seal"><text x="20" y="262" textLength="960" lengthAdjust="spacing"><tspan>S</tspan><tspan>E</tspan><tspan>A</tspan><tspan>L</tspan></text></svg>
+  <div class="wrap"><div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></div>
+</footer>
+<script src="/menu.js"></script>
+</body>
+</html>

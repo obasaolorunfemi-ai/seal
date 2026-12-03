@@ -1,0 +1,61 @@
+<section id="view-seal-page" hidden aria-live="polite"></section>
+
+    <div class="grid2" id="tools-grid">
+      <section class="card" id="check" aria-labelledby="ck">
+        <h2 id="ck">Check a file</h2>
+        <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when. Have a certificate (a .seal.json file)? Drop it together with the file.</p>
+        <div class="drop" id="drop-check">
+          <span class="label">Any file</span>
+          <label class="btn" for="file-check">Choose a file</label>
+          <input type="file" id="file-check" multiple>
+          <p>or drop it here. Read in your browser, not uploaded.</p>
+        </div>
+        <p class="label" id="busy-check" role="status" hidden>Checking the file.</p>
+        <div id="out-check" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="seal" aria-labelledby="sk">
+        <h2 id="sk">Seal a file</h2>
+        <div id="seal-box"></div>
+      </section>
+    </div>
+
+    <section class="sec" id="mine-sec" hidden aria-labelledby="mk">
+      <h2 id="mk">Your seals</h2>
+      <p class="cap" id="mine-cap"></p>
+      <p class="cap"><a href="/v1/export" download>Download everything we hold about your account</a> as a file.</p>
+      <div class="scroll"><table><thead><tr><th>Title</th><th>Sealed</th><th>Seal</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="mine-rows"></tbody></table></div>
+    </section>
+
+    <section class="sec" id="dom-sec" hidden aria-labelledby="dk">
+      <h2 id="dk">Show your domain on your seals</h2>
+      <p class="cap">Anyone can sign up with any email, so a seal shows only a partly hidden address. If you prove you control a domain, seals from your address on it show that domain as verified. Add the domain, publish the record we show you, then press Check.</p>
+      <div class="card">
+        <label class="fl" for="dom-input">Domain</label>
+        <input class="field" id="dom-input" type="text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <div><button class="btn" id="dom-add" type="button">Add domain</button></div>
+        <p class="err" id="dom-err" role="alert"></p>
+        <div id="dom-list"></div>
+      </div>
+    </section>
+
+    <section class="sec" id="pk-sec" hidden aria-labelledby="pkk">
+      <h2 id="pkk">Passkeys</h2>
+      <p class="cap" id="pk-cap"></p>
+      <div class="card">
+        <div id="pk-list"></div>
+        <label class="fl" for="pk-label">Name for this passkey (optional)</label>
+        <input class="field" id="pk-label" type="text" maxlength="40" placeholder="My phone" autocomplete="off">
+        <div><button class="btn" id="pk-add" type="button">Add a passkey</button></div>
+        <p class="err" id="pk-err" role="alert"></p>
+      </div>
+    </section>
+
+    <section class="sec" id="dev-sec" hidden aria-labelledby="devk">
+      <h2 id="devk">For developers</h2>
+      <p class="cap">Seal from your own systems. An API key acts as your account for sealing and batch sealing. Webhooks tell your system when seals are made or withdrawn. See <a href="/api">the API guide</a>.</p>
+      <div class="grid2">
+        <div class="card"><h2>API keys</h2><div id="key-new"></div><label class="fl" for="key-label">Label</label><input class="field" id="key-label" type="text" maxlength="40" placeholder="Production server" autocomplete="off"><div><button class="btn" id="key-add" type="button">Create a key</button></div><p class="err" id="key-err" role="alert"></p><div id="key-list"></div></div>
+        <div class="card"><h2>Webhooks</h2><div id="hook-new"></div><label class="fl" for="hook-url">Address (https)</label><input class="field" id="hook-url" type="text" placeholder="https://example.com/hooks/seal" autocomplete="off" autocapitalize="none" spellcheck="false"><div><button class="btn" id="hook-add" type="button">Add a webhook</button></div><p class="err" id="hook-err" role="alert"></p><div id="hook-list"></div></div>
+      </div>
+    </section>

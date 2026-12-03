@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Documentation | Seal</title>
+<meta name="description" content="Everything about Seal is written down: the specification, the API guide, security, status, privacy and terms.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fbfbf9">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/js-flag.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="pagehead alt">
+<header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
+<section class="wrap hero-in" aria-label="Page title"><p class="label">Documentation</p><h1>Everything is <em>written down.</em></h1><p class="lede">How a seal is made and checked, how to use the API, and how we protect what you give us.</p></section>
+</div>
+<main class="doc wrap light" id="main">
+<ul class="index">
+<li><a href="/spec"><span class="t">Specification</span><span class="d">Exactly how a seal is made, stored, logged and checked, precisely enough to build a verifier.</span></a></li>
+<li><a href="/api"><span class="t">API guide</span><span class="d">Seal files and batches from your own code, check seals, and get told by webhook.</span></a></li>
+<li><a href="/developers"><span class="t">For developers</span><span class="d">Where to start if you build with Seal.</span></a></li>
+<li><a href="/faq"><span class="t">FAQ</span><span class="d">How Seal can be checked by anyone: the log, the time stamps, the keys and the standards.</span></a></li>
+<li><a href="/security"><span class="t">Security</span><span class="d">How to report a problem, and how the signing keys are protected.</span></a></li>
+<li><a href="/status"><span class="t">Status</span><span class="d">Whether sealing, checking, the log and its anchors are working right now.</span></a></li>
+<li><a href="/privacy"><span class="t">Privacy</span><span class="d">What we keep, what we delete each day, and what we never receive.</span></a></li>
+<li><a href="/terms"><span class="t">Terms</span><span class="d">Plain terms for a free service.</span></a></li>
+</ul>
+</main>
+<footer class="site alt">
+  <div class="wrap">
+    <div class="fgrid">
+      <div><h2>Product</h2><ul><li><a href="/app#check">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+      <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    </div>
+  </div>
+  <svg class="wm" viewBox="0 0 1000 280" role="img" aria-label="Seal"><text x="20" y="262" textLength="960" lengthAdjust="spacing"><tspan>S</tspan><tspan>E</tspan><tspan>A</tspan><tspan>L</tspan></text></svg>
+  <div class="wrap"><div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></div>
+</footer>
+<script src="/menu.js"></script>
+</body>
+</html>

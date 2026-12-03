@@ -16,22 +16,13 @@ head='''<!doctype html>
 <div class="pagehead alt">
 <header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/#check">Check a file</a><a href="/#how">How it works</a><a href="/#trust">Trust</a><a href="/api">API</a><a href="/status">Status</a><a class="btn" href="/#seal">Seal a file</a></nav></div></header>
-<div class="wrap hero-in"><p class="label">%(kicker)s</p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></div>
+<nav class="nav" id="nav" aria-label="Main"><a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
+<section class="wrap hero-in" aria-label="Page title"><p class="label">%(kicker)s</p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></section>
 </div>
-<main class="doc wrap" id="main">
+<main class="%(mainclass)s" id="main">
 %(body)s
 </main>
-<footer class="site alt"><div class="wrap">
-<div class="fgrid">
-<div><h2>Product</h2><ul><li><a href="/#check">Check a file</a></li><li><a href="/#seal">Seal a file</a></li><li><a href="/#how">How it works</a></li><li><a href="/status">Status</a></li></ul></div>
-<div><h2>Developers</h2><ul><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/spec">Specification</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-<div><h2>Keys</h2><ul><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/jwks.json">JWKS</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-<div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
-</div>
-<p class="wordmark" aria-hidden="true">Seal</p>
-<div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
-</div></footer>
+%(footer)s
 <script src="/menu.js"></script>
 %(script)s</body>
 </html>
@@ -237,8 +228,60 @@ body='''<div aria-live="polite"><div class="scroll"><table><thead><tr><th>Part</
 <ul><li><strong>Database:</strong> where seals and accounts are kept.</li><li><strong>Signing:</strong> the keys that make seals and sign the log are in place.</li><li><strong>Sign in email:</strong> the service that sends sign in codes is set up. It is not tested from here.</li><li><strong>Transparency log:</strong> the append only record of every seal, and the day of its latest checkpoint.</li><li><strong>Daily anchors:</strong> the outside time stamps and the Bitcoin proof for the latest checkpoint, and any witnesses that co signed it.</li></ul>
 <p>If something here is red, checking a file you already hold still works offline with the command line tool, because it needs only the file and the public keys.</p>''')
 
+
+APPBODY=open('scripts/app-body.html').read()
+pages['app']=dict(title='Check or seal a file',desc='Check any file against the public log, or seal one. Free to check, free to seal.',kicker='Seal',
+h1='Check a file, or <em>seal one.</em>',lede='Checking is free and needs no account. Sealing needs only an email address.',mainclass='app',
+script='<script src="/pdf-lib.min.js"></script>\n<script type="module" src="/app.js"></script>\n',
+body='<section class="band light tight" id="tools"><div class="wrap">'+APPBODY+'  </div></section>')
+
+pages['faq']=dict(title='FAQ',desc='How Seal can be checked: the public log, outside time stamps, offline checks, keys, passkeys, reports and standards.',kicker='FAQ',
+h1='You do not have to take <em>our word for it.</em>',lede='A seal that only we could confirm would be worth little. These are the parts built so that anyone can check us.',
+body="""<details open><summary>A public log</summary><p>Every seal is added to an append only log built as a Merkle tree. Anyone can download all of it and check that nothing was removed or rewritten. A daily copy is kept offsite.</p></details>
+<details><summary>Time from outside</summary><p>Each day's log is time stamped by three independent authorities, one of them not RSA based, and anchored to Bitcoin, so the date does not rest on our clock.</p></details>
+<details><summary>Check it offline</summary><p>The public keys are published, and they are sealed in the log too. A seal is a standard signed token, so you can check it on your own computer with common tools.</p></details>
+<details><summary>Keys kept apart</summary><p>The key that signs seals is not the key that signs the log. An old key stays valid for the seals it made and cannot sign new ones.</p></details>
+<details><summary>Passkeys</summary><p>Sign in with your fingerprint, face or device PIN. With a passkey on the account, API keys, webhooks and closing the account need it, so a stolen emailed code is not enough.</p></details>
+<details><summary>Reports and takedown</summary><p>Anyone can report a seal that is being used to mislead people. New accounts have a small allowance for their first days, and we can withdraw a seal.</p></details>
+<details><summary>Open standards</summary><p>The format follows published standards, listed in the specification, and the system status and security notes are public.</p></details>
+<details><summary>Room for witnesses</summary><p>Outside organisations can co sign the log's checkpoints, which makes a quiet rewrite by us detectable. We are looking for them.</p></details>
+<p class="cap" style="margin-top: 2rem;">Built on JWS, RFC 8785, RFC 9162, RFC 3161, OpenTimestamps, C2SP signed notes, WebAuthn, W3C DID and Verifiable Credentials, and OpenAPI 3.1. See the <a href="/spec">specification</a>, the <a href="/security">security page</a> and the live <a href="/status">status</a>.</p>""")
+
+pages['developers']=dict(title='For developers',desc='Seal files and batches from your own code, check seals with no key, and get told by webhook.',kicker='For developers',
+h1='Seal from <em>your own code.</em>',lede='An API key acts as your account. Seal one file, or up to 256 items in one signature, and get told by webhook. Checking needs no key at all.',
+body="""<div class="devgrid" style="align-items: start;">
+<div>
+<h2>Start here</h2>
+<p>Make an API key on the <a href="/app">seal page</a> after you sign in. Send the SHA 256 fingerprint of a file, never the file. The API is described in OpenAPI 3.1, and the guide walks through sealing, batches, webhooks and checking.</p>
+<p class="cap">Libraries for JavaScript, Python and Go are built and tested, and will be published soon.</p>
+<div class="row-actions"><a class="btn" href="/api">API guide</a><a class="btn ghost" href="/openapi.json">OpenAPI description</a><a class="btn ghost" href="/status">Status</a></div>
+</div>
+<div class="devpanel" role="img" aria-label="Three example requests: seal a fingerprint, seal a batch, and check a fingerprint">
+<p class="c">Seal a file's fingerprint</p><p><b>POST</b> /v1/seal</p><p>Authorization: Bearer sk_<span class="c">your key</span></p><p>{ "h": "<span class="hl">sha256 of the file</span>" }</p><p>&nbsp;</p>
+<p class="c">Seal many items with one signature</p><p><b>POST</b> /v1/batch</p><p>{ "items": [ { "h": "<span class="hl">..</span>" }, { "h": "<span class="hl">..</span>" } ] }</p><p>&nbsp;</p>
+<p class="c">Check any file, no key needed</p><p><b>GET</b> /v1/by-hash?h=<span class="hl">sha256</span></p>
+</div></div>
+<h2>What you get</h2>
+<ul><li>Batches of up to 256 items under one signature, with a receipt for each item.</li><li>Webhooks when a seal is made or withdrawn, signed so you can trust them.</li><li>Public keys, a public log and checkpoints, so you can check seals without us.</li><li>A command line checker, and the log export, in the project repository.</li></ul>""")
+
+pages['docs']=dict(title='Documentation',desc='Everything about Seal is written down: the specification, the API guide, security, status, privacy and terms.',kicker='Documentation',
+h1='Everything is <em>written down.</em>',lede='How a seal is made and checked, how to use the API, and how we protect what you give us.',
+body="""<ul class="index">
+<li><a href="/spec"><span class="t">Specification</span><span class="d">Exactly how a seal is made, stored, logged and checked, precisely enough to build a verifier.</span></a></li>
+<li><a href="/api"><span class="t">API guide</span><span class="d">Seal files and batches from your own code, check seals, and get told by webhook.</span></a></li>
+<li><a href="/developers"><span class="t">For developers</span><span class="d">Where to start if you build with Seal.</span></a></li>
+<li><a href="/faq"><span class="t">FAQ</span><span class="d">How Seal can be checked by anyone: the log, the time stamps, the keys and the standards.</span></a></li>
+<li><a href="/security"><span class="t">Security</span><span class="d">How to report a problem, and how the signing keys are protected.</span></a></li>
+<li><a href="/status"><span class="t">Status</span><span class="d">Whether sealing, checking, the log and its anchors are working right now.</span></a></li>
+<li><a href="/privacy"><span class="t">Privacy</span><span class="d">What we keep, what we delete each day, and what we never receive.</span></a></li>
+<li><a href="/terms"><span class="t">Terms</span><span class="d">Plain terms for a free service.</span></a></li>
+</ul>""")
+
 import sys
+FOOTER=open('scripts/footer.html').read()
 for name,p in pages.items():
     p.setdefault('script','')
+    p.setdefault('mainclass','doc wrap light')
+    p['footer']=FOOTER
     open(f'public/{name}.html','w').write(head%p)
 print('written', len(pages))

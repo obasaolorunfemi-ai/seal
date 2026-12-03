@@ -61,7 +61,7 @@ async function handle(request, env, ctx) {
     if (path.startsWith('/v1/')) return json(404, { error: 'Not found.' });
 
     // a seal's own page: /v/<id> shows what the registry knows
-    if (/^\/v\/[A-Za-z0-9:_.-]{3,80}$/.test(path)) return env.ASSETS.fetch(new Request(new URL('/', url.origin), request));
+    if (/^\/v\/[A-Za-z0-9:_.-]{3,80}$/.test(path)) return env.ASSETS.fetch(new Request(new URL('/app', url.origin), request));
     return env.ASSETS.fetch(request);
 }
 

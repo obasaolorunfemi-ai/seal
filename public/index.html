@@ -6,7 +6,7 @@
 <title>Seal | Prove a file is exactly what it was</title>
 <meta name="description" content="Seal any file, a PDF, a Word document, a photo or a video, so anyone can later check it is unchanged, who sealed it and when. Free to check, free to seal. Every seal goes into a public log that anyone can audit.">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#fbfbf9">
+<meta name="theme-color" content="#ffffff">
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
@@ -20,9 +20,9 @@
 <defs>
 <linearGradient id="sheet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ecece6"/></linearGradient>
 <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#1226d6" stop-opacity="0.16"/><stop offset="0.6" stop-color="#1226d6" stop-opacity="0.04"/><stop offset="1" stop-color="#1226d6" stop-opacity="0"/></radialGradient>
-<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbfbf9" stop-opacity="1"/><stop offset="0.42" stop-color="#fbfbf9" stop-opacity="0"/></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.42" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
 </defs>
-<rect width="1000" height="1000" fill="#fbfbf9"/>
+<rect width="1000" height="1000" fill="#ffffff"/>
 <circle cx="650" cy="470" r="440" fill="url(#glow)"/>
 <g class="sheet s1"><g transform="translate(300 190) skewY(-6)"><rect width="200" height="640" rx="10" fill="url(#sheet)" stroke="#0a0a0a" stroke-opacity="0.22" stroke-width="1.5"/>
 <rect x="24" y="30" width="70" height="9" rx="4.5" fill="#0a0a0a" fill-opacity="0.2"/>
@@ -235,102 +235,32 @@
 <line x1="767.6" y1="433.7" x2="777.0" y2="430.3"/>
 <line x1="773.6" y1="460.8" x2="783.6" y2="459.9"/>
 </g>
-</g><circle cx="668" cy="470" r="96" fill="#fbfbf9" fill-opacity="0.92" stroke="#1226d6" stroke-width="2"/>
+</g><circle cx="668" cy="470" r="96" fill="#ffffff" fill-opacity="0.92" stroke="#1226d6" stroke-width="2"/>
 <circle cx="668" cy="470" r="82" fill="none" stroke="#1226d6" stroke-opacity="0.35" stroke-width="1.5"/>
 <path class="tick" pathLength="100" d="M634 472 l24 26 l46 -54" fill="none" stroke="#0a0a0a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 <rect width="1000" height="1000" fill="url(#fade)"/></svg>
   </div>
-  <aside class="announce" aria-label="News">New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/#trust">See what is new</a></aside>
+  <aside class="announce" aria-label="News">New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></aside>
   <header class="top alt"><div class="wrap bar">
     <a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
     <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
     <nav class="nav" id="nav" aria-label="Main">
-      <a href="/#check">Check a file</a><a href="/#how">How it works</a><a href="/#trust">Trust</a><a href="/api">API</a><a href="/status">Status</a>
+      <a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a>
       <span id="acct"></span>
-      <a class="btn" href="/#seal">Seal a file</a>
+      <a class="btn" href="/app">Seal a file</a>
     </nav>
   </div></header>
   <div class="wrap hero-body">
     <h1>Prove a file is exactly <em>what it was.</em></h1>
     <p class="lead">Seal records a file's fingerprint, who sealed it and when, in a public log anyone can audit. The file never leaves your device.</p>
-    <div class="actions"><a class="btn" href="#seal">Seal a file</a><a class="btn ghost" href="#check">Check a file</a></div>
+    <div class="actions"><a class="btn" href="/app#seal">Seal a file</a><a class="btn ghost" href="/app#check">Check a file</a></div>
   </div>
 </div>
 
 <main id="main">
 
-<section class="band light" id="tools" aria-labelledby="toolsk">
+<section class="band alt center" aria-labelledby="stk">
   <div class="wrap">
-    <p class="label">Try it</p>
-    <h2 id="toolsk">Check a file, or seal one.</h2>
-    <p class="lead">Checking is free and needs no account. Sealing needs only an email address.</p>
-
-    <section id="view-seal-page" hidden aria-live="polite"></section>
-
-    <div class="grid2" id="tools-grid">
-      <section class="card" id="check" aria-labelledby="ck">
-        <h2 id="ck">Check a file</h2>
-        <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when. Have a certificate (a .seal.json file)? Drop it together with the file.</p>
-        <div class="drop" id="drop-check">
-          <span class="label">Any file</span>
-          <label class="btn" for="file-check">Choose a file</label>
-          <input type="file" id="file-check" multiple>
-          <p>or drop it here. Read in your browser, not uploaded.</p>
-        </div>
-        <p class="label" id="busy-check" role="status" hidden>Checking the file.</p>
-        <div id="out-check" aria-live="polite"></div>
-      </section>
-
-      <section class="card" id="seal" aria-labelledby="sk">
-        <h2 id="sk">Seal a file</h2>
-        <div id="seal-box"></div>
-      </section>
-    </div>
-
-    <section class="sec" id="mine-sec" hidden aria-labelledby="mk">
-      <h2 id="mk">Your seals</h2>
-      <p class="cap" id="mine-cap"></p>
-      <p class="cap"><a href="/v1/export" download>Download everything we hold about your account</a> as a file.</p>
-      <div class="scroll"><table><thead><tr><th>Title</th><th>Sealed</th><th>Seal</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="mine-rows"></tbody></table></div>
-    </section>
-
-    <section class="sec" id="dom-sec" hidden aria-labelledby="dk">
-      <h2 id="dk">Show your domain on your seals</h2>
-      <p class="cap">Anyone can sign up with any email, so a seal shows only a partly hidden address. If you prove you control a domain, seals from your address on it show that domain as verified. Add the domain, publish the record we show you, then press Check.</p>
-      <div class="card">
-        <label class="fl" for="dom-input">Domain</label>
-        <input class="field" id="dom-input" type="text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
-        <div><button class="btn" id="dom-add" type="button">Add domain</button></div>
-        <p class="err" id="dom-err" role="alert"></p>
-        <div id="dom-list"></div>
-      </div>
-    </section>
-
-    <section class="sec" id="pk-sec" hidden aria-labelledby="pkk">
-      <h2 id="pkk">Passkeys</h2>
-      <p class="cap" id="pk-cap"></p>
-      <div class="card">
-        <div id="pk-list"></div>
-        <label class="fl" for="pk-label">Name for this passkey (optional)</label>
-        <input class="field" id="pk-label" type="text" maxlength="40" placeholder="My phone" autocomplete="off">
-        <div><button class="btn" id="pk-add" type="button">Add a passkey</button></div>
-        <p class="err" id="pk-err" role="alert"></p>
-      </div>
-    </section>
-
-    <section class="sec" id="dev-sec" hidden aria-labelledby="devk">
-      <h2 id="devk">For developers</h2>
-      <p class="cap">Seal from your own systems. An API key acts as your account for sealing and batch sealing. Webhooks tell your system when seals are made or withdrawn. See <a href="/api">the API guide</a>.</p>
-      <div class="grid2">
-        <div class="card"><h2>API keys</h2><div id="key-new"></div><label class="fl" for="key-label">Label</label><input class="field" id="key-label" type="text" maxlength="40" placeholder="Production server" autocomplete="off"><div><button class="btn" id="key-add" type="button">Create a key</button></div><p class="err" id="key-err" role="alert"></p><div id="key-list"></div></div>
-        <div class="card"><h2>Webhooks</h2><div id="hook-new"></div><label class="fl" for="hook-url">Address (https)</label><input class="field" id="hook-url" type="text" placeholder="https://example.com/hooks/seal" autocomplete="off" autocapitalize="none" spellcheck="false"><div><button class="btn" id="hook-add" type="button">Add a webhook</button></div><p class="err" id="hook-err" role="alert"></p><div id="hook-list"></div></div>
-      </div>
-    </section>
-  </div>
-</section>
-
-<section class="band alt" aria-labelledby="stk">
-  <div class="wrap split">
     <p class="label" id="stk">What Seal does</p>
     <p class="statement" data-reveal>Files change hands, get edited, copied and forwarded. Seal gives each one a record of exactly what it was, who sealed it and when, so anyone can check it later without taking our word for it.</p>
   </div>
@@ -338,84 +268,47 @@
 
 <section class="band light" id="anything" aria-labelledby="anyk">
   <div class="wrap">
-    <p class="label">What you can seal</p>
     <h2 id="anyk">Seal anything.</h2>
     <p class="lead">Not only PDFs. Pick the file, get the seal, and anyone can check it with no account.</p>
-    <div class="grid3">
-      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M150 70h80l36 36v124H150z"/><path d="M230 70v36h36"/><path d="M174 134h68M174 158h68M174 182h40"/></g><circle cx="262" cy="208" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 209 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Documents</h3><p>PDF, Word, Excel, PowerPoint, OpenDocument and EPUB carry the seal inside them. Open the file as usual: nothing on the page changes.</p></div>
-      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="124" y="82" width="152" height="116" rx="12"/><circle cx="162" cy="118" r="12"/><path d="M124 178l44-36 30 26 28-30 50 40"/></g><circle cx="262" cy="206" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 207 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Pictures and video</h3><p>PNG, JPEG, GIF and MP4 carry the seal too, and still open in every viewer. Change one pixel and the check says so.</p></div>
-      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M150 70h80l36 36v124H150z"/><path d="M230 70v36h36"/><path d="M172 150h72M172 174h46"/></g><circle cx="262" cy="208" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 209 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Any other file</h3><p>Anything else gets a small certificate, a .seal.json file, kept beside it. Drop both on the check box to verify them together.</p></div>
-      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M130 220L140.0 174L150 220"/><path d="M170 220L180.0 174L190 220"/><path d="M210 220L220.0 174L230 220"/><path d="M250 220L260.0 174L270 220"/><path d="M140.0 174L160.0 128L180.0 174"/><path d="M220.0 174L240.0 128L260.0 174"/><path d="M160.0 128L200.0 82L240.0 128"/><circle cx="130" cy="220" r="4" fill="#f1f1ec"/><circle cx="150" cy="220" r="4" fill="#f1f1ec"/><circle cx="170" cy="220" r="4" fill="#f1f1ec"/><circle cx="190" cy="220" r="4" fill="#f1f1ec"/><circle cx="210" cy="220" r="4" fill="#f1f1ec"/><circle cx="230" cy="220" r="4" fill="#f1f1ec"/><circle cx="250" cy="220" r="4" fill="#f1f1ec"/><circle cx="270" cy="220" r="4" fill="#f1f1ec"/><circle cx="140" cy="174" r="4" fill="#f1f1ec"/><circle cx="180" cy="174" r="4" fill="#f1f1ec"/><circle cx="220" cy="174" r="4" fill="#f1f1ec"/><circle cx="260" cy="174" r="4" fill="#f1f1ec"/><circle cx="160" cy="128" r="4" fill="#f1f1ec"/><circle cx="240" cy="128" r="4" fill="#f1f1ec"/><circle cx="200" cy="82" r="4" fill="#f1f1ec"/></g><circle cx="280" cy="116" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M271 117 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Many at once</h3><p>Seal up to 256 items with one signature through the API. Each item gets its own receipt that proves it was in the batch.</p></div>
-      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="142" y="86" width="44" height="44" rx="4"/><rect x="160" y="104" width="8" height="8" rx="1"/><rect x="206" y="86" width="44" height="44" rx="4"/><rect x="224" y="104" width="8" height="8" rx="1"/><rect x="142" y="150" width="44" height="44" rx="4"/><rect x="160" y="168" width="8" height="8" rx="1"/><rect x="191" y="87" width="10" height="10" rx="2"/><rect x="191" y="103" width="10" height="10" rx="2"/><rect x="191" y="119" width="10" height="10" rx="2"/><rect x="143" y="135" width="10" height="10" rx="2"/><rect x="159" y="135" width="10" height="10" rx="2"/><rect x="175" y="135" width="10" height="10" rx="2"/><rect x="223" y="135" width="10" height="10" rx="2"/><rect x="239" y="135" width="10" height="10" rx="2"/><rect x="191" y="151" width="10" height="10" rx="2"/><rect x="191" y="167" width="10" height="10" rx="2"/><rect x="207" y="167" width="10" height="10" rx="2"/><rect x="207" y="183" width="10" height="10" rx="2"/><rect x="223" y="183" width="10" height="10" rx="2"/></g><circle cx="262" cy="208" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 209 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Printed copies</h3><p>Add a QR code to a sealed PDF so a printed page can be checked with a phone camera, and add a badge to a web page that links to its seal.</p></div>
-      <div class="tile"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M200 152L130 96"/><circle cx="130" cy="96" r="14" fill="#f1f1ec"/><path d="M200 152L270 96"/><circle cx="270" cy="96" r="14" fill="#f1f1ec"/><path d="M200 152L130 208"/><circle cx="130" cy="208" r="14" fill="#f1f1ec"/><path d="M200 152L270 208"/><circle cx="270" cy="208" r="14" fill="#f1f1ec"/><circle cx="200" cy="152" r="8" fill="#0a0a0a"/></g><circle cx="284" cy="152" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M275 153 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Tell your systems</h3><p>Webhooks call your server when a seal is made or withdrawn, so a record elsewhere can follow the seal.</p></div>
+    <div class="loop loop-files">
+      <div class="loop-stage" role="group" aria-label="The kinds of file you can seal, one after another"><div class="slide" style="--i:0"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M150 70h80l36 36v124H150z"/><path d="M230 70v36h36"/><path d="M174 134h68M174 158h68M174 182h40"/></g><circle cx="262" cy="208" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 209 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div><h3>Documents</h3><p>PDF, Word, Excel, PowerPoint, OpenDocument and EPUB carry the seal inside them. Open the file as usual: nothing on the page changes.</p></div></div><div class="slide" style="--i:1"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="124" y="82" width="152" height="116" rx="12"/><circle cx="162" cy="118" r="12"/><path d="M124 178l44-36 30 26 28-30 50 40"/></g><circle cx="262" cy="206" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 207 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div><h3>Pictures and video</h3><p>PNG, JPEG, GIF and MP4 carry the seal too, and still open in every viewer. Change one pixel and the check says so.</p></div></div><div class="slide" style="--i:2"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M150 70h80l36 36v124H150z"/><path d="M230 70v36h36"/><path d="M172 150h72M172 174h46"/></g><circle cx="262" cy="208" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 209 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div><h3>Any other file</h3><p>Anything else gets a small certificate, a .seal.json file, kept beside it. Drop both on the check box to verify them together.</p></div></div><div class="slide" style="--i:3"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M130 220L140.0 174L150 220"/><path d="M170 220L180.0 174L190 220"/><path d="M210 220L220.0 174L230 220"/><path d="M250 220L260.0 174L270 220"/><path d="M140.0 174L160.0 128L180.0 174"/><path d="M220.0 174L240.0 128L260.0 174"/><path d="M160.0 128L200.0 82L240.0 128"/><circle cx="130" cy="220" r="4" fill="#f1f1ec"/><circle cx="150" cy="220" r="4" fill="#f1f1ec"/><circle cx="170" cy="220" r="4" fill="#f1f1ec"/><circle cx="190" cy="220" r="4" fill="#f1f1ec"/><circle cx="210" cy="220" r="4" fill="#f1f1ec"/><circle cx="230" cy="220" r="4" fill="#f1f1ec"/><circle cx="250" cy="220" r="4" fill="#f1f1ec"/><circle cx="270" cy="220" r="4" fill="#f1f1ec"/><circle cx="140" cy="174" r="4" fill="#f1f1ec"/><circle cx="180" cy="174" r="4" fill="#f1f1ec"/><circle cx="220" cy="174" r="4" fill="#f1f1ec"/><circle cx="260" cy="174" r="4" fill="#f1f1ec"/><circle cx="160" cy="128" r="4" fill="#f1f1ec"/><circle cx="240" cy="128" r="4" fill="#f1f1ec"/><circle cx="200" cy="82" r="4" fill="#f1f1ec"/></g><circle cx="280" cy="116" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M271 117 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div><h3>Many at once</h3><p>Seal up to 256 items with one signature through the API. Each item gets its own receipt that proves it was in the batch.</p></div></div><div class="slide" style="--i:4"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><rect x="142" y="86" width="44" height="44" rx="4"/><rect x="160" y="104" width="8" height="8" rx="1"/><rect x="206" y="86" width="44" height="44" rx="4"/><rect x="224" y="104" width="8" height="8" rx="1"/><rect x="142" y="150" width="44" height="44" rx="4"/><rect x="160" y="168" width="8" height="8" rx="1"/><rect x="191" y="87" width="10" height="10" rx="2"/><rect x="191" y="103" width="10" height="10" rx="2"/><rect x="191" y="119" width="10" height="10" rx="2"/><rect x="143" y="135" width="10" height="10" rx="2"/><rect x="159" y="135" width="10" height="10" rx="2"/><rect x="175" y="135" width="10" height="10" rx="2"/><rect x="223" y="135" width="10" height="10" rx="2"/><rect x="239" y="135" width="10" height="10" rx="2"/><rect x="191" y="151" width="10" height="10" rx="2"/><rect x="191" y="167" width="10" height="10" rx="2"/><rect x="207" y="167" width="10" height="10" rx="2"/><rect x="207" y="183" width="10" height="10" rx="2"/><rect x="223" y="183" width="10" height="10" rx="2"/></g><circle cx="262" cy="208" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 209 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div><h3>Printed copies</h3><p>Add a QR code to a sealed PDF so a printed page can be checked with a phone camera, and add a badge to a web page that links to its seal.</p></div></div><div class="slide" style="--i:5"><div class="art"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M200 152L130 96"/><circle cx="130" cy="96" r="14" fill="#f1f1ec"/><path d="M200 152L270 96"/><circle cx="270" cy="96" r="14" fill="#f1f1ec"/><path d="M200 152L130 208"/><circle cx="130" cy="208" r="14" fill="#f1f1ec"/><path d="M200 152L270 208"/><circle cx="270" cy="208" r="14" fill="#f1f1ec"/><circle cx="200" cy="152" r="8" fill="#0a0a0a"/></g><circle cx="284" cy="152" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M275 153 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div><h3>Tell your systems</h3><p>Webhooks call your server when a seal is made or withdrawn, so a record elsewhere can follow the seal.</p></div></div></div>
+      <ol class="dots" aria-hidden="true"><li style="--i:0"></li><li style="--i:1"></li><li style="--i:2"></li><li style="--i:3"></li><li style="--i:4"></li><li style="--i:5"></li></ol>
     </div>
   </div>
 </section>
 
-<section class="band alt" id="how" aria-labelledby="hk">
+<section class="band alt center" id="steps" aria-labelledby="hk">
   <div class="wrap">
-    <p class="label">How it works</p>
     <h2 id="hk">Three steps. One minute.</h2>
-    <ol class="steps">
-      <li><span class="n">01</span><h3>Fingerprint</h3><p>Your browser makes a SHA 256 fingerprint of the file. The file is never uploaded. Only the fingerprint is sent.</p></li>
-      <li><span class="n">02</span><h3>Seal</h3><p>We sign the fingerprint and the time with an Ed25519 key and add it to a public log. For PDFs, Word, images and video the seal is written into the file itself. Other files get a small certificate.</p></li>
-      <li><span class="n">03</span><h3>Check</h3><p>Anyone drops the file on this page, or checks it from code, and sees who sealed it, when, and whether a single byte has changed. It works offline with the public keys.</p></li>
-    </ol>
+    <p class="lead">Fingerprint, seal, check.</p>
+    <div class="loop loop-steps">
+      <div class="loop-stage" role="group" aria-label="The three steps, one after another"><div class="slide" style="--i:0"><span class="n">01</span><div class="ico"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M150 70h80l36 36v124H150z"/><path d="M230 70v36h36"/><path d="M172 134h68M172 158h68"/><path d="M174 190h12v12h-12zM194 190h12v12h-12zM214 190h12v12h-12z"/></g><circle cx="262" cy="208" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M253 209 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Fingerprint</h3><p>Your browser makes a SHA 256 fingerprint of the file. The file is never uploaded. Only the fingerprint is sent.</p></div><div class="slide" style="--i:1"><span class="n">02</span><div class="ico"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M150 70h80l36 36v124H150z"/><path d="M230 70v36h36"/><path d="M172 134h68M172 158h40"/></g><circle cx="236" cy="196" r="34" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M227 197 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Seal</h3><p>We sign the fingerprint and the time and add it to a public log. PDFs, Word, images and video carry the seal; other files get a certificate.</p></div><div class="slide" style="--i:2"><span class="n">03</span><div class="ico"><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><g stroke="#0a0a0a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="190" cy="140" r="52"/><path d="M228 178l40 40"/><path d="M168 140l16 16 30-34"/></g><circle cx="270" cy="100" r="24" fill="#f1f1ec" stroke="#1226d6"  stroke-width="2"/><path d="M261 101 l7 8 l13 -16" stroke="#1226d6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><h3>Check</h3><p>Anyone drops the file on the page, or checks it from code, and sees who sealed it, when, and whether a single byte has changed.</p></div></div>
+      <ol class="dots" aria-hidden="true"><li style="--i:0"></li><li style="--i:1"></li><li style="--i:2"></li></ol>
+    </div>
   </div>
 </section>
 
-<section class="band light" id="trust" aria-labelledby="trk">
-  <div class="wrap">
-    <p class="label">Trust</p>
-    <h2 id="trk">You do not have to take our word for it.</h2>
-    <p class="lead">A seal that only we could confirm would be worth little. These are the parts built so that anyone can check us. The numbers below are read from the live service.</p>
-    <ul class="live" aria-label="The public log, live">
-      <li><span class="v" id="live-size">...</span><span class="k">Entries in the public log</span></li>
-      <li><span class="v" id="live-day">...</span><span class="k">Latest daily checkpoint</span></li>
-      <li><span class="v" id="live-tsa">...</span><span class="k">Time stamps from outside authorities</span></li>
-      <li><span class="v" id="live-btc">...</span><span class="k">Bitcoin anchor</span></li>
-    </ul>
-    <p class="live-note" id="live-note"></p>
-    <ul class="facts">
-      <li><b>A public log</b>Every seal is added to an append only log built as a Merkle tree. Anyone can download all of it and check that nothing was removed or rewritten. A daily copy is kept offsite.</li>
-      <li><b>Time from outside</b>Each day's log is time stamped by three independent authorities, one of them not RSA based, and anchored to Bitcoin, so the date does not rest on our clock.</li>
-      <li><b>Check it offline</b>The public keys are published, and they are sealed in the log too. A seal is a standard signed token, so you can check it on your own computer with common tools.</li>
-      <li><b>Keys kept apart</b>The key that signs seals is not the key that signs the log. An old key stays valid for the seals it made and cannot sign new ones.</li>
-      <li><b>Passkeys</b>Sign in with your fingerprint, face or device PIN. With a passkey on the account, API keys, webhooks and closing the account need it, so a stolen emailed code is not enough.</li>
-      <li><b>Reports and takedown</b>Anyone can report a seal that is being used to mislead people. New accounts have a small allowance for their first days, and we can withdraw a seal.</li>
-      <li><b>Open standards</b>The format follows published standards, listed in the specification, and the system status and security notes are public.</li>
-      <li><b>Room for witnesses</b>Outside organisations can co sign the log's checkpoints, which makes a quiet rewrite by us detectable. We are looking for them.</li>
-    </ul>
-    <p class="stdrow">Built on JWS, RFC 8785, RFC 9162, RFC 3161, OpenTimestamps, C2SP signed notes, WebAuthn, W3C DID and Verifiable Credentials, and OpenAPI 3.1. See the <a href="/spec">specification</a>, the <a href="/security">security page</a> and the live <a href="/status">status</a>.</p>
-  </div>
-</section>
-
-<section class="band alt" id="developers" aria-labelledby="dvk">
-  <div class="wrap devgrid">
+<section class="band light" id="proof" aria-labelledby="trk">
+  <div class="wrap proof">
     <div>
-      <p class="label">For developers</p>
-      <h2 id="dvk">Seal from your own code.</h2>
-      <p class="lead">An API key acts as your account. Seal one file, or up to 256 items in one signature, and get told by webhook. Checking needs no key at all.</p>
-      <p class="cap">Libraries for JavaScript, Python and Go are built and tested, and will be published soon. The API is described in OpenAPI 3.1.</p>
-      <div class="row-actions"><a class="btn" href="/api">API guide</a><a class="btn ghost" href="/openapi.json">OpenAPI description</a><a class="btn ghost" href="/status">Status</a></div>
+      <h2 id="trk">You do not have to take our word for it.</h2>
+      <p class="lead">Every seal goes into a public log that anyone can download and check. These numbers are read from the live service, right now.</p>
+      <div class="row-actions"><a class="btn" href="/faq">How we can be checked</a><a class="btn ghost" href="/status">Live status</a></div>
     </div>
-    <div class="devpanel" role="img" aria-label="Three example requests: seal a fingerprint, seal a batch, and check a fingerprint">
-      <p class="c">Seal a file's fingerprint</p>
-      <p><b>POST</b> /v1/seal</p>
-      <p>Authorization: Bearer sk_<span class="c">your key</span></p>
-      <p>{ "h": "<span class="hl">sha256 of the file</span>" }</p>
-      <p>&nbsp;</p>
-      <p class="c">Seal many items with one signature</p>
-      <p><b>POST</b> /v1/batch</p>
-      <p>{ "items": [ { "h": "<span class="hl">..</span>" }, { "h": "<span class="hl">..</span>" } ] }</p>
-      <p>&nbsp;</p>
-      <p class="c">Check any file, no key needed</p>
-      <p><b>GET</b> /v1/by-hash?h=<span class="hl">sha256</span></p>
+    <div class="ledger" aria-label="The public log, live">
+      <div class="ledger-head"><span>Public log</span><span class="livedot">Live</span></div>
+      <dl class="rows">
+        <div class="r"><dt>Entries in the log</dt><dd id="live-size">...</dd></div>
+        <div class="r"><dt>Latest daily checkpoint</dt><dd id="live-day">...</dd></div>
+        <div class="r"><dt>Time stamps from outside authorities</dt><dd id="live-tsa">...</dd></div>
+        <div class="r"><dt>Bitcoin anchor</dt><dd id="live-btc">...</dd></div>
+      </dl>
+      <p class="live-note" id="live-note"></p>
     </div>
   </div>
 </section>
 
-<section class="band light" id="limits" aria-labelledby="lk">
+<section class="band alt" id="limits" aria-labelledby="lk">
   <div class="wrap">
     <p class="label">Before you rely on a seal</p>
     <h2 id="lk">What a seal proves, and what it does not.</h2>
@@ -426,43 +319,27 @@
   </div>
 </section>
 
-<section class="band alt" id="docs" aria-labelledby="dck">
-  <div class="wrap">
-    <p class="label">Documentation</p>
-    <h2 id="dck">Everything is written down.</h2>
-    <ul class="index">
-      <li><a href="/spec"><span class="t">Specification</span><span class="d">Exactly how a seal is made, stored, logged and checked, precisely enough to build a verifier.</span></a></li>
-      <li><a href="/api"><span class="t">API guide</span><span class="d">Seal files and batches from your own code, check seals, and get told by webhook.</span></a></li>
-      <li><a href="/security"><span class="t">Security</span><span class="d">How to report a problem, and how the signing keys are protected.</span></a></li>
-      <li><a href="/status"><span class="t">Status</span><span class="d">Whether sealing, checking, the log and its anchors are working right now.</span></a></li>
-      <li><a href="/privacy"><span class="t">Privacy</span><span class="d">What we keep, what we delete each day, and what we never receive.</span></a></li>
-      <li><a href="/terms"><span class="t">Terms</span><span class="d">Plain terms for a free service.</span></a></li>
-    </ul>
-  </div>
-</section>
-
-<section class="band alt cta" id="start" aria-labelledby="ctk" style="padding-top:0">
+<section class="band alt cta" id="start" aria-labelledby="ctk">
   <div class="wrap">
     <h2 id="ctk">Seal your first file.</h2>
-    <a class="btn" href="#seal">Seal a file</a>
+    <a class="btn" href="/app#seal">Seal a file</a>
   </div>
 </section>
 </main>
-
-<footer class="site alt"><div class="wrap">
-  <div class="fgrid">
-    <div><h2>Product</h2><ul><li><a href="/#check">Check a file</a></li><li><a href="/#seal">Seal a file</a></li><li><a href="/#how">How it works</a></li><li><a href="/status">Status</a></li></ul></div>
-    <div><h2>Developers</h2><ul><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/spec">Specification</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-    <div><h2>Keys</h2><ul><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/jwks.json">JWKS</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+<footer class="site alt">
+  <div class="wrap">
+    <div class="fgrid">
+      <div><h2>Product</h2><ul><li><a href="/app#check">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+      <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    </div>
   </div>
-  <p class="wordmark" aria-hidden="true">Seal</p>
-  <div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
-</div></footer>
+  <svg class="wm" viewBox="0 0 1000 280" role="img" aria-label="Seal"><text x="20" y="262" textLength="960" lengthAdjust="spacing"><tspan>S</tspan><tspan>E</tspan><tspan>A</tspan><tspan>L</tspan></text></svg>
+  <div class="wrap"><div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></div>
+</footer>
 
-<script src="/pdf-lib.min.js"></script>
 <script src="/menu.js"></script>
 <script type="module" src="/home.js"></script>
-<script type="module" src="/app.js"></script>
 </body>
 </html>

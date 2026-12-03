@@ -16,10 +16,10 @@
 <div class="pagehead alt">
 <header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/#check">Check a file</a><a href="/#how">How it works</a><a href="/#trust">Trust</a><a href="/api">API</a><a href="/status">Status</a><a class="btn" href="/#seal">Seal a file</a></nav></div></header>
-<div class="wrap hero-in"><p class="label">Specification · Version 1</p><h1>How a seal <em>works.</em></h1><p class="lede">This page describes the seal precisely enough for anyone to check one without our software. It is built on published standards, listed at the end.</p></div>
+<nav class="nav" id="nav" aria-label="Main"><a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
+<section class="wrap hero-in" aria-label="Page title"><p class="label">Specification · Version 1</p><h1>How a seal <em>works.</em></h1><p class="lede">This page describes the seal precisely enough for anyone to check one without our software. It is built on published standards, listed at the end.</p></section>
 </div>
-<main class="doc wrap" id="main">
+<main class="doc wrap light" id="main">
 
 <h2>What a seal says</h2>
 <p>A seal says: the file with this SHA 256 fingerprint was sealed by this issuer at this time. The issuer is either a person (shown as a partly hidden email address, plus any domain they have proved they control) or one of our products: Fieldstone, Whetstone, Inkstone or SignSecure. We sign it with an Ed25519 key.</p>
@@ -105,16 +105,18 @@ ots verify seal-log-DAY.ots</pre>
 </tbody></table></div>
 
 </main>
-<footer class="site alt"><div class="wrap">
-<div class="fgrid">
-<div><h2>Product</h2><ul><li><a href="/#check">Check a file</a></li><li><a href="/#seal">Seal a file</a></li><li><a href="/#how">How it works</a></li><li><a href="/status">Status</a></li></ul></div>
-<div><h2>Developers</h2><ul><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/spec">Specification</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-<div><h2>Keys</h2><ul><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/jwks.json">JWKS</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-<div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
-</div>
-<p class="wordmark" aria-hidden="true">Seal</p>
-<div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
-</div></footer>
+<footer class="site alt">
+  <div class="wrap">
+    <div class="fgrid">
+      <div><h2>Product</h2><ul><li><a href="/app#check">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+      <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    </div>
+  </div>
+  <svg class="wm" viewBox="0 0 1000 280" role="img" aria-label="Seal"><text x="20" y="262" textLength="960" lengthAdjust="spacing"><tspan>S</tspan><tspan>E</tspan><tspan>A</tspan><tspan>L</tspan></text></svg>
+  <div class="wrap"><div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></div>
+</footer>
 <script src="/menu.js"></script>
 </body>
 </html>

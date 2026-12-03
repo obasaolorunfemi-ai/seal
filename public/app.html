@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check or seal a file | Seal</title>
+<meta name="description" content="Check any file against the public log, or seal one. Free to check, free to seal.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fbfbf9">
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/js-flag.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="pagehead alt">
+<header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
+<section class="wrap hero-in" aria-label="Page title"><p class="label">Seal</p><h1>Check a file, or <em>seal one.</em></h1><p class="lede">Checking is free and needs no account. Sealing needs only an email address.</p></section>
+</div>
+<main class="app" id="main">
+<section class="band light tight" id="tools"><div class="wrap"><section id="view-seal-page" hidden aria-live="polite"></section>
+
+    <div class="grid2" id="tools-grid">
+      <section class="card" id="check" aria-labelledby="ck">
+        <h2 id="ck">Check a file</h2>
+        <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when. Have a certificate (a .seal.json file)? Drop it together with the file.</p>
+        <div class="drop" id="drop-check">
+          <span class="label">Any file</span>
+          <label class="btn" for="file-check">Choose a file</label>
+          <input type="file" id="file-check" multiple>
+          <p>or drop it here. Read in your browser, not uploaded.</p>
+        </div>
+        <p class="label" id="busy-check" role="status" hidden>Checking the file.</p>
+        <div id="out-check" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="seal" aria-labelledby="sk">
+        <h2 id="sk">Seal a file</h2>
+        <div id="seal-box"></div>
+      </section>
+    </div>
+
+    <section class="sec" id="mine-sec" hidden aria-labelledby="mk">
+      <h2 id="mk">Your seals</h2>
+      <p class="cap" id="mine-cap"></p>
+      <p class="cap"><a href="/v1/export" download>Download everything we hold about your account</a> as a file.</p>
+      <div class="scroll"><table><thead><tr><th>Title</th><th>Sealed</th><th>Seal</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="mine-rows"></tbody></table></div>
+    </section>
+
+    <section class="sec" id="dom-sec" hidden aria-labelledby="dk">
+      <h2 id="dk">Show your domain on your seals</h2>
+      <p class="cap">Anyone can sign up with any email, so a seal shows only a partly hidden address. If you prove you control a domain, seals from your address on it show that domain as verified. Add the domain, publish the record we show you, then press Check.</p>
+      <div class="card">
+        <label class="fl" for="dom-input">Domain</label>
+        <input class="field" id="dom-input" type="text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <div><button class="btn" id="dom-add" type="button">Add domain</button></div>
+        <p class="err" id="dom-err" role="alert"></p>
+        <div id="dom-list"></div>
+      </div>
+    </section>
+
+    <section class="sec" id="pk-sec" hidden aria-labelledby="pkk">
+      <h2 id="pkk">Passkeys</h2>
+      <p class="cap" id="pk-cap"></p>
+      <div class="card">
+        <div id="pk-list"></div>
+        <label class="fl" for="pk-label">Name for this passkey (optional)</label>
+        <input class="field" id="pk-label" type="text" maxlength="40" placeholder="My phone" autocomplete="off">
+        <div><button class="btn" id="pk-add" type="button">Add a passkey</button></div>
+        <p class="err" id="pk-err" role="alert"></p>
+      </div>
+    </section>
+
+    <section class="sec" id="dev-sec" hidden aria-labelledby="devk">
+      <h2 id="devk">For developers</h2>
+      <p class="cap">Seal from your own systems. An API key acts as your account for sealing and batch sealing. Webhooks tell your system when seals are made or withdrawn. See <a href="/api">the API guide</a>.</p>
+      <div class="grid2">
+        <div class="card"><h2>API keys</h2><div id="key-new"></div><label class="fl" for="key-label">Label</label><input class="field" id="key-label" type="text" maxlength="40" placeholder="Production server" autocomplete="off"><div><button class="btn" id="key-add" type="button">Create a key</button></div><p class="err" id="key-err" role="alert"></p><div id="key-list"></div></div>
+        <div class="card"><h2>Webhooks</h2><div id="hook-new"></div><label class="fl" for="hook-url">Address (https)</label><input class="field" id="hook-url" type="text" placeholder="https://example.com/hooks/seal" autocomplete="off" autocapitalize="none" spellcheck="false"><div><button class="btn" id="hook-add" type="button">Add a webhook</button></div><p class="err" id="hook-err" role="alert"></p><div id="hook-list"></div></div>
+      </div>
+    </section>
+  </div></section>
+</main>
+<footer class="site alt">
+  <div class="wrap">
+    <div class="fgrid">
+      <div><h2>Product</h2><ul><li><a href="/app#check">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+      <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    </div>
+  </div>
+  <svg class="wm" viewBox="0 0 1000 280" role="img" aria-label="Seal"><text x="20" y="262" textLength="960" lengthAdjust="spacing"><tspan>S</tspan><tspan>E</tspan><tspan>A</tspan><tspan>L</tspan></text></svg>
+  <div class="wrap"><div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></div>
+</footer>
+<script src="/menu.js"></script>
+<script src="/pdf-lib.min.js"></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
