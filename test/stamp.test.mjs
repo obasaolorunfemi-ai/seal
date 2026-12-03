@@ -32,18 +32,22 @@ for (const [name, make] of Object.entries(makers)) {
   const pages = (await PDFLib.PDFDocument.load(stamped)).getPageCount();
   ok(pages === (await PDFLib.PDFDocument.load(original)).getPageCount(), `${name}: same number of pages`);
   writeFileSync(join(dir, 'p.pdf'), stamped);
+  const render = !process.env.SEAL_TEST_NO_TOOLS && (() => { try { execFileSync('which', ['pdftoppm'], { stdio: 'ignore' }); return true; } catch { return false; } })();
+  let file;
+  if (render) {
   execFileSync('pdftoppm', ['-r', '200', '-f', String(pages), '-l', String(pages), '-png', join(dir, 'p.pdf'), join(dir, 'page')], { stdio: 'ignore' });
-  const file = execFileSync('ls', [dir]).toString().split('\n').find((f) => /^page.*\.png$/.test(f));
+  file = execFileSync('ls', [dir]).toString().split('\n').find((f) => /^page.*\.png$/.test(f));
   const png = PNG.sync.read(readFileSync(join(dir, file)));
   const code = jsQR(new Uint8ClampedArray(png.data), png.width, png.height);
   ok(code && code.data === url, `${name}: a QR decoder reads the stamp from the rendered page and gets the seal address`);
+  } else console.log(`skip: ${name}: no pdftoppm here, so the rendered QR code is not decoded`);
   // the seal covers the stamp
   const seal = sealFromJws(await signSeal3({ p: 'user', id, h: await sha256Hex(stamped), t: new Date().toISOString(), kid: 'k1', by: 'q***@x.org', k: 'file' }, priv));
   const sealed = await embedAny(stamped, seal, PDFLib);
   ok((await scan(sealed, { PDFLib, keys })).status === 'genuine', `${name}: the stamped and sealed PDF scans as genuine`);
   const stripped = await embedAny(original, seal, PDFLib);
   ok((await scan(stripped, { PDFLib, keys })).status === 'altered', `${name}: removing the stamp is detected (the seal covers it)`);
-  execFileSync('rm', ['-f', join(dir, file)]);
+  if (file) execFileSync('rm', ['-f', join(dir, file)]);
 }
 if (fails) { console.error(fails + ' failed'); process.exit(1); }
 console.log('\nall passed');
