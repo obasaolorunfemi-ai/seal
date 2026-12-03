@@ -321,7 +321,7 @@ footer.site { background: #ffffff; color: #3d3c38; padding-block: clamp(3rem, 6v
 .ledger { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: clamp(1.25rem, 2.4vw, 2.5rem); }
 .ledger-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line); font-size: var(--t-small); font-weight: 550; }
 .livedot { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--good); font-weight: 600; }
-.livedot::before { content: ''; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--good); animation: pulse 2.4s ease-in-out infinite; }
+.livedot::before { content: ''; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--good); }
 .ledger dl.rows { display: block; padding: 0; margin: 0; }
 .ledger .r { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: 1.1rem; border-bottom: 1px solid var(--line); }
 .ledger .r:last-of-type { border-bottom: 0; }
