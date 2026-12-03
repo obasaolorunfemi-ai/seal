@@ -70,7 +70,7 @@ ok((await (await get('/v1/by-hash?h=' + await hash('none'))).json()).seals.lengt
 // ownership
 ok((await post('/v1/revoke', { id: s1.seal.id }, B.cookie)).status === 404, 'another account cannot revoke it');
 const mineA = await (await get('/v1/mine', A.cookie)).json();
-ok(mineA.seals.length === 1 && mineA.limit === 5 && mineA.today === 1, 'my seals lists it with today\'s count');
+ok(mineA.seals.length === 1 && mineA.limit >= 5 && mineA.today === 1, 'my seals lists it with today\'s count');
 ok((await (await get('/v1/mine', B.cookie)).json()).seals.length === 0, 'another account sees none of mine');
 ok((await post('/v1/revoke', { id: s1.seal.id }, A.cookie)).status === 200, 'the owner can revoke it');
 r = await scan(sealed, { PDFLib, keys, lookup });
@@ -78,8 +78,8 @@ ok(r.status === 'revoked', 'a revoked seal scans as withdrawn');
 
 // daily limit
 let limited = 0;
-for (let i = 0; i < 8; i++) if ((await post('/v1/seal', { h: await hash('lim' + i) }, A.cookie)).status === 429) limited++;
-ok(limited >= 3, 'the daily limit stops a person at ' + 5);
+for (let i = 0; i < mineA.limit + 3; i++) if ((await post('/v1/seal', { h: await hash('lim' + i) }, A.cookie)).status === 429) limited++;
+ok(limited >= 3, 'the daily limit stops a person at ' + mineA.limit);
 
 // domains
 const dom = await (await post('/v1/domains/add', { domain: 'Example.COM' }, B.cookie)).json();

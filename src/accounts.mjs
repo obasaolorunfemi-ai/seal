@@ -19,6 +19,7 @@ const b64 = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/
 const unb64 = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
 function safeEq(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
+export const hmacHex = (env, data) => hmac(env, data);
 export const normaliseEmail = (e) => String(e || '').trim().toLowerCase();
 export const validEmail = (e) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 export const maskEmail = (e) => { const [l, d] = e.split('@'); return `${l[0]}***@${d}`; };

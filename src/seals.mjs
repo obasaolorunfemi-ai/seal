@@ -7,6 +7,8 @@ import KEYS from '../keys.json';
 import { json, readJson, sameSiteJson, cleanText, CORS } from './http.mjs';
 import { init } from './db.mjs';
 import { userFrom, maskEmail } from './accounts.mjs';
+import { actor, notify } from './apikeys.mjs';
+import { buildBatch } from '../lib/batch.js';
 
 const ID_RE = /^[A-Za-z0-9:_.-]{3,80}$/;
 const HASH_RE = /^[a-f0-9]{64}$/;
@@ -60,7 +62,7 @@ export async function publicRecord(env, row) {
   let domains = [];
   if (row.acct) domains = ((await env.DB.prepare('SELECT domain FROM domains WHERE acct = ?1 AND verified IS NOT NULL').bind(row.acct).all()).results || []).map((d) => d.domain);
   const emailDomain = (row.by.split('@')[1] || '').toLowerCase();
-  return { registered: true, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain) };
+  return { registered: true, k: row.k, n: row.n || undefined, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain) };
 }
 
 // ---- products ----
@@ -86,9 +88,9 @@ export async function productSign(request, env) {
 
 // ---- people ----
 export async function userSeal(request, env) {
-  const user = await userFrom(request, env);
-  if (!user) return json(401, { error: 'Sign in to seal a file.' });
-  if (!sameSiteJson(request)) return json(403, { error: 'Not allowed.' });
+  const user = await actor(request, env, { write: true });
+  if (!user) return json(401, { error: 'Sign in, or send an API key, to seal a file.' });
+  if (user.forbidden) return json(403, { error: 'Not allowed.' });
   const body = await readJson(request);
   if (!body || !HASH_RE.test(body.h || '')) return json(400, { error: 'Send { h } with the 64 character SHA 256 fingerprint of the file.' });
   if (!env.SEAL_PRIVATE_KEY) return json(503, { error: 'Signing is not set up.' });
@@ -102,15 +104,48 @@ export async function userSeal(request, env) {
   const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'file', ?6, ?7, ?8, ?9)")
     .bind(id, body.h, t, kid, by, title, user.id, jws, i));
   await ensureDaily(env, globalThis.__ctx);
+  notify(env, user.id, 'seal.created', { seal: sealFromJws(jws), title, log: { index: idx } });
   return json(200, { seal: sealFromJws(jws), title, log: { index: idx } });
+}
+
+// One seal over many items: the seal's fingerprint is the Merkle root of the items' fingerprints, and each item
+// gets a receipt (its proof). Items are { h: <64 hex fingerprint>, ref?: <your own label> }.
+const BATCH_MAX = (env) => (Number(env.BATCH_MAX) > 0 ? Number(env.BATCH_MAX) : 256);
+export async function batchSeal(request, env) {
+  const user = await actor(request, env, { write: true });
+  if (!user) return json(401, { error: 'Sign in, or send an API key, to seal a batch.' });
+  if (user.forbidden) return json(403, { error: 'Not allowed.' });
+  const body = await readJson(request, 1024 * 1024);
+  const items = body && body.items;
+  if (!Array.isArray(items) || !items.length) return json(400, { error: 'Send { items: [{ h, ref? }, ...] }.' });
+  if (items.length > BATCH_MAX(env)) return json(413, { error: `A batch can hold ${BATCH_MAX(env)} items. Split it into several batches.` });
+  const hs = [], refs = [];
+  for (const it of items) {
+    const h = String((it && it.h) || '').toLowerCase();
+    if (!HASH_RE.test(h)) return json(400, { error: 'Every item needs h, a 64 character SHA 256 fingerprint.' });
+    hs.push(h); refs.push(cleanText(it.ref, 64));
+  }
+  if (!env.SEAL_PRIVATE_KEY) return json(503, { error: 'Signing is not set up.' });
+  await init(env.DB);
+  if (await bumpUsage(env, 'acct:' + user.id, FREE_PER_DAY(env))) return json(429, { error: `You can make ${FREE_PER_DAY(env)} seals a day. A batch counts as one.` });
+  const { root, receipts } = await buildBatch(hs);
+  const id = 'B-' + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => BASE32[b % 32]).join('');
+  const t = new Date().toISOString(), kid = activeKid(env), by = maskEmail(user.email), title = cleanText(body.title, 80);
+  const jws = await signSeal3({ p: 'user', id, h: root, t, kid, by, k: 'batch', n: hs.length }, env.SEAL_PRIVATE_KEY);
+  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx, n) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'batch', ?6, ?7, ?8, ?9, ?10)")
+    .bind(id, root, t, kid, by, title, user.id, jws, i, hs.length));
+  await ensureDaily(env, globalThis.__ctx);
+  const seal = sealFromJws(jws);
+  notify(env, user.id, 'batch.created', { seal, count: hs.length, title, log: { index: idx } });
+  return json(200, { seal, root, count: hs.length, log: { index: idx }, receipts: receipts.map((r, i) => ({ seal: jws, index: r.index, size: hs.length, ref: refs[i], h: r.h, path: r.path })) });
 }
 
 export async function mine(request, env) {
   const user = await userFrom(request, env);
   if (!user) return json(401, { error: 'Not signed in.' });
   await init(env.DB);
-  const rows = ((await env.DB.prepare("SELECT id, h, t, title, revoked FROM seals WHERE acct = ?1 AND p = 'user' ORDER BY t DESC LIMIT 200").bind(user.id).all()).results || [])
-    .map((r) => ({ id: r.id, h: r.h, t: r.t, title: r.title, revoked: !!r.revoked }));
+  const rows = ((await env.DB.prepare("SELECT id, h, t, title, revoked, k, n FROM seals WHERE acct = ?1 AND p = 'user' ORDER BY t DESC LIMIT 200").bind(user.id).all()).results || [])
+    .map((r) => ({ id: r.id, h: r.h, t: r.t, title: r.title, revoked: !!r.revoked, k: r.k, n: r.n || undefined }));
   const used = await env.DB.prepare('SELECT n FROM usage WHERE day = ?1 AND p = ?2').bind(new Date().toISOString().slice(0, 10), 'acct:' + user.id).first();
   return json(200, { email: user.email, seals: rows, today: used ? used.n : 0, limit: FREE_PER_DAY(env) });
 }
@@ -128,7 +163,8 @@ export async function revoke(request, env) {
   if (!user) return json(401, { error: 'Not signed in.' });
   if (!sameSiteJson(request)) return json(403, { error: 'Not allowed.' });
   const r = await env.DB.prepare("UPDATE seals SET revoked = 1 WHERE p = 'user' AND id = ?1 AND acct = ?2").bind(body.id, user.id).run();
-  return r.meta && r.meta.changes ? json(200, { ok: true }) : json(404, { error: 'No such seal.' });
+  if (r.meta && r.meta.changes) { notify(env, user.id, 'seal.revoked', { id: body.id }); return json(200, { ok: true }); }
+  return json(404, { error: 'No such seal.' });
 }
 
 // ---- reading (public) ----

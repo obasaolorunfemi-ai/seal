@@ -279,6 +279,47 @@ $('dom-add').onclick = async () => {
   try { await api('/v1/domains/add', { domain: $('dom-input').value }); $('dom-input').value = ''; drawDomains(); } catch (e) { er.textContent = e.message; }
 };
 
+// ---------- developers: API keys and webhooks ----------
+function copyBox(text) {
+  const c = el('div', 'rec');
+  const code = el('code', null, text);
+  const b = el('button', 'btn ghost', 'Copy'); b.type = 'button';
+  b.onclick = () => { try { navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; }, () => { b.textContent = 'Select and copy'; }); } catch { b.textContent = 'Select and copy'; } };
+  c.append(code, b);
+  return c;
+}
+async function drawDev() {
+  $('dev-sec').hidden = false;
+  const kl = $('key-list'); kl.replaceChildren();
+  const ks = await api('/v1/keys').catch(() => ({ keys: [] }));
+  ks.keys.forEach((k) => {
+    const c = el('div', 'rec');
+    const top = el('div'); top.append(el('code', null, 'sk_' + k.id + '...'), ' ', el('span', 'tag ' + (k.revoked ? 'bad' : 'good'), k.revoked ? 'Revoked' : 'Active'));
+    c.append(top, el('span', null, k.label + ' · made ' + fmtTime(k.created) + (k.lastUsed ? ' · last used ' + fmtTime(k.lastUsed) : ' · never used')));
+    if (!k.revoked) { const b = el('button', 'linkbtn', 'Revoke'); b.type = 'button'; let sure = false; b.onclick = async () => { if (!sure) { sure = true; b.textContent = 'Press again to revoke'; return; } await api('/v1/keys/revoke', { id: k.id }).catch(() => {}); drawDev(); }; c.appendChild(b); }
+    kl.appendChild(c);
+  });
+  const hl = $('hook-list'); hl.replaceChildren();
+  const hs = await api('/v1/webhooks').catch(() => ({ webhooks: [] }));
+  hs.webhooks.forEach((h) => {
+    const c = el('div', 'rec');
+    c.append(el('code', null, h.url), el('span', null, 'Events: ' + h.events.join(', ')));
+    c.appendChild(el('span', 'cap', h.recent.length ? 'Recent: ' + h.recent.map((r) => r.type + ' ' + (r.status || 'failed')).join(', ') : 'No deliveries yet.'));
+    const row = el('div'); row.style.display = 'flex'; row.style.gap = '1rem';
+    const t = el('button', 'linkbtn', 'Send a test'); t.type = 'button'; t.onclick = async () => { t.disabled = true; try { await api('/v1/webhooks/test', { id: h.id }); } catch { /* shown in recent */ } drawDev(); };
+    const r = el('button', 'linkbtn', 'Remove'); r.type = 'button'; r.onclick = async () => { await api('/v1/webhooks/remove', { id: h.id }).catch(() => {}); drawDev(); };
+    row.append(t, r); c.appendChild(row); hl.appendChild(c);
+  });
+}
+$('key-add').onclick = async () => {
+  const er = $('key-err'); er.textContent = '';
+  try { const r = await api('/v1/keys', { label: $('key-label').value }); $('key-label').value = ''; const box = $('key-new'); box.replaceChildren(el('p', 'cap', 'Copy this key now. It is not shown again.'), copyBox(r.key)); drawDev(); } catch (e) { er.textContent = e.message; }
+};
+$('hook-add').onclick = async () => {
+  const er = $('hook-err'); er.textContent = '';
+  try { const r = await api('/v1/webhooks', { url: $('hook-url').value }); $('hook-url').value = ''; const box = $('hook-new'); box.replaceChildren(el('p', 'cap', 'Copy the signing secret now. It is not shown again.'), copyBox(r.secret)); drawDev(); } catch (e) { er.textContent = e.message; }
+};
+
 // ---------- one seal's own page ----------
 async function showSealPage(id) {
   const box = $('view-seal-page'); box.hidden = false; box.replaceChildren(el('p', 'cap', 'Looking up the seal.'));
@@ -322,7 +363,8 @@ async function refresh() {
   if (me) {
     api('/v1/mine').then(drawMine).catch(() => {});
     drawDomains();
-  } else { $('mine-sec').hidden = true; $('dom-sec').hidden = true; }
+    drawDev();
+  } else { $('mine-sec').hidden = true; $('dom-sec').hidden = true; $('dev-sec').hidden = true; }
 }
 
 $('file-check').addEventListener('change', (e) => check(e.target.files[0]));

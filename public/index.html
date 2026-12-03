@@ -165,6 +165,15 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
     </div>
   </section>
 
+  <section class="sec" id="dev-sec" hidden aria-labelledby="devk">
+    <h2 id="devk">For developers</h2>
+    <p class="cap">Seal from your own systems. An API key acts as your account for sealing and batch sealing. Webhooks tell your system when seals are made or withdrawn. See <a href="/api">the API guide</a>.</p>
+    <div class="grid2">
+      <div class="card"><h2>API keys</h2><div id="key-new"></div><label class="fl" for="key-label">Label</label><input class="field" id="key-label" type="text" maxlength="40" placeholder="Production server" autocomplete="off"><div><button class="btn" id="key-add" type="button">Create a key</button></div><p class="err" id="key-err" role="alert"></p><div id="key-list"></div></div>
+      <div class="card"><h2>Webhooks</h2><div id="hook-new"></div><label class="fl" for="hook-url">Address (https)</label><input class="field" id="hook-url" type="text" placeholder="https://example.com/hooks/seal" autocomplete="off" autocapitalize="none" spellcheck="false"><div><button class="btn" id="hook-add" type="button">Add a webhook</button></div><p class="err" id="hook-err" role="alert"></p><div id="hook-list"></div></div>
+    </div>
+  </section>
+
   <section class="sec" id="how" aria-labelledby="h">
     <h2 id="h">How it works</h2>
     <details open><summary>What a seal is</summary><p>A seal is a signed record: this fingerprint (a SHA 256 hash of the file), sealed by this person, at this time. We sign it with an Extrafemi key and keep it in a public registry. A PDF also carries the seal inside it, added after its last page, so a change to the PDF shows up even without the registry.</p></details>
