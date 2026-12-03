@@ -21,10 +21,10 @@ ok((await post('/v1/sign', { id, h: 'nope' }, FS)).status === 400, 'a bad hash i
 const s1 = await (await post('/v1/sign', { id, h }, FS)).json();
 ok(s1.seal && s1.seal.p === 'fieldstone' && s1.seal.kid === keys[keys.length - 1].kid, 'a seal is issued for the product that asked');
 const s2 = await (await post('/v1/sign', { id, h }, FS)).json();
-ok(s2.seal.sig === s1.seal.sig && s2.seal.t === s1.seal.t, 'asking again returns the same seal');
+ok(s2.seal.jws === s1.seal.jws, 'asking again returns the same seal');
 ok((await post('/v1/sign', { id, h: await sha256Hex('different') }, FS)).status === 409, 'the same id with other content is refused');
 const s3 = await (await post('/v1/sign', { id, h }, IS)).json();
-ok(s3.seal.p === 'inkstone' && s3.seal.sig !== s1.seal.sig, 'another product has its own namespace and cannot reuse this seal');
+ok(s3.seal.p === 'inkstone' && s3.seal.jws !== s1.seal.jws, 'another product has its own namespace and cannot reuse this seal');
 
 const lk = await (await fetch(`${BASE}/v1/lookup?p=fieldstone&id=${id}`)).json();
 ok(lk.registered && lk.h === h && !lk.revoked, 'lookup finds it');
@@ -46,7 +46,7 @@ for (let i = 0; i < 25; i++) if ((await post('/v1/sign', { id: 'LIM-' + Date.now
 ok(limited > 0, 'the daily limit stops a runaway product');
 
 const page = await fetch(BASE + '/');
-ok(page.status === 200 && (await page.text()).includes('Is this document'), 'the scan page is served');
+ok(page.status === 200 && (await page.text()).includes('Prove it later'), 'the scan page is served');
 ok((await fetch(BASE + '/seal.js')).status === 200, 'the library is served');
 
 if (fails) { console.error(fails + ' failed'); process.exit(1); }

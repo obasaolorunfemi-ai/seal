@@ -67,3 +67,18 @@ npm run dev                           # then, in another shell:
 node test/worker.test.mjs http://localhost:8787      # product sealing
 node test/accounts.test.mjs http://localhost:8787    # accounts, seals, domains (needs MAIL_MOCK=1, USER_DAILY_LIMIT=5 in .dev.vars)
 ```
+
+## Standards
+
+Built on JWS (RFC 7515), JCS (RFC 8785), JWKS, did:web, W3C Verifiable Credentials, a Merkle transparency log
+(RFC 9162) with C2SP signed checkpoints, RFC 3161 time stamps and OpenTimestamps anchoring. See
+`docs/standards.md` for what is done and what is left, and `/spec` on the site for the format.
+
+## Command line
+
+```
+node bin/seal.mjs verify file.pdf          # check the seal inside a PDF
+node bin/seal.mjs check any-file           # is this exact file in the registry?
+node bin/seal.mjs hash any-file            # SHA 256 fingerprint
+node bin/seal.mjs jws <token>              # check a seal, credential or revocation list
+```

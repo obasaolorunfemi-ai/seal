@@ -285,7 +285,13 @@ async function showSealPage(id) {
     if (rec.title) add('Title', rec.title);
     if (rec.domains.length) add('Domains proved', rec.domains.join(', '));
     add('Seal', rec.id); add('Fingerprint', rec.h);
+    if (rec.log) add('Public log', 'Entry number ' + rec.log.index);
     card.appendChild(dl);
+    const row = el('div', 'row');
+    const credLink = el('a', 'btn ghost', 'Credential (W3C)'); credLink.href = '/v1/credential?p=user&id=' + encodeURIComponent(rec.id);
+    row.appendChild(credLink);
+    if (rec.log) { const pl = el('a', 'btn ghost', 'Log proof'); pl.href = '/v1/log/proof?p=user&id=' + encodeURIComponent(rec.id); row.appendChild(pl); }
+    card.appendChild(row);
   }
   box.appendChild(card);
   box.style.marginBottom = 'clamp(1.5rem, 3vw, 3rem)';

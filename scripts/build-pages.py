@@ -1,0 +1,159 @@
+head='''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%(title)s | Extrafemi Seal</title>
+<meta name="description" content="%(desc)s">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/doc.css">
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="/">Extrafemi <b>Seal</b></a>
+<nav class="nav" aria-label="Main"><a href="/">Check or seal a file</a><a href="/spec">Spec</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></div></header>
+<main class="wrap doc">
+<section class="hero"><p class="label"><span class="num">%(kicker)s</span></p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></section>
+%(body)s
+</main>
+<footer><div class="wrap inner"><p>Extrafemi Seal · <a href="/spec">Specification</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a></p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></footer>
+</body>
+</html>
+'''
+pages={}
+pages['spec']=dict(title='Specification',desc='How an Extrafemi Seal is made, stored, logged and checked. Open, built on IETF and W3C standards.',kicker='Specification · Version 1',h1='How a seal <em>works.</em>',
+lede='This page describes the seal precisely enough for anyone to check one without our software. It is built on published standards, listed at the end.',
+body='''
+<h2>What a seal says</h2>
+<p>A seal says: the file with this SHA 256 fingerprint was sealed by this issuer at this time. The issuer is either a person (shown as a partly hidden email address, plus any domain they have proved they control) or one of our products: Fieldstone, Whetstone, Inkstone or SignSecure. We sign it with an Ed25519 key.</p>
+
+<h2>The seal itself</h2>
+<p>A seal is a JSON Web Signature in compact form (RFC 7515), signed with EdDSA over Ed25519 (RFC 8037). The payload is JSON in the canonical form of RFC 8785, so the signed bytes never depend on key order or spacing.</p>
+<h3>Protected header</h3>
+<pre>{ "alg": "EdDSA", "kid": "k1", "typ": "application/seal+jws" }</pre>
+<h3>Payload</h3>
+<div class="scroll"><table><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>v</code></td><td>Always 3.</td></tr>
+<tr><td><code>iss</code></td><td>The issuer, <code>did:web:seal.extrafemi.com</code>.</td></tr>
+<tr><td><code>p</code></td><td><code>user</code>, or the product name.</td></tr>
+<tr><td><code>id</code></td><td>The seal id, unique within <code>p</code>.</td></tr>
+<tr><td><code>h</code></td><td>Lowercase hex SHA 256 fingerprint of the sealed content.</td></tr>
+<tr><td><code>alg</code></td><td><code>sha-256</code>.</td></tr>
+<tr><td><code>t</code>, <code>iat</code></td><td>When it was sealed, as an ISO 8601 time and as Unix seconds.</td></tr>
+<tr><td><code>by</code></td><td>The sealer as shown to readers: a partly hidden email address, or empty for a product.</td></tr>
+<tr><td><code>k</code></td><td><code>file</code> (the fingerprint is of a file's own bytes) or <code>payload</code> (the fingerprint is of text a product hid in its document).</td></tr>
+</tbody></table></div>
+<p>Keys are published as a JWKS at <a href="/.well-known/jwks.json">/.well-known/jwks.json</a> (RFC 7517) and in the DID document at <a href="/.well-known/did.json">/.well-known/did.json</a>. Any JOSE library can verify a seal with them. Readers must refuse any <code>alg</code> other than <code>EdDSA</code> and must take every field from the signed payload, never from anywhere else.</p>
+
+<h2>File seals in a PDF</h2>
+<p>The seal is added as an incremental update, after the last byte of the original file, which is left untouched. The update adds a stream object holding the line <code>EXTRAFEMI-SEAL-V2 </code> followed by base64url of <code>{"seal": "&lt;jws&gt;", "len": N}</code>, and a new copy of the document catalog that points to it with the key <code>/ExtrafemiSeal</code>. It uses a classic cross reference table or a cross reference stream, to match the file it extends.</p>
+<p><code>h</code> is the SHA 256 of the first <code>len</code> bytes, which are exactly the original file. To check: find the last <code>EXTRAFEMI-SEAL-V2 </code> marker, decode, verify the JWS, hash the first <code>len</code> bytes and compare with <code>h</code>. Anything added after the seal (a signature, a form field, a note) does not break it. Any change to the original does, as does a full re save by another program.</p>
+
+<h2>Payload seals (products)</h2>
+<p>A product that draws its PDF from known data seals a canonical text of that data and hides the text in the PDF (Info key <code>/ExtrafemiPayload</code>, with the seal in <code>/ExtrafemiSeal</code> and in XMP under <code>https://seal.extrafemi.com/ns/1.0/</code>). <code>h</code> is the SHA 256 of that text.</p>
+
+<h2>The registry</h2>
+<div class="scroll"><table><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>GET /v1/lookup?p=&amp;id=</code></td><td>What the registry holds for one seal.</td></tr>
+<tr><td><code>GET /v1/by-hash?h=</code></td><td>Every seal over a file fingerprint, for any file type.</td></tr>
+<tr><td><code>GET /v1/credential?id=</code></td><td>The seal as a W3C Verifiable Credential 2.0 (JWT, <code>typ: vc+jwt</code>), issued by <code>did:web:seal.extrafemi.com</code>.</td></tr>
+<tr><td><code>GET /v1/revoked</code></td><td>A signed list of withdrawn seals (a JWS). Download and check it offline.</td></tr>
+<tr><td><code>POST /v1/seal</code></td><td>People seal a fingerprint (signed in). <code>POST /v1/sign</code> is for products, with a product key.</td></tr>
+</tbody></table></div>
+
+<h2>The transparency log</h2>
+<p>Every seal is a leaf in a Merkle tree built as in Certificate Transparency (RFC 6962, restated in RFC 9162). The leaf is <code>SHA 256(0x00 || jws)</code>, and an inner node is <code>SHA 256(0x01 || left || right)</code>.</p>
+<p>The tree root is signed as a checkpoint in the C2SP signed note format, at <a href="/log/checkpoint">/log/checkpoint</a>. It is three lines (origin <code>seal.extrafemi.com/log</code>, size, base64 root), a blank line, and a signature line starting with an em dash and the key name <code>seal.extrafemi.com</code>. The signature is Ed25519 over the three lines.</p>
+<p><code>GET /v1/log/proof?p=&amp;id=</code> returns an inclusion proof for a seal. <code>GET /v1/log/consistency?from=&amp;to=</code> returns a proof that a later tree contains an earlier one and nothing was changed. Both follow RFC 9162. With them, anyone can check that a seal is in the log and that we have not rewritten history.</p>
+<h3>Daily anchors outside Extrafemi</h3>
+<p>On the first activity of each UTC day we fix that day's checkpoint and anchor it twice. It is time stamped by two independent authorities under RFC 3161 (FreeTSA and DigiCert), and committed to Bitcoin through OpenTimestamps. The digest in both is the SHA 256 of the checkpoint's three line body. Get them at <a href="/log/daily">/log/daily</a>, <code>/log/daily/&lt;day&gt;.tsr</code> and <code>/log/daily/&lt;day&gt;.ots</code>.</p>
+<pre>openssl ts -verify -in seal-log-DAY-freetsa.org.tsr -digest DIGEST -sha256 -CAfile tsa-ca.pem
+ots upgrade seal-log-DAY.ots   # after a few hours, then
+ots verify seal-log-DAY.ots</pre>
+<p>A time stamp from a free authority is good evidence of when the checkpoint existed. It is not a qualified time stamp with legal status. The Bitcoin anchor is pending until the calendar's transaction is confirmed, which takes a few hours.</p>
+
+<h2>Limits</h2>
+<ul>
+<li>A genuine file seal proves the file is byte for byte what was sealed, and that the sealer (identified as above) sealed it then. It does not prove the contents are true or who the person is.</li>
+<li>A payload seal does not prove that what is drawn on a page matches the hidden text.</li>
+<li>Seals made before the transparency log existed are not in it.</li>
+<li>The log signing key also signs seals. A separate log key is planned.</li>
+</ul>
+
+<h2>Standards used</h2>
+<div class="scroll"><table><thead><tr><th>Standard</th><th>Used for</th></tr></thead><tbody>
+<tr><td>FIPS 180 4</td><td>SHA 256 fingerprints and tree hashes.</td></tr>
+<tr><td>RFC 8032, RFC 8037</td><td>Ed25519 signatures, and their use in JOSE.</td></tr>
+<tr><td>RFC 7515, RFC 7517</td><td>JWS seals and the JWKS.</td></tr>
+<tr><td>RFC 8785</td><td>Canonical JSON for signed payloads.</td></tr>
+<tr><td>RFC 6962, RFC 9162</td><td>The Merkle tree and its proofs.</td></tr>
+<tr><td>C2SP signed note, tlog checkpoint</td><td>The checkpoint format, readable by existing log tools.</td></tr>
+<tr><td>RFC 3161</td><td>Independent time stamps of each daily checkpoint.</td></tr>
+<tr><td>OpenTimestamps</td><td>Bitcoin anchoring of each daily checkpoint.</td></tr>
+<tr><td>W3C DID Core, did:web</td><td>The issuer identity.</td></tr>
+<tr><td>W3C Verifiable Credentials 2.0, VC JOSE COSE</td><td>Seals exported as credentials.</td></tr>
+<tr><td>ISO 32000 (PDF)</td><td>Incremental updates, the same mechanism PDF signatures use.</td></tr>
+<tr><td>RFC 9116</td><td>security.txt.</td></tr>
+</tbody></table></div>
+''')
+pages['terms']=dict(title='Terms',desc='The terms for using Extrafemi Seal.',kicker='Terms · Version 1',h1='Terms of <em>use.</em>',lede='Plain terms for a free service. Please read the section on what a seal does and does not prove.',
+body='''
+<h2>1. The service</h2>
+<p>Extrafemi Seal, run by Extrafemi Labs, lets you record the fingerprint of a file with a signed time and your partly hidden email address, and lets anyone check a file against those records. It is free, with a limit of 20 seals a day per account, and it may change or stop.</p>
+<h2>2. What a seal proves</h2>
+<p>A seal shows that a file with a given fingerprint was recorded by the holder of an email address at a given time. It does not show that the contents are true, lawful or original, that the sealer wrote them, or who the sealer is beyond their email address and any domain they have proved. A seal is evidence, not a legal signature or a certificate. It is not a qualified electronic signature or time stamp. Ask a lawyer before relying on one in a legal matter.</p>
+<h2>3. Your account</h2>
+<p>You sign in with a code sent to your email address. You are responsible for what is sealed under it. You must have the right to seal what you seal, and you must not use the service to mislead people, to impersonate anyone, or to break the law. We may withdraw seals or close accounts that do.</p>
+<h2>4. Your files</h2>
+<p>Your files are read in your browser and are never uploaded. We receive and keep only the fingerprint, the time, your partly hidden email address, and the title you choose to add, which is public.</p>
+<h2>5. Withdrawing and closing</h2>
+<p>You can withdraw any of your seals. A withdrawn seal stays in the registry and the log, marked as withdrawn, so people who relied on it can see what happened. If you close your account, we delete your email address and domain records and remove your titles. Your seals remain in the registry and the log without them, because other people may rely on them.</p>
+<h2>6. No warranty, limits of liability</h2>
+<p>The service is provided as it is, without promises that it will be available or error free. To the extent the law allows, Extrafemi Labs is not liable for loss arising from your use of the service or from reliance on a seal.</p>
+<h2>7. Changes</h2>
+<p>We may update these terms and will date the change on this page. Using the service after a change means you accept it.</p>
+<p class="cap">Version 1, December 2026.</p>
+''')
+pages['privacy']=dict(title='Privacy',desc='What Extrafemi Seal stores, and what it does not.',kicker='Privacy · Version 1',h1='What we <em>keep.</em>',lede='Short version: your files never reach us. We keep a fingerprint, a time, and a partly hidden email address.',
+body='''
+<h2>What we do not collect</h2>
+<p>Your files. A file is read in your browser to work out its fingerprint, and only the fingerprint is sent. We do not run analytics on this site and we do not set advertising or tracking cookies.</p>
+<h2>What we keep</h2>
+<ul>
+<li><strong>Seals:</strong> the fingerprint, the time, the seal id, a partly hidden version of your email address (for example <code>a***@example.com</code>), and an optional title you choose. These are public. Anyone can look up a fingerprint and see the seals over it.</li>
+<li><strong>Your account:</strong> your full email address, when you first signed in, the domains you asked to verify, and a count of today's seals. These are private to us and you.</li>
+<li><strong>Sign in codes:</strong> stored only as a keyed hash, for 10 minutes, and deleted after use.</li>
+<li><strong>The transparency log:</strong> a hash of each seal, kept forever by design, and published in daily checkpoints that are time stamped by outside authorities and Bitcoin. Once published, a checkpoint cannot be withdrawn.</li>
+<li><strong>Rate limit counters:</strong> a keyed hash of your network address, for about two hours, to limit abuse.</li>
+</ul>
+<h2>Who else sees data</h2>
+<p>Resend sends the sign in email, so it sees your email address and the code. Cloudflare runs the service and sees ordinary connection data. FreeTSA, DigiCert and the OpenTimestamps calendars receive only the daily checkpoint digest, which reveals nothing about any seal.</p>
+<h2>A cookie</h2>
+<p>When you sign in we set one cookie that keeps you signed in for 30 days. It is not used for anything else.</p>
+<h2>Your choices</h2>
+<p>You can withdraw any seal, and you can delete your account from the page where you manage your seals. Deleting removes your email address, your domains and your titles. Your seals stay in the registry and the log, without them, because other people may rely on them, and the log cannot be rewritten.</p>
+<p class="cap">Version 1, December 2026.</p>
+''')
+pages['security']=dict(title='Security',desc='How to report a security problem with Extrafemi Seal, and how we protect the signing key.',kicker='Security · Policy',h1='Report a <em>problem.</em>',lede='If you find a way to forge a seal, read data that is not yours or take the service down, please tell us. We will thank you.',
+body='''
+<h2>How to report</h2>
+<p>Use the contact form at <a href="https://extrafemi.com/contact">extrafemi.com/contact</a> and put "Seal security" in the message. Give us the steps to reproduce it. Please do not publish the problem until we have had a reasonable time, which we ask to be 90 days, to fix it. Our machine readable contact is at <a href="/.well-known/security.txt">/.well-known/security.txt</a> (RFC 9116).</p>
+<h2>What we ask of you</h2>
+<ul><li>Test only with your own accounts and files.</li><li>Do not access or change other people's data, and do not degrade the service.</li><li>Do not use social engineering or physical attacks.</li></ul>
+<p>If you follow these, we will not take legal action over good faith research.</p>
+<h2>In scope</h2>
+<p>This site and its API, the seal format, the library and command line tool, the transparency log and its checkpoints.</p>
+<h2>How we protect the signing key</h2>
+<ul>
+<li>The signing key is a secret of the Worker and is never in the repository. The public key is published in several standard places.</li>
+<li>Keys have an id, so a new key can be added and the old one kept for checking older seals. The plan for rotation is to add a new key, sign with it from a set date, and keep both public keys listed.</li>
+<li>Every seal is in a public log whose checkpoints are anchored outside Extrafemi, so a misused key cannot rewrite or backdate history.</li>
+<li>Each product has its own key to ask for seals, and a seal always names the product the key belongs to.</li>
+</ul>
+<p>Known limits: the signing key is held as a Cloudflare secret, not in a hardware module, and one key signs both seals and checkpoints. Splitting these is on our list.</p>
+<h2 id="thanks">Thanks</h2>
+<p>Nobody yet. You could be first.</p>
+''')
+import sys
+for name,p in pages.items():
+    open(f'public/{name}.html','w').write(head%p)
+print('written', len(pages))

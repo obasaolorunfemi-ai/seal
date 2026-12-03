@@ -81,7 +81,7 @@ ok((await post('/v1/domains/remove', { domain: 'example.com' }, B.cookie)).statu
 // products still work
 const FS = { authorization: 'Bearer test-fieldstone-key-0123456789', 'content-type': 'application/json' };
 const ps = await (await fetch(BASE + '/v1/sign', { method: 'POST', headers: FS, body: JSON.stringify({ id: 'T-' + stamp, h: await hash('p') }) })).json();
-ok(ps.seal && ps.seal.v === 1 && ps.seal.p === 'fieldstone', 'a product can still seal with its key');
+ok(ps.seal && ps.seal.v === 3 && ps.seal.p === 'fieldstone', 'a product can still seal with its key');
 
 // deleting an account keeps the seal but forgets the account and the title
 const del = await post('/v1/account/delete', {}, B.cookie);

@@ -10,9 +10,12 @@ export function init(db) {
       db.prepare('CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, created TEXT NOT NULL)'),
       db.prepare('CREATE TABLE IF NOT EXISTS codes (k TEXT PRIMARY KEY, h TEXT NOT NULL, exp INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0)'),
       db.prepare('CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS log (idx INTEGER PRIMARY KEY, leaf TEXT NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS nodes (level INTEGER NOT NULL, idx INTEGER NOT NULL, hash TEXT NOT NULL, PRIMARY KEY (level, idx))'),
+      db.prepare('CREATE TABLE IF NOT EXISTS checkpoints (day TEXT PRIMARY KEY, size INTEGER NOT NULL, root TEXT NOT NULL, note TEXT NOT NULL, anchors TEXT NOT NULL DEFAULT \'{}\')'),
       db.prepare('CREATE TABLE IF NOT EXISTS domains (acct TEXT NOT NULL, domain TEXT NOT NULL, token TEXT NOT NULL, verified TEXT, PRIMARY KEY (acct, domain))'),
     ]);
-    for (const col of ["v INTEGER NOT NULL DEFAULT 1", "by TEXT NOT NULL DEFAULT ''", "k TEXT NOT NULL DEFAULT 'payload'", "title TEXT NOT NULL DEFAULT ''", "acct TEXT NOT NULL DEFAULT ''"]) {
+    for (const col of ["v INTEGER NOT NULL DEFAULT 1", "by TEXT NOT NULL DEFAULT ''", "k TEXT NOT NULL DEFAULT 'payload'", "title TEXT NOT NULL DEFAULT ''", "acct TEXT NOT NULL DEFAULT ''", "jws TEXT NOT NULL DEFAULT ''", "log_idx INTEGER NOT NULL DEFAULT -1"]) {
       try { await db.prepare(`ALTER TABLE seals ADD COLUMN ${col}`).run(); } catch { /* already there */ }
     }
     await db.batch([

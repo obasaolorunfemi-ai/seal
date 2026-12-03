@@ -1,7 +1,8 @@
 // Issuing and looking up seals. Two kinds of issuer share one registry:
 //   products (Fieldstone, Whetstone, Inkstone, SignSecure) sign in with a product key and seal text they produced;
 //   people sign in with their email and seal their own files (the fingerprint is made in the browser, the file never arrives).
-import { signSeal, PRODUCTS, VERSION_FILE } from '../lib/seal.js';
+import { signSeal3, sealFromJws, PRODUCTS } from '../lib/seal.js';
+import { appendStatements, ensureDaily } from './log.mjs';
 import KEYS from '../keys.json';
 import { json, readJson, sameSiteJson, cleanText, CORS } from './http.mjs';
 import { init } from './db.mjs';
@@ -32,9 +33,21 @@ async function productFor(request, env) {
   return found;
 }
 
-const sealOf = (r) => (r.v === 2
-  ? { v: 2, p: r.p, id: r.id, h: r.h, t: r.t, kid: r.kid, by: r.by, k: 'file', sig: r.sig }
-  : { v: 1, p: r.p, id: r.id, h: r.h, t: r.t, kid: r.kid, sig: r.sig });
+const sealOf = (r) => (r.jws
+  ? sealFromJws(r.jws)
+  : r.v === 2
+    ? { v: 2, p: r.p, id: r.id, h: r.h, t: r.t, kid: r.kid, by: r.by, k: 'file', sig: r.sig }
+    : { v: 1, p: r.p, id: r.id, h: r.h, t: r.t, kid: r.kid, sig: r.sig });
+
+// Writes a seal and its place in the transparency log in one batch. If another seal took the same
+// log position at the same moment the batch fails and is tried again against the new tree.
+async function issue(env, jws, insert) {
+  for (let i = 0; ; i++) {
+    const { index, statements } = await appendStatements(env, jws);
+    try { await env.DB.batch([insert(index), ...statements]); return index; }
+    catch (e) { if (i >= 4) throw e; }
+  }
+}
 
 async function bumpUsage(env, key, limit) {
   const day = new Date().toISOString().slice(0, 10);
@@ -47,7 +60,7 @@ export async function publicRecord(env, row) {
   let domains = [];
   if (row.acct) domains = ((await env.DB.prepare('SELECT domain FROM domains WHERE acct = ?1 AND verified IS NOT NULL').bind(row.acct).all()).results || []).map((d) => d.domain);
   const emailDomain = (row.by.split('@')[1] || '').toLowerCase();
-  return { registered: true, v: row.v, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain) };
+  return { registered: true, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain) };
 }
 
 // ---- products ----
@@ -61,9 +74,11 @@ export async function productSign(request, env) {
   const row = await env.DB.prepare('SELECT * FROM seals WHERE p = ?1 AND id = ?2').bind(p, body.id).first();
   if (row) return row.h !== body.h ? json(409, { error: 'This document id was already sealed with different content.' }) : json(200, { seal: sealOf(row) });
   if (await bumpUsage(env, p, PRODUCT_PER_DAY(env))) return json(429, { error: 'Daily sealing limit reached for this product.' });
-  const seal = await signSeal({ p, id: body.id, h: body.h, t: new Date().toISOString(), kid: activeKid(env) }, env.SEAL_PRIVATE_KEY);
-  await env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, k) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, 'payload')").bind(p, seal.id, seal.h, seal.t, seal.kid, seal.sig).run();
-  return json(200, { seal });
+  const t = new Date().toISOString(), kid = activeKid(env);
+  const jws = await signSeal3({ p, id: body.id, h: body.h, t, kid, k: 'payload' }, env.SEAL_PRIVATE_KEY);
+  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, k, jws, log_idx) VALUES (?1, ?2, ?3, ?4, ?5, '', 3, 'payload', ?6, ?7)").bind(p, body.id, body.h, t, kid, jws, i));
+  await ensureDaily(env, globalThis.__ctx);
+  return json(200, { seal: sealFromJws(jws), log: { index: idx } });
 }
 
 // ---- people ----
@@ -79,10 +94,12 @@ export async function userSeal(request, env) {
   const existing = await env.DB.prepare("SELECT * FROM seals WHERE acct = ?1 AND h = ?2 AND p = 'user' AND revoked = 0").bind(user.id, body.h).first();
   if (existing) return json(200, { seal: sealOf(existing), again: true });
   if (await bumpUsage(env, 'acct:' + user.id, FREE_PER_DAY(env))) return json(429, { error: `You can make ${FREE_PER_DAY(env)} seals a day. Try again tomorrow.` });
-  const seal = await signSeal({ v: VERSION_FILE, p: 'user', id: newUserId(), h: body.h, t: new Date().toISOString(), kid: activeKid(env), by: maskEmail(user.email) }, env.SEAL_PRIVATE_KEY);
-  await env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct) VALUES ('user', ?1, ?2, ?3, ?4, ?5, 2, ?6, 'file', ?7, ?8)")
-    .bind(seal.id, seal.h, seal.t, seal.kid, seal.sig, seal.by, title, user.id).run();
-  return json(200, { seal, title });
+  const id = newUserId(), t = new Date().toISOString(), kid = activeKid(env), by = maskEmail(user.email);
+  const jws = await signSeal3({ p: 'user', id, h: body.h, t, kid, by, k: 'file' }, env.SEAL_PRIVATE_KEY);
+  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'file', ?6, ?7, ?8, ?9)")
+    .bind(id, body.h, t, kid, by, title, user.id, jws, i));
+  await ensureDaily(env, globalThis.__ctx);
+  return json(200, { seal: sealFromJws(jws), title, log: { index: idx } });
 }
 
 export async function mine(request, env) {

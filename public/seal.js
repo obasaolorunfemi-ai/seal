@@ -23,6 +23,8 @@ export const VERSION_FILE = 2;   // file seals: the hash covers the file's own b
 export const NS = 'https://seal.extrafemi.com/ns/1.0/';
 export const PRODUCTS = ['fieldstone', 'whetstone', 'inkstone', 'signsecure'];
 export const FILE_MARK = 'EXTRAFEMI-SEAL-V2 ';
+export const VERSION_JWS = 3;      // seals as standard JWS: RFC 7515 signature over RFC 8785 canonical JSON
+export const ISSUER = 'did:web:seal.extrafemi.com';
 export const INFO_KEY = 'ExtrafemiSeal';
 export const PAYLOAD_KEY = 'ExtrafemiPayload';
 
@@ -52,17 +54,18 @@ export async function sha256Hex(data) {
 export const signedString = (s) => (s.v === VERSION_FILE
   ? `extrafemi-seal/2\n${s.p}\n${s.id}\n${s.h}\n${s.t}\n${s.kid}\n${s.by || ''}\n${s.k}`
   : `extrafemi-seal/1\n${s.p}\n${s.id}\n${s.h}\n${s.t}\n${s.kid}`);
-export const encodeSeal = (seal) => b64u(enc.encode(JSON.stringify(seal)));
+export const encodeSeal = (seal) => b64u(enc.encode(JSON.stringify(seal && seal.v === VERSION_JWS ? { v: VERSION_JWS, jws: seal.jws } : seal)));
 export const decodeSeal = (token) => JSON.parse(dec.decode(unb64u(token)));
 
 export function validSealShape(s) {
   if (!s || typeof s !== 'object') return false;
   const common = /^[A-Za-z0-9:_.-]{3,80}$/.test(s.id || '') && /^[a-f0-9]{64}$/.test(s.h || '') &&
-    typeof s.t === 'string' && typeof s.kid === 'string' && typeof s.sig === 'string';
+    typeof s.t === 'string' && typeof s.kid === 'string';
   if (!common) return false;
-  if (s.v === VERSION) return PRODUCTS.includes(s.p);
-  // a file seal: from a product or from a person ('user'), and who it is from, as shown to readers
-  return s.v === VERSION_FILE && (PRODUCTS.includes(s.p) || s.p === 'user') && s.k === 'file' && typeof s.by === 'string' && s.by.length <= 120;
+  if (s.v === VERSION) return PRODUCTS.includes(s.p) && typeof s.sig === 'string';
+  if (s.v === VERSION_FILE) return (PRODUCTS.includes(s.p) || s.p === 'user') && s.k === 'file' && typeof s.sig === 'string' && typeof s.by === 'string' && s.by.length <= 120;
+  // a JWS seal: from a product or a person, over a file or over hidden text
+  return s.v === VERSION_JWS && typeof s.jws === 'string' && (PRODUCTS.includes(s.p) || s.p === 'user') && (s.k === 'file' || s.k === 'payload') && typeof s.by === 'string' && s.by.length <= 120;
 }
 
 // ---- signing (the seal Worker only) ----
@@ -80,6 +83,67 @@ export async function verifySignature(seal, jwk) {
     const key = await crypto.subtle.importKey('jwk', jwk, { name: 'Ed25519' }, false, ['verify']);
     return await crypto.subtle.verify({ name: 'Ed25519' }, key, unb64u(seal.sig), enc.encode(signedString(seal)));
   } catch { return false; }
+}
+
+// ---- JWS seals (version 3): the standard form ----
+// A seal is a JWS compact serialization (RFC 7515) signed with EdDSA (RFC 8037) whose payload is
+// canonical JSON (RFC 8785). Any JOSE library can check it against the keys at /.well-known/jwks.json.
+
+// RFC 8785 JSON Canonicalization Scheme: sorted keys, no whitespace, ECMAScript number and string forms.
+export function canonicalize(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map((x) => canonicalize(x === undefined ? null : x)).join(',') + ']';
+  return '{' + Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => JSON.stringify(k) + ':' + canonicalize(v[k])).join(',') + '}';
+}
+
+export function parseJws(jws) {
+  const parts = String(jws).split('.');
+  if (parts.length !== 3) throw new Error('Not a JWS.');
+  const header = JSON.parse(dec.decode(unb64u(parts[0])));
+  const payload = JSON.parse(dec.decode(unb64u(parts[1])));
+  return { header, payload, signingInput: parts[0] + '.' + parts[1], sig: unb64u(parts[2]) };
+}
+
+export async function signJws(header, payload, privateKeyPkcs8Base64) {
+  const key = await crypto.subtle.importKey('pkcs8', unb64u(privateKeyPkcs8Base64), { name: 'Ed25519' }, false, ['sign']);
+  const input = b64u(enc.encode(JSON.stringify({ alg: 'EdDSA', ...header }))) + '.' + b64u(enc.encode(canonicalize(payload)));
+  return input + '.' + b64u(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, key, enc.encode(input))));
+}
+
+export async function verifyJws(jws, jwk) {
+  try {
+    const { signingInput, sig, header } = parseJws(jws);
+    if (header.alg !== 'EdDSA') return false;
+    const key = await crypto.subtle.importKey('jwk', jwk, { name: 'Ed25519' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'Ed25519' }, key, sig, enc.encode(signingInput));
+  } catch { return false; }
+}
+
+// fields: { p, id, h, t, kid, by?, k }   returns the seal as a JWS string
+export const signSeal3 = (fields, privateKeyPkcs8Base64) => signJws(
+  { kid: fields.kid, typ: 'application/seal+jws' },
+  { v: VERSION_JWS, iss: ISSUER, p: fields.p, id: fields.id, h: fields.h, alg: 'sha-256', t: fields.t, iat: Math.floor(Date.parse(fields.t) / 1000), by: fields.by || '', k: fields.k || 'file' },
+  privateKeyPkcs8Base64);
+
+// Turns a JWS seal into the plain object the rest of the library uses. Everything in it comes from the
+// signed payload; nothing is taken from anywhere else.
+export function sealFromJws(jws) {
+  const { header, payload } = parseJws(jws);
+  return { v: VERSION_JWS, jws, p: payload.p, id: payload.id, h: payload.h, t: payload.t, kid: header.kid, by: payload.by || '', k: payload.k };
+}
+
+// Works out which seal a document carries and whether its signature holds.
+// Returns { seal, ok } or { status, message, seal? } when it can go no further.
+async function resolveSeal(raw, keys) {
+  const damaged = { status: 'altered', message: 'The seal in this document is damaged.' };
+  if (typeof raw === 'string') raw = { v: VERSION_JWS, jws: raw };
+  let seal = raw;
+  if (raw && raw.v === VERSION_JWS) { try { seal = sealFromJws(raw.jws); } catch { return damaged; } }
+  if (!validSealShape(seal)) return { ...damaged, seal: seal && seal.id ? seal : undefined };
+  const key = (keys || []).find((k) => k.kid === seal.kid);
+  if (!key) return { status: 'unknown-key', message: 'This seal was made with a key we do not recognise.', seal };
+  const ok = seal.v === VERSION_JWS ? await verifyJws(seal.jws, key.jwk) : await verifySignature(seal, key.jwk);
+  return { seal, ok };
 }
 
 // ---- putting a seal in a PDF ----
@@ -153,7 +217,7 @@ function lastStartXref(bytes) {
 }
 
 export async function embedFile(pdfBytes, seal, PDFLib) {
-  if (!validSealShape(seal) || seal.v !== VERSION_FILE) throw new Error('Not a file seal.');
+  if (!validSealShape(seal) || seal.k !== 'file' || seal.v === VERSION) throw new Error('Not a file seal.');
   const { PDFDocument, PDFName, PDFRef } = PDFLib;
   let doc;
   try { doc = await PDFDocument.load(pdfBytes, { updateMetadata: false, throwOnInvalidObject: false }); }
@@ -174,7 +238,7 @@ export async function embedFile(pdfBytes, seal, PDFLib) {
   doc.catalog.set(PDFName.of('ExtrafemiSeal'), PDFRef.of(sealNum, 0));
   const catalog = doc.catalog.toString();
 
-  const token = b64u(enc.encode(JSON.stringify({ seal, len: pdfBytes.length })));
+  const token = b64u(enc.encode(JSON.stringify({ seal: seal.v === VERSION_JWS ? seal.jws : seal, len: pdfBytes.length })));
   const content = FILE_MARK + token + '\n';
   const needNL = pdfBytes[pdfBytes.length - 1] !== 10 && pdfBytes[pdfBytes.length - 1] !== 13;
   const parts = [];
@@ -221,11 +285,12 @@ export function readFileSeal(bytes) {
 }
 
 async function scanFileSeal(bytes, found, { keys, lookup }) {
-  const { seal, len } = found;
-  if (!validSealShape(seal) || seal.v !== VERSION_FILE) return { status: 'altered', message: 'The seal in this document is damaged.' };
-  const key = (keys || []).find((k) => k.kid === seal.kid);
-  if (!key) return { status: 'unknown-key', message: 'This seal was made with a key we do not recognise.', seal };
-  const checks = { signature: await verifySignature(seal, key.jwk), content: null, registry: 'unchecked' };
+  const { len } = found;
+  const r = await resolveSeal(found.seal, keys);
+  if (r.status) return r;
+  const { seal } = r;
+  if (seal.k !== 'file') return { status: 'altered', message: 'The seal in this document is damaged.', seal };
+  const checks = { signature: r.ok, content: null, registry: 'unchecked' };
   if (!checks.signature) return { status: 'altered', message: 'The signature does not match. The seal was changed or forged.', seal, checks };
   if (!(len > 0 && len <= bytes.length)) return { status: 'altered', message: 'The seal does not fit this file. The document was changed after it was sealed.', seal, checks };
   checks.content = (await sha256Hex(bytes.subarray(0, len))) === seal.h;
@@ -262,11 +327,11 @@ export async function scan(pdfBytes, { PDFLib, keys, lookup }) {
   let got;
   try { got = await read(pdfBytes, PDFLib); } catch { return { status: 'unreadable', message: 'This file could not be read as a PDF.' }; }
   if (!got) return { status: 'no-seal', message: 'This document has no Extrafemi seal.' };
-  const { seal, payload } = got;
-  if (!validSealShape(seal)) return { status: 'altered', message: 'The seal in this document is damaged.', seal };
-  const key = (keys || []).find((k) => k.kid === seal.kid);
-  if (!key) return { status: 'unknown-key', message: 'This seal was made with a key we do not recognise.', seal };
-  const checks = { signature: await verifySignature(seal, key.jwk), content: null, registry: 'unchecked' };
+  const { payload } = got;
+  const r = await resolveSeal(got.seal, keys);
+  if (r.status) return r;
+  const { seal } = r;
+  const checks = { signature: r.ok, content: null, registry: 'unchecked' };
   if (!checks.signature) return { status: 'altered', message: 'The signature does not match. The seal was changed or forged.', seal, checks };
   if (payload == null) return { status: 'altered', message: 'The sealed content has been removed from this document.', seal, checks };
   checks.content = (await sha256Hex(payload)) === seal.h;

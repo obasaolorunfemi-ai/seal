@@ -12,17 +12,25 @@ import { json, CORS } from './http.mjs';
 import { handleAuth } from './accounts.mjs';
 import { productSign, userSeal, mine, revoke, lookup, byHash } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
+import { jwks, didDocument, securityTxt, credential, revoked, logRoutes } from './standards.mjs';
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     globalThis.__SEAL_ENV = env;
+    globalThis.__ctx = ctx;
 
     // Local testing only: with MAIL_MOCK=1 codes are kept instead of emailed. Never set on the deployed Worker.
     if (path === '/__dev/mail' && env.MAIL_MOCK === '1') return Response.json(globalThis.__mail || []);
 
     if (request.method === 'OPTIONS' && path.startsWith('/v1/')) return new Response(null, { status: 204, headers: { ...CORS, 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' } });
+    if (path === '/.well-known/jwks.json') return jwks();
+    if (path === '/.well-known/did.json') return didDocument();
+    if (path === '/.well-known/security.txt') return securityTxt();
+    if (path === '/v1/credential' && request.method === 'GET') return credential(url, env);
+    if (path === '/v1/revoked' && request.method === 'GET') return revoked(env);
+    if (path === '/log/checkpoint' || path.startsWith('/log/daily') || path === '/v1/log/proof' || path === '/v1/log/consistency') return logRoutes(request, env, url, path, ctx);
     if (path === '/.well-known/seal-keys.json') return json(200, KEYS, { ...CORS, 'Cache-Control': 'public, max-age=3600' });
 
     if (path === '/v1/lookup' && request.method === 'GET') return lookup(url, env);
