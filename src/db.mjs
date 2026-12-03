@@ -30,6 +30,8 @@ export function init(db) {
     }
     // earlier versions stored the full address: keep only the partly hidden form
     try { await db.prepare("UPDATE accounts SET email = substr(email, 1, 1) || '***' || substr(email, instr(email, '@')) WHERE email NOT LIKE '%***@%'").run(); } catch { /* table not there yet */ }
+    try { await db.prepare("ALTER TABLE seals ADD COLUMN pq TEXT NOT NULL DEFAULT ''").run(); } catch { /* already there */ }
+    try { await db.prepare("ALTER TABLE checkpoints ADD COLUMN pq TEXT NOT NULL DEFAULT ''").run(); } catch { /* already there */ }
     try { await db.prepare('ALTER TABLE accounts ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0').run(); } catch { /* already there */ }
     try { await db.prepare("ALTER TABLE checkpoints ADD COLUMN cosigs TEXT NOT NULL DEFAULT ''").run(); } catch { /* already there */ }
     await db.batch([

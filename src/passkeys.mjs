@@ -4,7 +4,7 @@
 // What is checked on every use: the one time challenge we issued, the origin the browser reports, the relying party id hash,
 // that the person was present and verified (a fingerprint, face or PIN), the signature, and that the counter never goes back.
 // We ask for no attestation (the maker of the device is not our business), so only the public key is stored.
-// Algorithms: ES256 (most devices), EdDSA and RS256 (some Windows and security key setups).
+// Algorithms: ES256 (most devices) and EdDSA. RS256 (RSA) was dropped: RSA is the family most in doubt, and no current device needs it.
 import { json, readJson, sameSiteJson, cleanText, clientIp, logEvent } from './http.mjs';
 import { init } from './db.mjs';
 import { userFrom, cookieFor, needStrong, isFresh, reauth, overLimit, notifyAuthChange } from './accounts.mjs';
@@ -73,11 +73,6 @@ export function coseToStored(cose) {
     if (!(x instanceof Uint8Array) || x.length !== 32) throw new Error('bad key');
     return { alg: -8, kty: 'OKP', crv: 'Ed25519', x: b64u(x) };
   }
-  if (kty === 3 && alg === -257) {
-    const n = cose.get(-1), e = cose.get(-2);
-    if (!(n instanceof Uint8Array) || !(e instanceof Uint8Array) || n.length < 128 || n.length > 1024) throw new Error('bad key');
-    return { alg: -257, kty: 'RSA', n: b64u(n), e: b64u(e) };
-  }
   throw new Error('unsupported key type');
 }
 
@@ -105,10 +100,6 @@ async function verifySignature(stored, signed, sig) {
   if (stored.alg === -8) {
     const key = await crypto.subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', x: stored.x }, { name: 'Ed25519' }, false, ['verify']);
     return crypto.subtle.verify({ name: 'Ed25519' }, key, sig, signed);
-  }
-  if (stored.alg === -257) {
-    const key = await crypto.subtle.importKey('jwk', { kty: 'RSA', n: stored.n, e: stored.e, alg: 'RS256' }, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
-    return crypto.subtle.verify({ name: 'RSASSA-PKCS1-v1_5' }, key, sig, signed);
   }
   return false;
 }
@@ -165,7 +156,7 @@ export async function handlePasskeys(request, env, path) {
     return json(200, {
       challenge, rp: { id: rpId, name: 'Seal' },
       user: { id: b64u(enc.encode(user.id)), name: user.email, displayName: user.email },
-      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -8 }, { type: 'public-key', alg: -257 }],
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -8 }],
       authenticatorSelection: { residentKey: 'required', requireResidentKey: true, userVerification: 'required' },
       attestation: 'none', timeout: 120000,
       excludeCredentials: have.map((r) => ({ type: 'public-key', id: r.id })),

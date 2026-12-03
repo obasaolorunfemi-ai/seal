@@ -289,7 +289,7 @@ export async function embedFile(pdfBytes, seal, PDFLib) {
   const st = await prepareUpdate(pdfBytes, PDFLib);
   const sealNum = st.nextNum;
   st.doc.catalog.set(PDFName.of('ExtrafemiSeal'), PDFRef.of(sealNum, 0));
-  const token = b64u(enc.encode(JSON.stringify({ seal: seal.v === VERSION_JWS ? seal.jws : seal, len: pdfBytes.length })));
+  const token = b64u(enc.encode(JSON.stringify({ seal: seal.v === VERSION_JWS ? seal.jws : seal, len: pdfBytes.length, ...(seal.pq ? { pq: seal.pq } : {}) })));
   const content = FILE_MARK + token + '\n';
   return writeUpdate(pdfBytes, st, [
     { num: sealNum, gen: 0, body: `${sealNum} 0 obj\n<< /Type /ExtrafemiSeal /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n` },
@@ -488,7 +488,7 @@ export async function embedAny(bytes, seal, PDFLib) {
   const kind = sniff(bytes);
   if (kind === 'pdf') return embedFile(bytes, seal, PDFLib);
   if (!kind) throw new Error('This file type cannot carry a seal inside it. Use the sidecar certificate instead.');
-  const token = b64u(enc.encode(JSON.stringify({ seal: seal.v === VERSION_JWS ? seal.jws : seal, len: bytes.length })));
+  const token = b64u(enc.encode(JSON.stringify({ seal: seal.v === VERSION_JWS ? seal.jws : seal, len: bytes.length, ...(seal.pq ? { pq: seal.pq } : {}) })));
   const line = FILE_MARK + token + '\n';
   if (kind === 'zip') return embedZip(bytes, line);
   if (kind === 'isobmff') return embedIso(bytes, line);
@@ -499,11 +499,11 @@ export async function embedAny(bytes, seal, PDFLib) {
 
 // ---- sidecar certificates: for files that cannot carry a seal, or whose seal may be stripped ----
 export function makeSidecar(seal, name, size) {
-  return { type: 'extrafemi-seal-sidecar', version: 1, file: String(name), size, seal: seal.jws, verify: `https://seal.extrafemi.com/v/${seal.id}` };
+  return { type: 'extrafemi-seal-sidecar', version: 1, file: String(name), size, seal: seal.jws, ...(seal.pq ? { pq: seal.pq } : {}), verify: `https://seal.extrafemi.com/v/${seal.id}` };
 }
 
 // Checks a file against its sidecar certificate. Same result shape as scan().
-export async function scanSidecar(bytes, sidecar, { keys, lookup }) {
+export async function scanSidecar(bytes, sidecar, { keys, lookup, policy }) {
   if (!sidecar || sidecar.type !== 'extrafemi-seal-sidecar' || typeof sidecar.seal !== 'string') return { status: 'unreadable', message: 'That is not a seal certificate.' };
   const r = await resolveSeal({ v: VERSION_JWS, jws: sidecar.seal }, keys);
   if (r.status) return r;
@@ -513,7 +513,7 @@ export async function scanSidecar(bytes, sidecar, { keys, lookup }) {
   if (!checks.signature) return { status: 'altered', message: 'The signature does not match. The certificate was changed or forged.', seal, checks };
   checks.content = (await sha256Hex(bytes)) === seal.h;
   if (!checks.content) return { status: 'altered', message: 'This file is not the one the certificate was made for. It was changed, or it is a different file.', seal, checks };
-  return finish(seal, checks, lookup, '');
+  return finish(seal, checks, lookup, '', { keys, pq: typeof sidecar.pq === 'string' ? sidecar.pq : undefined, policy });
 }
 
 // Finds the file seal appended to a PDF, or null.
@@ -524,12 +524,12 @@ export function readFileSeal(bytes) {
   const m = /^[A-Za-z0-9_-]+/.exec(text.slice(at + FILE_MARK.length, at + FILE_MARK.length + 400000));
   if (!m) return null;
   try {
-    const { seal, len } = JSON.parse(dec.decode(unb64u(m[0])));
-    return { seal, len, token: m[0], at };
+    const { seal, len, pq } = JSON.parse(dec.decode(unb64u(m[0])));
+    return { seal, len, pq: typeof pq === 'string' ? pq : undefined, token: m[0], at };
   } catch { return { seal: null, len: 0, token: m[0], at }; }
 }
 
-async function scanFileSeal(bytes, found, { keys, lookup }) {
+async function scanFileSeal(bytes, found, { keys, lookup, policy }) {
   const { len } = found;
   const r = await resolveSeal(found.seal, keys);
   if (r.status) return r;
@@ -546,11 +546,19 @@ async function scanFileSeal(bytes, found, { keys, lookup }) {
   const added = eof >= 0 && text.slice(eof + 5).trim().length > 0;
   const stamps = await readDocTimeStamps(bytes);
   const stampNote = stamps.length ? (stamps.every((x) => x.ok) ? ` It also carries a document time stamp from ${stamps[0].genTime}.` : ' It carries a document time stamp that does not match the file.') : '';
-  const res = await finish(seal, checks, lookup, (added && !stamps.length ? ' It was added to after it was sealed (a note, a signature or a form field), but nothing sealed was changed.' : '') + stampNote);
+  const res = await finish(seal, checks, lookup, (added && !stamps.length ? ' It was added to after it was sealed (a note, a signature or a form field), but nothing sealed was changed.' : '') + stampNote, { keys, pq: found.pq, policy });
   return stamps.length ? { ...res, timestamps: stamps } : res;
 }
 
-async function finish(seal, checks, lookup, extraNote = '') {
+// Post quantum signature: valid, absent, invalid or unknown-key. Loaded only when a seal carries one (the module is bundled apart).
+async function assessPq(seal, ctx) {
+  if (!ctx || !ctx.pq) return 'absent';
+  let m;
+  try { m = await import('./pq.js'); } catch { return 'unchecked'; }
+  return m.assessSealPq(seal.jws, ctx.pq, ctx.keys).state;
+}
+
+async function finish(seal, checks, lookup, extraNote = '', ctx = null) {
   if (lookup) {
     try {
       const r = await lookup(seal.p, seal.id);
@@ -562,16 +570,29 @@ async function finish(seal, checks, lookup, extraNote = '') {
       }
     } catch { /* offline: the signature and content checks still stand */ }
   }
+  checks.pq = await assessPq(seal, ctx);
+  if (checks.pq === 'invalid') return { status: 'altered', message: 'The post quantum signature does not match. The seal was changed or forged.', seal, checks, record: checks.record };
+  // The break date rule. If the keys document declares a date after which the classical signature alone is no longer trusted,
+  // a seal needs either a valid post quantum signature or proof it was logged and anchored (by hashes, which a break of the
+  // signature algorithms does not touch) before that date. A forger cannot go back and put an entry into an anchored log.
+  const until = ctx && ctx.policy && ctx.policy.classicalTrustedUntil ? Date.parse(ctx.policy.classicalTrustedUntil) : null;
+  if (until && checks.pq !== 'valid') {
+    const a = checks.record && checks.record.anchored;
+    const before = !!(a && Number.isFinite(Date.parse(a.at)) && Date.parse(a.at) < until);
+    checks.anchoredBeforeBreak = before;
+    if (!before) return { status: 'classical-only', message: 'This seal is signed only with an algorithm that may now be breakable, and there is no proof it was logged before ' + new Date(until).toISOString().slice(0, 10) + '. Treat it as unverified.', seal, checks, record: checks.record };
+  }
   const note = checks.registry === 'unregistered' ? ' The registry has no record of it, so treat it with care.' : checks.registry === 'unchecked' ? ' The registry could not be reached.' : '';
-  return { status: 'genuine', message: 'The seal is genuine and the sealed content is unchanged.' + extraNote + note, seal, checks, record: checks.record };
+  const pqNote = checks.pq === 'valid' ? ' It also carries a valid post quantum signature.' : '';
+  return { status: 'genuine', message: 'The seal is genuine and the sealed content is unchanged.' + extraNote + pqNote + note, seal, checks, record: checks.record };
 }
 
 // ---- scanning ----
 // keys: [{ kid, jwk }] the published public keys. lookup(p, id) -> {registered, h, revoked} | null.
-// status: genuine | altered | revoked | unknown-key | no-seal | unreadable
-export async function scan(pdfBytes, { PDFLib, keys, lookup }) {
+// status: genuine | altered | revoked | unknown-key | classical-only | no-seal | unreadable
+export async function scan(pdfBytes, { PDFLib, keys, lookup, policy }) {
   const filed = readFileSeal(pdfBytes);
-  if (filed) return scanFileSeal(pdfBytes, filed, { keys, lookup });
+  if (filed) return scanFileSeal(pdfBytes, filed, { keys, lookup, policy });
   let got;
   try { got = await read(pdfBytes, PDFLib); } catch { return { status: 'unreadable', message: 'This file could not be read as a PDF.' }; }
   if (!got) return { status: 'no-seal', message: 'This document has no Extrafemi seal.' };

@@ -26,7 +26,7 @@ it needs an action in a dashboard that code cannot do.
 |---|---|---|
 | RFC 6962 / RFC 9162 (Merkle log, inclusion and consistency proofs) | Done | `lib/merkle.js`, `src/log.mjs`; all proofs tested against a reference tree |
 | C2SP signed note + tlog checkpoint | Done | `/log/checkpoint`, `lib/note.js` |
-| RFC 3161 (time stamps) | Done | two authorities per daily checkpoint; request is byte identical to OpenSSL's |
+| RFC 3161 (time stamps) | Done | three authorities per daily checkpoint (FreeTSA and DigiCert use RSA; Sigstore uses ECDSA only); request is byte identical to OpenSSL's |
 | OpenTimestamps (Bitcoin) | Done | daily `.ots`; becomes final after calendar confirmation (`ots upgrade`) |
 | Witness cosigning (C2SP tlog-witness, tlog-cosignature) | Done in code | `witness/` Worker, client in `src/witness.mjs`, `lib/cosign.js`; tested against itself, not third party software. Needs independent operators to be worth much (see `witness/README.md`) |
 | PAdES document time stamp (ETSI EN 319 142) | Done | `addDocTimeStamp` in `lib/seal.js`; verified by OpenSSL (token and DigiCert chain) on 4 PDF makers; not yet opened in Acrobat |
@@ -42,7 +42,7 @@ it needs an action in a dashboard that code cannot do.
 | OpenSSF Scorecard workflow, Dependabot, CI | Done in repo | active once the repo is on GitHub |
 | OpenSSF Best Practices badge | You | register at https://www.bestpractices.dev and answer the questionnaire |
 | OWASP ASVS 4.0.3 | Self assessed, all requirements | `docs/asvs.md`: no requirement is marked not met; ten Level 1 items are partly met. Passkeys are offered, but emailed codes remain the default way in. Not independently verified, no penetration test |
-| W3C WebAuthn Level 2 (passkeys) | Done in code | `src/passkeys.mjs`; ES256, EdDSA, RS256; user verification required; tested with a software authenticator (`test/passkey.test.mjs`), not yet with real devices |
+| W3C WebAuthn Level 2 (passkeys) | Done in code | `src/passkeys.mjs`; ES256 and EdDSA (RS256 dropped); user verification required; tested with a software authenticator (`test/passkey.test.mjs`), not yet with real devices |
 | Trusted publishing (npm and PyPI, OIDC) | Done in the workflow | `.github/workflows/release.yml`; no publishing token is stored; needs the settings in `docs/supply-chain.md` |
 | GitHub Actions pinned to commit hashes, Dependabot cooldown | Done | all workflows; `.github/dependabot.yml` |
 | CSA STAR Level 1 (free self assessment) | You | fill in the CAIQ at https://cloudsecurityalliance.org/star |

@@ -8,13 +8,16 @@ import { checkpointBody, signNote } from '../lib/note.js';
 import { unb64u } from '../lib/seal.js';
 import { buildRequest, readResponse } from '../lib/tsr.js';
 import { submit as submitOts, upgrade as upgradeOts } from '../lib/ots.js';
-import { logSigner } from './keys.mjs';
+import { logSigner, pqSealSigner, slhSigner } from './keys.mjs';
+import { pqNoteLine, ALG_ML, ALG_SLH } from '../lib/pq.js';
 import { cosignCheckpoint } from './witness.mjs';
 
 export const ORIGIN = 'seal.extrafemi.com/log';
 export { logSigner };
 export const NAME = 'seal.extrafemi.com';
-const TSAS = [{ name: 'freetsa.org', url: 'https://freetsa.org/tsr' }, { name: 'digicert', url: 'http://timestamp.digicert.com' }];
+// FreeTSA and DigiCert sign with RSA. Sigstore's public time stamp authority signs with ECDSA only (checked against its answers), so a
+// break of RSA alone does not take all three. OpenTimestamps (Bitcoin) rests on hashes, not signatures.
+const TSAS = [{ name: 'freetsa.org', url: 'https://freetsa.org/tsr' }, { name: 'digicert', url: 'http://timestamp.digicert.com' }, { name: 'sigstore', url: 'https://timestamp.sigstore.dev/api/v1/timestamp' }];
 const b64 = (u8) => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
@@ -123,6 +126,12 @@ export async function ensureDaily(env, ctx) {
       await anchor(env, day, cp.body);
       const lines = await cosignCheckpoint(env, cp);
       if (lines.length) await env.DB.prepare('UPDATE checkpoints SET cosigs = ?2 WHERE day = ?1').bind(day, lines.join('\n') + '\n').run();
+      // post quantum signatures on the day's checkpoint: ML-DSA, and the hash based SLH-DSA backup when switched on
+      let pq = '';
+      const ml = pqSealSigner(env), slh = slhSigner(env);
+      if (ml) pq += await pqNoteLine(ALG_ML, NAME, ml.secret, ml.pub, cp.body);
+      if (slh) pq += await pqNoteLine(ALG_SLH, NAME, slh.secret, slh.pub, cp.body);
+      if (pq) await env.DB.prepare('UPDATE checkpoints SET pq = ?2 WHERE day = ?1').bind(day, pq).run();
     })();
     if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
   } catch (e) { console.error('daily checkpoint failed', e && e.message); }
