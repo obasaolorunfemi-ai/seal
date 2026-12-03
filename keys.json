@@ -7,6 +7,17 @@
         "kty": "OKP",
         "crv": "Ed25519",
         "x": "lvOOBXcwN_2annLVBeEZAvFZcwQNNUztUa4S10Dwbgs"
+      },
+      "purpose": "seal"
+    },
+    {
+      "kid": "log1",
+      "alg": "Ed25519",
+      "purpose": "log",
+      "jwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "rcTYCfjD-zueDSRsZEU6J4eFxUQI2R-iNLfIxSSnG1k"
       }
     }
   ]

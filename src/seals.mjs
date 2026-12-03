@@ -3,7 +3,7 @@
 //   people sign in with their email and seal their own files (the fingerprint is made in the browser, the file never arrives).
 import { signSeal3, sealFromJws, PRODUCTS } from '../lib/seal.js';
 import { appendStatements, ensureDaily } from './log.mjs';
-import KEYS from '../keys.json';
+import { activeSealKid } from './keys.mjs';
 import { json, readJson, sameSiteJson, cleanText, CORS } from './http.mjs';
 import { init } from './db.mjs';
 import { userFrom, maskEmail } from './accounts.mjs';
@@ -14,7 +14,7 @@ const ID_RE = /^[A-Za-z0-9:_.-]{3,80}$/;
 const HASH_RE = /^[a-f0-9]{64}$/;
 const FREE_PER_DAY = (env) => (Number(env.USER_DAILY_LIMIT) > 0 ? Number(env.USER_DAILY_LIMIT) : 20);
 const PRODUCT_PER_DAY = (env) => (Number(env.DAILY_SIGN_LIMIT) > 0 ? Number(env.DAILY_SIGN_LIMIT) : 5000);
-const activeKid = (env) => env.ACTIVE_KID || KEYS.keys[KEYS.keys.length - 1].kid;
+const activeKid = (env) => activeSealKid(env);
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const newUserId = () => 'S-' + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => BASE32[b % 32]).join('');
 

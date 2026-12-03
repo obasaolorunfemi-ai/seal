@@ -2,6 +2,7 @@
 // credential (VC JOSE COSE), a signed list of withdrawn seals, the transparency log endpoints, and
 // security.txt (RFC 9116).
 import KEYS from '../keys.json';
+import { activeSealKid, logSigner } from './keys.mjs';
 import { signJws, canonicalize, ISSUER, unb64u } from '../lib/seal.js';
 import { json, CORS } from './http.mjs';
 import { init } from './db.mjs';
@@ -14,13 +15,14 @@ const SITE = 'https://seal.extrafemi.com';
 const ID_RE = /^[A-Za-z0-9:_.-]{3,80}$/;
 const text = (body, type = 'text/plain; charset=utf-8', extra) => new Response(body, { headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', ...CORS, ...(extra || {}) } });
 
-export const jwks = () => json(200, { keys: KEYS.keys.map((k) => ({ ...k.jwk, kid: k.kid, use: 'sig', alg: 'EdDSA' })) }, { ...PUBLIC, 'Cache-Control': 'public, max-age=3600' });
+export const jwks = () => json(200, { keys: KEYS.keys.map((k) => ({ ...k.jwk, kid: k.kid, use: 'sig', alg: 'EdDSA', purpose: k.purpose || 'seal', ...(k.notAfter ? { notAfter: k.notAfter } : {}) })) }, { ...PUBLIC, 'Cache-Control': 'public, max-age=3600' });
 
 export const didDocument = () => json(200, {
   '@context': ['https://www.w3.org/ns/did/v1', 'https://w3id.org/security/suites/jws-2020/v1'],
   id: ISSUER,
   verificationMethod: KEYS.keys.map((k) => ({ id: `${ISSUER}#${k.kid}`, type: 'JsonWebKey2020', controller: ISSUER, publicKeyJwk: k.jwk })),
-  assertionMethod: KEYS.keys.map((k) => `${ISSUER}#${k.kid}`),
+  // only seal keys may assert; the log key signs transparency log checkpoints and appears as a verification method only
+  assertionMethod: KEYS.keys.filter((k) => (k.purpose || 'seal') === 'seal' && !k.notAfter).map((k) => `${ISSUER}#${k.kid}`),
 }, { ...PUBLIC, 'Content-Type': 'application/did+json' });
 
 export function securityTxt() {
@@ -54,7 +56,7 @@ export async function credential(url, env) {
     credentialSubject: { id: `urn:sha256:${rec.h}`, sealId: rec.id, sealedBy: rec.p === 'user' ? rec.by : rec.p, ...(rec.title ? { title: rec.title } : {}), ...(rec.domains.length ? { verifiedDomains: rec.domains } : {}) },
     credentialStatus: { type: 'SealRevocationList', id: `${SITE}/v1/revoked`, statusPurpose: 'revocation' },
   };
-  const kid = env.ACTIVE_KID || KEYS.keys[KEYS.keys.length - 1].kid;
+  const kid = activeSealKid(env);
   const jwt = await signJws({ kid, typ: 'vc+jwt', cty: 'vc' }, vc, env.SEAL_PRIVATE_KEY);
   return json(200, { credential: jwt, vc, revoked: rec.revoked }, CORS);
 }
@@ -64,7 +66,7 @@ export async function revoked(env) {
   await init(env.DB);
   if (!env.SEAL_PRIVATE_KEY) return json(503, { error: 'Signing is not set up.' }, CORS);
   const rows = ((await env.DB.prepare('SELECT p, id FROM seals WHERE revoked = 1 ORDER BY t DESC LIMIT 5000').all()).results || []).map((r) => `${r.p}:${r.id}`);
-  const kid = env.ACTIVE_KID || KEYS.keys[KEYS.keys.length - 1].kid;
+  const kid = activeSealKid(env);
   const jws = await signJws({ kid, typ: 'application/seal-revocations+jws' }, { v: 1, iss: ISSUER, iat: Math.floor(Date.now() / 1000), revoked: rows }, env.SEAL_PRIVATE_KEY);
   return text(jws, 'application/jose; charset=utf-8', { 'Cache-Control': 'public, max-age=300' });
 }
@@ -75,6 +77,7 @@ export async function logRoutes(request, env, url, path, ctx) {
   if (!env.SEAL_PRIVATE_KEY) return json(503, { error: 'Signing is not set up.' }, CORS);
   await ensureDaily(env, ctx);
 
+  if (path === '/log/key') { const s = await logSigner(env); return json(200, { name: 'seal.extrafemi.com', kid: s.kid, purpose: s.purpose, publicKey: btoa(String.fromCharCode(...s.pub)) }, PUBLIC); }
   if (path === '/log/checkpoint') return text((await currentCheckpoint(env)).note, 'text/plain; charset=utf-8', { 'Cache-Control': 'no-store' });
 
   if (path === '/v1/log/proof') {

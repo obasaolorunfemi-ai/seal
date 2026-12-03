@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Extrafemi Seal: a signed seal hidden inside a document, a Worker that issues them, and a page that scans them. Used by Fieldstone, Whetstone, Inkstone and SignSecure.",
   "scripts": {
-    "test": "node test/seal.test.mjs && node test/file.test.mjs && node test/formats.test.mjs && node test/standards.test.mjs && node test/cli.test.mjs && node test/stamp.test.mjs && node test/pades.test.mjs",
+    "test": "node test/seal.test.mjs && node test/file.test.mjs && node test/formats.test.mjs && node test/standards.test.mjs && node test/keys.test.mjs && node test/cli.test.mjs && node test/stamp.test.mjs && node test/pades.test.mjs",
     "dev": "node scripts/sync.mjs && wrangler dev",
     "deploy": "node scripts/sync.mjs && wrangler deploy",
     "keygen": "node scripts/keygen.mjs",

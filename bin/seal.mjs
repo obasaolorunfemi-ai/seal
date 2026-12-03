@@ -62,7 +62,8 @@ if (cmd === 'hash' && target) {
   if (!d.checkpoint) { console.log('NO CHECKPOINT for ' + day); process.exit(1); }
   const keys = await loadKeys();
   const note = d.cosignedNote || d.checkpoint;
-  const log = await verifyNote(d.checkpoint, 'seal.extrafemi.com', unb64u(keys[keys.length - 1].jwk.x));
+  const lk = await (await fetch(`${SITE}/log/key`)).json();   // pin this key yourself if you do not want to trust the site to name it
+  const log = await verifyNote(d.checkpoint, lk.name, Uint8Array.from(atob(lk.publicKey), (ch) => ch.charCodeAt(0)));
   console.log(log ? `LOG SIGNATURE VALID: size ${log.size}, root ${log.root}` : 'LOG SIGNATURE NOT VALID');
   const ws = (await (await fetch(`${SITE}/log/witnesses`)).json()).witnesses.map((w) => ({ name: w.name, pub: Uint8Array.from(atob(w.publicKey), (c) => c.charCodeAt(0)) }));
   const co = await verifyCosignatures(note, ws);

@@ -31,7 +31,7 @@ async function handle(request, env, ctx) {
     if (path === '/.well-known/security.txt') return securityTxt();
     if (path === '/v1/credential' && request.method === 'GET') return credential(url, env);
     if (path === '/v1/revoked' && request.method === 'GET') return revoked(env);
-    if (path === '/log/checkpoint' || path.startsWith('/log/daily') || path === '/log/witnesses' || path === '/v1/log/proof' || path === '/v1/log/consistency') return logRoutes(request, env, url, path, ctx);
+    if (path === '/log/checkpoint' || path === '/log/key' || path.startsWith('/log/daily') || path === '/log/witnesses' || path === '/v1/log/proof' || path === '/v1/log/consistency') return logRoutes(request, env, url, path, ctx);
     if (path === '/.well-known/seal-keys.json') return json(200, KEYS, { ...CORS, 'Cache-Control': 'public, max-age=3600' });
 
     if (path === '/v1/lookup' && request.method === 'GET') return lookup(url, env);

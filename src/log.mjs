@@ -8,10 +8,11 @@ import { checkpointBody, signNote } from '../lib/note.js';
 import { unb64u } from '../lib/seal.js';
 import { buildRequest, readResponse } from '../lib/tsr.js';
 import { submit as submitOts } from '../lib/ots.js';
-import KEYS from '../keys.json';
+import { logSigner } from './keys.mjs';
 import { cosignCheckpoint } from './witness.mjs';
 
 export const ORIGIN = 'seal.extrafemi.com/log';
+export { logSigner };
 export const NAME = 'seal.extrafemi.com';
 const TSAS = [{ name: 'freetsa.org', url: 'https://freetsa.org/tsr' }, { name: 'digicert', url: 'http://timestamp.digicert.com' }];
 const b64 = (u8) => { let s = ''; for (const b of u8) s += String.fromCharCode(b); return btoa(s); };
@@ -42,9 +43,8 @@ export async function appendStatements(env, jws) {
 export const rootAt = async (env, size) => (size === 0 ? emptyRoot() : rangeHash(0, size, nodeReader(env)));
 
 async function signingKeys(env) {
-  const priv = await crypto.subtle.importKey('pkcs8', unb64u(env.SEAL_PRIVATE_KEY), { name: 'Ed25519' }, false, ['sign']);
-  const k = KEYS.keys[KEYS.keys.length - 1];
-  return { priv, pub: unb64u(k.jwk.x) };
+  const s = await logSigner(env);
+  return { priv: s.privateKey, pub: s.pub };
 }
 
 // The current checkpoint as a signed note.
