@@ -1,0 +1,122 @@
+// Sign in by emailed code, and the signed cookie that keeps a person signed in.
+// Needs AUTH_SECRET (32+ random characters). RESEND_API_KEY and MAIL_FROM send the code.
+import { json, readJson, sameSiteJson, clientIp } from './http.mjs';
+import { init } from './db.mjs';
+
+const COOKIE = 'seal_session';
+const DAYS = 30, CODE_MIN = 10, MAX_TRIES = 5;
+const enc = new TextEncoder();
+
+const secret = (env) => (env.AUTH_SECRET && env.AUTH_SECRET.length >= 32 ? env.AUTH_SECRET : null);
+async function hmac(env, data) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const b64 = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unb64 = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+function safeEq(a, b) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+
+export const normaliseEmail = (e) => String(e || '').trim().toLowerCase();
+export const validEmail = (e) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+export const maskEmail = (e) => { const [l, d] = e.split('@'); return `${l[0]}***@${d}`; };
+export const accountId = async (env, email) => (await hmac(env, 'uid:' + email)).slice(0, 24);
+
+export async function userFrom(request, env) {
+  if (!secret(env)) return null;
+  const raw = request.headers.get('cookie') || '';
+  const m = raw.split(/;\s*/).find((c) => c.startsWith(COOKIE + '='));
+  if (!m) return null;
+  const [body, sig] = m.slice(COOKIE.length + 1).split('.');
+  if (!body || !sig || !safeEq(sig, await hmac(env, 'sess:' + body))) return null;
+  try {
+    const d = JSON.parse(unb64(body));
+    if (!d.u || !d.e || !(d.x > Date.now())) return null;
+    return { id: d.u, email: d.e };
+  } catch { return null; }
+}
+
+const cookieFor = async (env, id, email) => {
+  const body = b64(JSON.stringify({ u: id, e: email, x: Date.now() + DAYS * 864e5 }));
+  return `${COOKIE}=${body}.${await hmac(env, 'sess:' + body)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DAYS * 86400}`;
+};
+const clearCookie = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+
+// per hour counters in D1, one atomic statement
+export async function overLimit(env, kind, id, max, windowMs = 3.6e6) {
+  const now = Date.now();
+  const k = `${kind}:${(await hmac(env, 'rl:' + id)).slice(0, 20)}:${Math.floor(now / windowMs)}`;
+  const r = await env.DB.prepare('INSERT INTO rate (k, n, exp) VALUES (?1, 1, ?2) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n').bind(k, now + windowMs * 2).first();
+  if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM rate WHERE exp < ?1').bind(now).run();
+  return r.n > max;
+}
+
+async function sendCode(env, email, code) {
+  if (env.MAIL_MOCK === '1') { (globalThis.__mail = globalThis.__mail || []).push({ email, code }); return true; }
+  if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
+  const text = `Your Extrafemi Seal code is ${code}.\n\nIt works for ${CODE_MIN} minutes. If you did not ask for it, you can ignore this email.`;
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: env.MAIL_FROM, to: [email], subject: 'Your Extrafemi Seal code', text }),
+    });
+    if (!r.ok) console.error('MAIL SEND FAILED', r.status);
+    return r.ok;
+  } catch { return false; }
+}
+
+export async function handleAuth(request, env, path) {
+  if (!secret(env)) return json(503, { error: 'Accounts are not set up yet.' });
+  await init(env.DB);
+  if (path === '/v1/me') {
+    const u = await userFrom(request, env);
+    return u ? json(200, { email: u.email }) : json(401, { error: 'Not signed in.' });
+  }
+  if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
+  if (!sameSiteJson(request)) return json(403, { error: 'Not allowed.' });
+  const body = await readJson(request);
+  if (!body) return json(400, { error: 'Bad request.' });
+
+  if (path === '/v1/auth/request') {
+    const email = normaliseEmail(body.email);
+    if (!validEmail(email)) return json(400, { error: 'Enter a valid email address.' });
+    if ((await overLimit(env, 'mail-ip', clientIp(request), 20)) || (await overLimit(env, 'mail-addr', email, 5))) return json(429, { error: 'Too many codes asked for. Try again in an hour.' });
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+    const key = await accountId(env, email);
+    await env.DB.prepare('INSERT INTO codes (k, h, exp, tries) VALUES (?1, ?2, ?3, 0) ON CONFLICT(k) DO UPDATE SET h = ?2, exp = ?3, tries = 0')
+      .bind(key, await hmac(env, `code:${email}:${code}`), Date.now() + CODE_MIN * 6e4).run();
+    return (await sendCode(env, email, code)) ? json(200, { ok: true }) : json(503, { error: 'The email could not be sent. Try again in a moment.' });
+  }
+
+  if (path === '/v1/auth/verify') {
+    const email = normaliseEmail(body.email);
+    const code = String(body.code || '').trim();
+    if (!validEmail(email) || !/^\d{6}$/.test(code)) return json(400, { error: 'Enter the 6 digit code.' });
+    if (await overLimit(env, 'verify-ip', clientIp(request), 60)) return json(429, { error: 'Too many tries. Try again in an hour.' });
+    const id = await accountId(env, email);
+    const rec = await env.DB.prepare('SELECT h, exp, tries FROM codes WHERE k = ?1').bind(id).first();
+    if (!rec || rec.exp < Date.now()) return json(400, { error: 'That code is wrong or has expired.' });
+    if (rec.tries >= MAX_TRIES) { await env.DB.prepare('DELETE FROM codes WHERE k = ?1').bind(id).run(); return json(429, { error: 'Too many wrong codes. Ask for a new code.' }); }
+    if (!safeEq(rec.h, await hmac(env, `code:${email}:${code}`))) {
+      await env.DB.prepare('UPDATE codes SET tries = tries + 1 WHERE k = ?1').bind(id).run();
+      return json(rec.tries + 1 >= MAX_TRIES ? 429 : 400, { error: rec.tries + 1 >= MAX_TRIES ? 'Too many wrong codes. Ask for a new code.' : 'That code is wrong or has expired.' });
+    }
+    await env.DB.prepare('DELETE FROM codes WHERE k = ?1').bind(id).run();
+    await env.DB.prepare('INSERT OR IGNORE INTO accounts (id, email, created) VALUES (?1, ?2, ?3)').bind(id, email, new Date().toISOString()).run();
+    return json(200, { ok: true, email }, { 'Set-Cookie': await cookieFor(env, id, email) });
+  }
+
+  if (path === '/v1/auth/logout') return json(200, { ok: true }, { 'Set-Cookie': clearCookie });
+
+  if (path === '/v1/account/delete') {
+    const u = await userFrom(request, env);
+    if (!u) return json(401, { error: 'Not signed in.' });
+    // Seals stay in the registry (others may rely on them) but lose their title and their link to the account.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE seals SET title = '', acct = '' WHERE acct = ?1").bind(u.id),
+      env.DB.prepare('DELETE FROM domains WHERE acct = ?1').bind(u.id),
+      env.DB.prepare('DELETE FROM accounts WHERE id = ?1').bind(u.id),
+    ]);
+    return json(200, { ok: true }, { 'Set-Cookie': clearCookie });
+  }
+  return json(404, { error: 'Not found.' });
+}

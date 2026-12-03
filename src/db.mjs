@@ -1,0 +1,24 @@
+// The D1 tables. Created on first use. The seals table began as the products' registry, so the
+// columns added for people's seals are added to it if they are missing.
+let ready;
+export function init(db) {
+  if (ready) return ready;
+  ready = (async () => {
+    await db.batch([
+      db.prepare('CREATE TABLE IF NOT EXISTS seals (p TEXT NOT NULL, id TEXT NOT NULL, h TEXT NOT NULL, t TEXT NOT NULL, kid TEXT NOT NULL, sig TEXT NOT NULL, revoked INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (p, id))'),
+      db.prepare('CREATE TABLE IF NOT EXISTS usage (day TEXT NOT NULL, p TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, p))'),
+      db.prepare('CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL, created TEXT NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS codes (k TEXT PRIMARY KEY, h TEXT NOT NULL, exp INTEGER NOT NULL, tries INTEGER NOT NULL DEFAULT 0)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS rate (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS domains (acct TEXT NOT NULL, domain TEXT NOT NULL, token TEXT NOT NULL, verified TEXT, PRIMARY KEY (acct, domain))'),
+    ]);
+    for (const col of ["v INTEGER NOT NULL DEFAULT 1", "by TEXT NOT NULL DEFAULT ''", "k TEXT NOT NULL DEFAULT 'payload'", "title TEXT NOT NULL DEFAULT ''", "acct TEXT NOT NULL DEFAULT ''"]) {
+      try { await db.prepare(`ALTER TABLE seals ADD COLUMN ${col}`).run(); } catch { /* already there */ }
+    }
+    await db.batch([
+      db.prepare('CREATE INDEX IF NOT EXISTS seals_h ON seals (h)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS seals_acct ON seals (acct, t)'),
+    ]);
+  })();
+  return ready;
+}

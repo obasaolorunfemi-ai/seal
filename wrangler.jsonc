@@ -19,6 +19,8 @@
 		"not_found_handling": "404-page",
 		"run_worker_first": [
 			"/v1/*",
+			"/v/*",
+			"/__dev/*",
 			"/.well-known/*"
 		]
 	},

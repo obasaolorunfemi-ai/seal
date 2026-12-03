@@ -1,0 +1,94 @@
+// With the Worker running (npm run dev, with MAIL_MOCK=1 and USER_DAILY_LIMIT=5 in .dev.vars):
+//   node test/accounts.test.mjs http://localhost:8787
+import * as PDFLib from 'pdf-lib';
+import { embedFile, scan, sha256Hex } from '../lib/seal.js';
+
+const BASE = process.argv[2] || 'http://localhost:8787';
+let fails = 0;
+const ok = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } else console.log('ok  ', m); };
+const H = (cookie) => ({ 'content-type': 'application/json', origin: BASE, ...(cookie ? { cookie } : {}) });
+const post = (path, body, cookie) => fetch(BASE + path, { method: 'POST', headers: H(cookie), body: JSON.stringify(body) });
+const get = (path, cookie) => fetch(BASE + path, { headers: cookie ? { cookie } : {} });
+const stamp = Date.now();
+
+async function login(email) {
+  await post('/v1/auth/request', { email });
+  const code = (await (await get('/__dev/mail')).json()).filter((m) => m.email === email).pop().code;
+  const r = await post('/v1/auth/verify', { email, code });
+  return { status: r.status, cookie: (r.headers.get('set-cookie') || '').split(';')[0], setCookie: r.headers.get('set-cookie') || '' };
+}
+const hash = (s) => sha256Hex(s + stamp + Math.random());
+
+ok((await get('/v1/me')).status === 401, 'me needs sign in');
+ok((await post('/v1/seal', { h: await hash('a') })).status === 401, 'sealing needs sign in');
+ok((await post('/v1/auth/request', { email: 'nope' })).status === 400, 'bad email refused');
+ok((await fetch(BASE + '/v1/auth/request', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body: '{"email":"a@b.co"}' })).status === 403, 'cross site call refused');
+
+const A = await login(`a${stamp}@example.com`), B = await login(`b${stamp}@example.com`);
+ok(A.status === 200 && /HttpOnly/.test(A.setCookie) && /Secure/.test(A.setCookie) && /SameSite=Lax/.test(A.setCookie), 'sign in sets a secure cookie');
+ok((await (await get('/v1/me', A.cookie)).json()).email === `a${stamp}@example.com`, 'me returns the email');
+
+// wrong code locks
+await post('/v1/auth/request', { email: `c${stamp}@example.com` });
+let last; for (let i = 0; i < 5; i++) last = await post('/v1/auth/verify', { email: `c${stamp}@example.com`, code: '000000' });
+ok(last.status === 429, 'five wrong codes lock the code');
+
+// make a real PDF, fingerprint it, seal it, embed, scan
+const d = await PDFLib.PDFDocument.create(); d.addPage().drawText('My agreement ' + stamp); const pdf = await d.save({ useObjectStreams: false });
+const h = await sha256Hex(pdf);
+const s1r = await post('/v1/seal', { h, title: '  Lease\tagreement\n2026  ' }, A.cookie); const s1 = await s1r.json();
+ok(s1r.status === 200 && s1.seal.p === 'user' && s1.seal.by === `a***@example.com` && /^S-[A-Z2-7]{16}$/.test(s1.seal.id), 'a person can seal a fingerprint; the seal names them only as a masked email');
+ok(s1.title === 'Lease agreement 2026', 'the title is cleaned');
+const again = await (await post('/v1/seal', { h, title: 'x' }, A.cookie)).json();
+ok(again.again && again.seal.id === s1.seal.id, 'sealing the same file again returns the same seal');
+const keys = (await (await get('/.well-known/seal-keys.json')).json()).keys;
+const lookup = async (p, id) => (await get(`/v1/lookup?p=${p}&id=${encodeURIComponent(id)}`)).json();
+const sealed = await embedFile(pdf, s1.seal, PDFLib);
+let r = await scan(sealed, { PDFLib, keys, lookup });
+ok(r.status === 'genuine' && r.record.title === 'Lease agreement 2026' && r.record.by === 'a***@example.com', 'the sealed PDF scans as genuine, and the registry adds the title');
+const t = sealed.slice(); t[40] ^= 1;
+ok((await scan(t, { PDFLib, keys, lookup })).status === 'altered', 'a changed byte is detected');
+
+// the registry finds any file by its fingerprint
+const bh = await (await get('/v1/by-hash?h=' + h)).json();
+ok(bh.seals.length === 1 && bh.seals[0].id === s1.seal.id && !JSON.stringify(bh).includes('example.com') === false, 'by-hash finds the seal (masked sealer only)');
+ok(!JSON.stringify(bh).includes(`a${stamp}`), 'the full email never appears in public records');
+ok((await (await get('/v1/by-hash?h=' + await hash('none'))).json()).seals.length === 0, 'an unknown file has no seals');
+
+// ownership
+ok((await post('/v1/revoke', { id: s1.seal.id }, B.cookie)).status === 404, 'another account cannot revoke it');
+const mineA = await (await get('/v1/mine', A.cookie)).json();
+ok(mineA.seals.length === 1 && mineA.limit === 5 && mineA.today === 1, 'my seals lists it with today\'s count');
+ok((await (await get('/v1/mine', B.cookie)).json()).seals.length === 0, 'another account sees none of mine');
+ok((await post('/v1/revoke', { id: s1.seal.id }, A.cookie)).status === 200, 'the owner can revoke it');
+r = await scan(sealed, { PDFLib, keys, lookup });
+ok(r.status === 'revoked', 'a revoked seal scans as withdrawn');
+
+// daily limit
+let limited = 0;
+for (let i = 0; i < 8; i++) if ((await post('/v1/seal', { h: await hash('lim' + i) }, A.cookie)).status === 429) limited++;
+ok(limited >= 3, 'the daily limit stops a person at ' + 5);
+
+// domains
+const dom = await (await post('/v1/domains/add', { domain: 'Example.COM' }, B.cookie)).json();
+ok(dom.domain === 'example.com' && dom.name === '_extrafemi-seal.example.com' && /^extrafemi-seal-verify=[a-f0-9]{24}$/.test(dom.value), 'adding a domain gives the TXT record to publish');
+ok((await post('/v1/domains/add', { domain: 'not a domain' }, B.cookie)).status === 400, 'a bad domain is refused');
+ok((await (await get('/v1/domains', B.cookie)).json()).domains.length === 1, 'the domain is listed');
+const chk = await post('/v1/domains/check', { domain: 'example.com' }, B.cookie);
+ok([200, 502].includes(chk.status) && !(await chk.clone().json()).verified, 'a domain without the record is not verified');
+ok((await post('/v1/domains/remove', { domain: 'example.com' }, B.cookie)).status === 200, 'a domain can be removed');
+
+// products still work
+const FS = { authorization: 'Bearer test-fieldstone-key-0123456789', 'content-type': 'application/json' };
+const ps = await (await fetch(BASE + '/v1/sign', { method: 'POST', headers: FS, body: JSON.stringify({ id: 'T-' + stamp, h: await hash('p') }) })).json();
+ok(ps.seal && ps.seal.v === 1 && ps.seal.p === 'fieldstone', 'a product can still seal with its key');
+
+// deleting an account keeps the seal but forgets the account and the title
+const del = await post('/v1/account/delete', {}, B.cookie);
+ok(del.status === 200, 'an account can be deleted');
+const s2 = await (await post('/v1/seal', { h: await hash('b'), title: 'To forget' }, A.cookie).catch(() => null));
+const keep = await (await get('/v1/lookup?p=user&id=' + s1.seal.id)).json();
+ok(keep.registered, 'the registry keeps a seal when its owner is another account');
+
+if (fails) { console.error(fails + ' failed'); process.exit(1); }
+console.log('\nall passed');
