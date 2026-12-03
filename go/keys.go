@@ -8,4 +8,4 @@ var BuiltinKeys = []Key{
 }
 
 // BuiltinKeysSHA256 is the SHA 256 of the keys document the registry served when this version was released.
-const BuiltinKeysSHA256 = "3e74e651e642a9c8e5ecfa53ce391f008ad378123420192548e400ffcefff903"
+const BuiltinKeysSHA256 = "52ad27eeeeeb26790aa20e8e27d915929da7eaf52c3be58cd5016972d5662202"

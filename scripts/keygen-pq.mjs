@@ -15,6 +15,7 @@ for (const [kid, alg, purpose, secretName] of [['pq1', ALG_ML, 'seal-pq', 'PQ_PR
   doc.keys.push({ kid, alg, purpose, jwk: publicJwk(alg, g.pub) });
   console.log(`Made ${kid} (${alg}). Private key in .secrets/${secretName}.`);
 }
+// (PQ_PRIVATE_KEY is the 32 byte seed of the ML-DSA key, 43 characters, small enough for a Cloudflare secret.)
 // Policy: when set, a seal signed only by the classical algorithm must have been logged and anchored before this moment.
 if (!doc.policy) doc.policy = { classicalTrustedUntil: null };
 writeFileSync('keys.json', JSON.stringify(doc, null, 2) + '\n');

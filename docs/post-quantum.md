@@ -15,7 +15,8 @@ Seal signs with Ed25519 (elliptic curve), so it prepares anyway.
 | A time stamp authority that does not use RSA (Sigstore, ECDSA only) | `src/log.mjs` | always on |
 | RS256 (RSA) removed from passkeys | `src/passkeys.mjs` | always |
 
-Keys: `node scripts/keygen-pq.mjs` makes `pq1` and `slh1`, writes the private halves to `.secrets/` and the public halves into
+Keys: `node scripts/keygen-pq.mjs` makes `pq1` and `slh1`. `PQ_PRIVATE_KEY` is the 32 byte seed of the ML-DSA key (43 characters), because the full 4032 byte key is too big for a Cloudflare secret (limit 5.1 kB); the Worker rebuilds the key from the seed once per isolate (about a millisecond).
+It writes the private halves to `.secrets/` and the public halves into
 `keys.json`. Put them in the Worker with `npx wrangler secret put PQ_PRIVATE_KEY < .secrets/PQ_PRIVATE_KEY` (and `SLH_PRIVATE_KEY`).
 
 ## Cost (measured on a laptop, Node)
