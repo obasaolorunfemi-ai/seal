@@ -10,12 +10,12 @@ head='''<!doctype html>
 </head>
 <body>
 <header><div class="wrap bar"><a class="brand" href="/">Extrafemi <b>Seal</b></a>
-<nav class="nav" aria-label="Main"><a href="/">Check or seal a file</a><a href="/spec">Spec</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></div></header>
+<nav class="nav" aria-label="Main"><a href="/">Check or seal a file</a><a href="/spec">Spec</a><a href="/api">API</a><a href="/status">Status</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></div></header>
 <main class="wrap doc">
 <section class="hero"><p class="label"><span class="num">%(kicker)s</span></p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></section>
 %(body)s
 </main>
-<footer><div class="wrap inner"><p>Extrafemi Seal · <a href="/spec">Specification</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a></p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></footer>
+<footer><div class="wrap inner"><p>Extrafemi Seal · <a href="/spec">Specification</a> · <a href="/api">API</a> · <a href="/status">Status</a> · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a> · <a href="/security">Security</a></p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></footer>
 </body>
 </html>
 '''
@@ -160,6 +160,52 @@ body='''
 <h2 id="thanks">Thanks</h2>
 <p>Nobody yet. You could be first.</p>
 ''')
+
+pages['api']=dict(title='API guide',desc='Seal files and batches from your own code, check seals, and get told by webhook. With examples.',kicker='API guide · Version 1',h1='Seal from <em>your code.</em>',lede='You send a fingerprint, never the file. The full description is in <a href="/openapi.json">OpenAPI 3.1</a>; this page is the short version.',
+body='''
+<h2>1. Get a key</h2>
+<p>Sign in on the <a href="/">home page</a>, open For developers, and create an API key. It looks like <code>sk_</code> followed by 40 characters and is shown once. It acts as your account for sealing and batch sealing, nothing else, and you can revoke it at any time.</p>
+
+<h2>2. Seal a file</h2>
+<pre>H=$(shasum -a 256 contract.pdf | cut -d' ' -f1)
+curl -sS https://seal.extrafemi.com/v1/seal \\
+  -H "Authorization: Bearer $SEAL_KEY" -H "Content-Type: application/json" \\
+  -d "{\\"h\\":\\"$H\\",\\"title\\":\\"Contract 14\\"}"</pre>
+<p>The answer holds the seal (<code>seal.jws</code> is the signed token) and the place it took in the public log. To put the seal inside the file itself, use the library or the web page. For a plain file, keep the seal as a certificate: <code>{"type":"extrafemi-seal-sidecar","file":"contract.pdf","size":12345,"seal":"&lt;jws&gt;"}</code> saved as <code>contract.pdf.seal.json</code>.</p>
+
+<h2>3. Seal many things with one seal</h2>
+<p>For readings, records, log lines or files by the thousand, send up to 256 fingerprints (more on a paid plan). One seal covers the Merkle root, and each item comes back with a receipt.</p>
+<pre>curl -sS https://seal.extrafemi.com/v1/batch \\
+  -H "Authorization: Bearer $SEAL_KEY" -H "Content-Type: application/json" \\
+  -d '{"items":[{"h":"&lt;sha256&gt;","ref":"sensor-7/1"},{"h":"&lt;sha256&gt;","ref":"sensor-7/2"}],"title":"Cold room 7"}'</pre>
+<p>Keep each receipt with its item. Anyone can later check it offline, with only the public key:</p>
+<pre>import { verifyBatchReceipt } from "https://seal.extrafemi.com/batch.js";
+const keys = (await (await fetch("https://seal.extrafemi.com/.well-known/seal-keys.json")).json()).keys;
+const { ok } = await verifyBatchReceipt(receipt, keys);   // true if the item was in the sealed batch</pre>
+
+<h2>4. Check a file</h2>
+<pre>curl -sS "https://seal.extrafemi.com/v1/by-hash?h=$H"
+node bin/seal.mjs verify contract.pdf                      # the command line tool, from the repository
+node bin/seal.mjs verify photo.jpg --sidecar photo.jpg.seal.json</pre>
+<p>Checking is free, needs no key, and works without us: the seal is a standard JWS that any JOSE library verifies with the keys at <a href="/.well-known/jwks.json">/.well-known/jwks.json</a>.</p>
+
+<h2>5. Webhooks</h2>
+<p>Add an https address in For developers, and choose events: <code>seal.created</code>, <code>batch.created</code>, <code>seal.revoked</code>. Each delivery is a POST with a JSON body and a header <code>Seal-Signature: t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>, where the hex is HMAC SHA 256 of <code>t + "." + body</code> with your signing secret (shown once). Reject deliveries whose time is more than five minutes old. We try twice and keep the last 30 results.</p>
+<pre>import { createHmac, timingSafeEqual } from "node:crypto";
+function valid(header, body, secret) {
+  const [t, v] = header.split(",").map((x) =&gt; x.split("=")[1]);
+  if (Math.abs(Date.now() / 1000 - Number(t)) &gt; 300) return false;
+  const want = createHmac("sha256", secret).update(t + "." + body).digest("hex");
+  return v.length === want.length &amp;&amp; timingSafeEqual(Buffer.from(v), Buffer.from(want));
+}</pre>
+
+<h2>6. A visible QR code and a badge</h2>
+<p>Reserve an id (<code>POST /v1/seal/reserve</code>), print <code>https://seal.extrafemi.com/v/&lt;id&gt;</code> as a QR code on the file, fingerprint the finished file, then seal it with <code>{"h": ..., "id": ...}</code>. The library has <code>stampPdf</code> for PDFs. To show status on a web page: <code>&lt;script src="https://seal.extrafemi.com/badge.js" data-seal="S-XXXXXXXXXXXXXXXX"&gt;&lt;/script&gt;</code>, or use the image at <code>/badge/&lt;id&gt;.svg</code>.</p>
+
+<h2>Limits</h2>
+<p>20 seals a day per account (a batch counts as one), 256 items per batch, 5 API keys and 3 webhooks per account, request bodies up to 64 KB (1 MB for batches). Errors are JSON: <code>{"error": "..."}</code>.</p>
+''')
+
 import sys
 for name,p in pages.items():
     open(f'public/{name}.html','w').write(head%p)

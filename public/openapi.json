@@ -1,0 +1,2118 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Extrafemi Seal API",
+  "version": "1.0.0",
+  "summary": "Seal files and batches, check seals, read the public transparency log.",
+  "description": "Seals record that a file with a given SHA 256 fingerprint was sealed by someone, at a time, in a public log. Files are never uploaded: you send only the fingerprint. Checking is free and needs no account. See https://seal.extrafemi.com/spec for the formats.",
+  "license": {
+   "name": "MIT",
+   "identifier": "MIT"
+  },
+  "contact": {
+   "name": "Security reports",
+   "url": "https://seal.extrafemi.com/security"
+  }
+ },
+ "servers": [
+  {
+   "url": "https://seal.extrafemi.com"
+  }
+ ],
+ "tags": [
+  {
+   "name": "Check"
+  },
+  {
+   "name": "Seal"
+  },
+  {
+   "name": "Account"
+  },
+  {
+   "name": "Developer"
+  },
+  {
+   "name": "Log"
+  },
+  {
+   "name": "Keys"
+  }
+ ],
+ "paths": {
+  "/v1/lookup": {
+   "get": {
+    "summary": "Look up one seal",
+    "description": "What the registry holds for a seal id. Public.",
+    "tags": [
+     "Check"
+    ],
+    "responses": {
+     "200": {
+      "description": "The record, or registered: false",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Record"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "name": "p",
+      "in": "query",
+      "required": true,
+      "description": "user, or a product name",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "id",
+      "in": "query",
+      "required": true,
+      "description": "The seal id",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/by-hash": {
+   "get": {
+    "summary": "Find seals by file fingerprint",
+    "description": "Every seal over a file fingerprint, for any file type. Public.",
+    "tags": [
+     "Check"
+    ],
+    "responses": {
+     "200": {
+      "description": "Seals",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "seals": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Record"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "name": "h",
+      "in": "query",
+      "required": true,
+      "description": "SHA 256 fingerprint, 64 hex characters",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/seal": {
+   "post": {
+    "summary": "Seal a file fingerprint",
+    "description": "Seals the fingerprint of a file. Send the fingerprint only. Optionally use an id from /v1/seal/reserve. 20 seals a day per account.",
+    "tags": [
+     "Seal"
+    ],
+    "responses": {
+     "200": {
+      "description": "The seal",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SealResponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     },
+     {
+      "apiKey": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "h"
+        ],
+        "properties": {
+         "h": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "A lowercase hex SHA 256 fingerprint."
+         },
+         "title": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Optional and public."
+         },
+         "id": {
+          "type": "string",
+          "pattern": "^S-[A-Z2-7]{16}$",
+          "description": "A reserved id."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/seal/reserve": {
+   "post": {
+    "summary": "Reserve a seal id",
+    "description": "Reserves an id for an hour so it can be printed on a file (for example as a QR code) before the file is fingerprinted.",
+    "tags": [
+     "Seal"
+    ],
+    "responses": {
+     "200": {
+      "description": "The id",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "expires": {
+           "type": "string",
+           "format": "date-time"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     },
+     {
+      "apiKey": []
+     }
+    ]
+   }
+  },
+  "/v1/batch": {
+   "post": {
+    "summary": "Seal many items with one seal",
+    "description": "The seal covers the Merkle root of the items. Each item gets a receipt that proves it was in the batch. Up to 256 items on the free plan. Counts as one seal.",
+    "tags": [
+     "Seal"
+    ],
+    "responses": {
+     "200": {
+      "description": "The seal and a receipt per item",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BatchResponse"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     },
+     {
+      "apiKey": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "items"
+        ],
+        "properties": {
+         "items": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+           "type": "object",
+           "required": [
+            "h"
+           ],
+           "properties": {
+            "h": {
+             "type": "string",
+             "pattern": "^[a-f0-9]{64}$",
+             "description": "A lowercase hex SHA 256 fingerprint."
+            },
+            "ref": {
+             "type": "string",
+             "maxLength": 64,
+             "description": "Your own label for the item."
+            }
+           }
+          }
+         },
+         "title": {
+          "type": "string",
+          "maxLength": 80
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/revoke": {
+   "post": {
+    "summary": "Withdraw a seal",
+    "description": "Marks a seal withdrawn. People withdraw their own seals; a product key withdraws that product's seals.",
+    "tags": [
+     "Seal"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     },
+     {
+      "productKey": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "id"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/mine": {
+   "get": {
+    "summary": "Your seals",
+    "description": "The signed in account's seals and today's count.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "The list",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   }
+  },
+  "/v1/timestamp": {
+   "post": {
+    "summary": "Get an RFC 3161 time stamp",
+    "description": "Relays a digest to a public time stamping authority, for adding a PAdES document time stamp to a PDF.",
+    "tags": [
+     "Seal"
+    ],
+    "responses": {
+     "200": {
+      "description": "The response, base64",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "tsr": {
+           "type": "string",
+           "contentEncoding": "base64"
+          },
+          "tsa": {
+           "type": "string"
+          },
+          "genTime": {
+           "type": "string",
+           "format": "date-time"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     },
+     {
+      "productKey": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "d"
+        ],
+        "properties": {
+         "d": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "A lowercase hex SHA 256 fingerprint."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/sign": {
+   "post": {
+    "summary": "Seal as a product",
+    "description": "For Fieldstone, Whetstone, Inkstone and SignSecure. k \"file\" seals a file's own bytes; the default seals hidden text.",
+    "tags": [
+     "Seal"
+    ],
+    "responses": {
+     "200": {
+      "description": "The seal",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SealResponse"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "productKey": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "id",
+         "h"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         },
+         "h": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "A lowercase hex SHA 256 fingerprint."
+         },
+         "k": {
+          "type": "string",
+          "enum": [
+           "file",
+           "payload"
+          ]
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/auth/request": {
+   "post": {
+    "summary": "Ask for a sign in code",
+    "description": "Emails an 8 digit code.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "Sent",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "email"
+        ],
+        "properties": {
+         "email": {
+          "type": "string",
+          "format": "email"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/auth/verify": {
+   "post": {
+    "summary": "Sign in with the code",
+    "description": "Sets the session cookie.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "Signed in",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "429": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "email",
+         "code"
+        ],
+        "properties": {
+         "email": {
+          "type": "string",
+          "format": "email"
+         },
+         "code": {
+          "type": "string",
+          "pattern": "^[0-9]{8}$"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/auth/logout": {
+   "post": {
+    "summary": "Sign out",
+    "description": "Ends every session of the account.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   }
+  },
+  "/v1/me": {
+   "get": {
+    "summary": "Who am I",
+    "description": "",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "The email",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "email": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   }
+  },
+  "/v1/account/delete": {
+   "post": {
+    "summary": "Delete the account",
+    "description": "Removes the email, domains and titles. Seals stay in the registry without them.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   }
+  },
+  "/v1/domains": {
+   "get": {
+    "summary": "Your domains",
+    "description": "Domains you are proving you control.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "The list",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   }
+  },
+  "/v1/domains/add": {
+   "post": {
+    "summary": "Add a domain",
+    "description": "Returns the TXT record to publish at _extrafemi-seal.<domain>.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "The record to publish",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "domain"
+        ],
+        "properties": {
+         "domain": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/domains/check": {
+   "post": {
+    "summary": "Check a domain's record",
+    "description": "Looks the TXT record up with DNS over HTTPS.",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "Verified or not yet",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "domain"
+        ],
+        "properties": {
+         "domain": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/domains/remove": {
+   "post": {
+    "summary": "Remove a domain",
+    "description": "",
+    "tags": [
+     "Account"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "domain"
+        ],
+        "properties": {
+         "domain": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/keys": {
+   "get": {
+    "summary": "List API keys",
+    "description": "Never shows the key itself.",
+    "tags": [
+     "Developer"
+    ],
+    "responses": {
+     "200": {
+      "description": "The list",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "401": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   },
+   "post": {
+    "summary": "Create an API key",
+    "description": "The key is shown once. It can seal and batch seal as the account.",
+    "tags": [
+     "Developer"
+    ],
+    "responses": {
+     "200": {
+      "description": "The key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "key": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "label": {
+          "type": "string",
+          "maxLength": 40
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/keys/revoke": {
+   "post": {
+    "summary": "Revoke an API key",
+    "description": "",
+    "tags": [
+     "Developer"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "id"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/webhooks": {
+   "get": {
+    "summary": "List webhooks",
+    "description": "",
+    "tags": [
+     "Developer"
+    ],
+    "responses": {
+     "200": {
+      "description": "The list",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ]
+   },
+   "post": {
+    "summary": "Add a webhook",
+    "description": "https, no port, public host. Each delivery is signed: Seal-Signature: t=<unix>,v1=<hex HMAC SHA 256 of \"t.body\" with the secret>. The secret is shown once.",
+    "tags": [
+     "Developer"
+    ],
+    "responses": {
+     "200": {
+      "description": "The webhook and its secret",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "url"
+        ],
+        "properties": {
+         "url": {
+          "type": "string",
+          "format": "uri"
+         },
+         "events": {
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "seal.created",
+            "batch.created",
+            "seal.revoked"
+           ]
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/webhooks/test": {
+   "post": {
+    "summary": "Send a test ping",
+    "description": "",
+    "tags": [
+     "Developer"
+    ],
+    "responses": {
+     "200": {
+      "description": "The status your server answered",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "id"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/webhooks/remove": {
+   "post": {
+    "summary": "Remove a webhook",
+    "description": "",
+    "tags": [
+     "Developer"
+    ],
+    "responses": {
+     "200": {
+      "description": "Done",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Ok"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "cookieAuth": []
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "id"
+        ],
+        "properties": {
+         "id": {
+          "type": "string"
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/credential": {
+   "get": {
+    "summary": "A seal as a W3C Verifiable Credential",
+    "description": "VC 2.0 secured as a JWT (typ vc+jwt).",
+    "tags": [
+     "Check"
+    ],
+    "responses": {
+     "200": {
+      "description": "The credential",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "query",
+      "required": true,
+      "description": "Seal id",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "p",
+      "in": "query",
+      "required": false,
+      "description": "Issuer namespace",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/revoked": {
+   "get": {
+    "summary": "Signed list of withdrawn seals",
+    "description": "A JWS you can download and check offline.",
+    "tags": [
+     "Check"
+    ],
+    "responses": {
+     "200": {
+      "description": "A compact JWS",
+      "content": {
+       "application/jose": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/v1/status": {
+   "get": {
+    "summary": "Service status",
+    "description": "Public health. 503 when something is wrong.",
+    "tags": [
+     "Check"
+    ],
+    "responses": {
+     "200": {
+      "description": "All well",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Not all well",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/v1/log/proof": {
+   "get": {
+    "summary": "Inclusion proof for a seal",
+    "description": "RFC 9162 audit path against the current signed checkpoint.",
+    "tags": [
+     "Log"
+    ],
+    "responses": {
+     "200": {
+      "description": "The proof",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "query",
+      "required": true,
+      "description": "Seal id",
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "name": "p",
+      "in": "query",
+      "required": false,
+      "description": "namespace",
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/v1/log/consistency": {
+   "get": {
+    "summary": "Consistency proof",
+    "description": "Proves a later tree contains an earlier one.",
+    "tags": [
+     "Log"
+    ],
+    "responses": {
+     "200": {
+      "description": "The proof",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "400": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": true,
+      "description": "Earlier size",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": false,
+      "description": "Later size",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/log/checkpoint": {
+   "get": {
+    "summary": "Current signed checkpoint",
+    "description": "C2SP signed note text.",
+    "tags": [
+     "Log"
+    ],
+    "responses": {
+     "200": {
+      "description": "Signed note",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/log/key": {
+   "get": {
+    "summary": "The key that signs checkpoints",
+    "description": "",
+    "tags": [
+     "Log",
+     "Keys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Key",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/log/leaves": {
+   "get": {
+    "summary": "Export the log",
+    "description": "Every sealed record in order, a page at a time, so anyone can rebuild the tree.",
+    "tags": [
+     "Log"
+    ],
+    "responses": {
+     "200": {
+      "description": "A page",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "name": "start",
+      "in": "query",
+      "required": false,
+      "description": "First index",
+      "schema": {
+       "type": "integer"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "description": "Up to 1000",
+      "schema": {
+       "type": "integer"
+      }
+     }
+    ]
+   }
+  },
+  "/log/daily": {
+   "get": {
+    "summary": "Daily checkpoints",
+    "description": "",
+    "tags": [
+     "Log"
+    ],
+    "responses": {
+     "200": {
+      "description": "Days",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/log/daily/{day}": {
+   "get": {
+    "summary": "One day's checkpoint and anchors",
+    "description": "Add .tsr or .ots for the time stamp files.",
+    "tags": [
+     "Log"
+    ],
+    "responses": {
+     "200": {
+      "description": "The day",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "An error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Error"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "name": "day",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d\\d-\\d\\d(\\.(ots|tsr))?$"
+      }
+     }
+    ]
+   }
+  },
+  "/log/witnesses": {
+   "get": {
+    "summary": "Witnesses that cosign checkpoints",
+    "description": "",
+    "tags": [
+     "Log"
+    ],
+    "responses": {
+     "200": {
+      "description": "The list",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/badge/{id}.svg": {
+   "get": {
+    "summary": "Status badge",
+    "description": "A small SVG: Sealed, Withdrawn or Not found.",
+    "tags": [
+     "Check"
+    ],
+    "responses": {
+     "200": {
+      "description": "SVG",
+      "content": {
+       "image/svg+xml": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "security": [],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ]
+   }
+  },
+  "/.well-known/jwks.json": {
+   "get": {
+    "summary": "Public keys (JWKS)",
+    "description": "RFC 7517.",
+    "tags": [
+     "Keys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Keys",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/.well-known/did.json": {
+   "get": {
+    "summary": "DID document",
+    "description": "did:web:seal.extrafemi.com",
+    "tags": [
+     "Keys"
+    ],
+    "responses": {
+     "200": {
+      "description": "The document",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/.well-known/seal-keys.json": {
+   "get": {
+    "summary": "Public keys, with purposes",
+    "description": "",
+    "tags": [
+     "Keys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Keys",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  },
+  "/.well-known/security.txt": {
+   "get": {
+    "summary": "security.txt (RFC 9116)",
+    "description": "",
+    "tags": [
+     "Keys"
+    ],
+    "responses": {
+     "200": {
+      "description": "Text",
+      "content": {
+       "text/plain": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    },
+    "security": []
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "cookieAuth": {
+    "type": "apiKey",
+    "in": "cookie",
+    "name": "__Host-seal_session",
+    "description": "Set by /v1/auth/verify. Browser use; writes must send an Origin header for this site."
+   },
+   "apiKey": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "An API key from the developer panel: sk_ followed by 40 characters."
+   },
+   "productKey": {
+    "type": "http",
+    "scheme": "bearer",
+    "description": "A product key, issued to Fieldstone, Whetstone, Inkstone or SignSecure."
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "string"
+     }
+    }
+   },
+   "Ok": {
+    "type": "object",
+    "properties": {
+     "ok": {
+      "type": "boolean"
+     }
+    }
+   },
+   "Seal": {
+    "type": "object",
+    "description": "A seal. Everything here is read from the signed jws; trust only that.",
+    "properties": {
+     "v": {
+      "const": 3
+     },
+     "jws": {
+      "type": "string",
+      "description": "RFC 7515 compact JWS, EdDSA, canonical JSON payload."
+     },
+     "p": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "h": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "A lowercase hex SHA 256 fingerprint."
+     },
+     "t": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "kid": {
+      "type": "string"
+     },
+     "by": {
+      "type": "string"
+     },
+     "k": {
+      "type": "string",
+      "enum": [
+       "file",
+       "payload",
+       "batch"
+      ]
+     },
+     "n": {
+      "type": "integer"
+     }
+    }
+   },
+   "Record": {
+    "type": "object",
+    "properties": {
+     "registered": {
+      "type": "boolean"
+     },
+     "k": {
+      "type": "string"
+     },
+     "p": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "h": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "A lowercase hex SHA 256 fingerprint."
+     },
+     "t": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "by": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "revoked": {
+      "type": "boolean"
+     },
+     "domains": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "emailDomainVerified": {
+      "type": "boolean"
+     },
+     "log": {
+      "type": [
+       "object",
+       "null"
+      ],
+      "properties": {
+       "index": {
+        "type": "integer"
+       }
+      }
+     }
+    }
+   },
+   "SealResponse": {
+    "type": "object",
+    "properties": {
+     "seal": {
+      "$ref": "#/components/schemas/Seal"
+     },
+     "title": {
+      "type": "string"
+     },
+     "log": {
+      "type": "object",
+      "properties": {
+       "index": {
+        "type": "integer"
+       }
+      }
+     },
+     "again": {
+      "type": "boolean"
+     }
+    }
+   },
+   "BatchResponse": {
+    "type": "object",
+    "properties": {
+     "seal": {
+      "$ref": "#/components/schemas/Seal"
+     },
+     "root": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "A lowercase hex SHA 256 fingerprint."
+     },
+     "count": {
+      "type": "integer"
+     },
+     "log": {
+      "type": "object"
+     },
+     "receipts": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "seal": {
+         "type": "string",
+         "description": "The seal JWS."
+        },
+        "index": {
+         "type": "integer"
+        },
+        "size": {
+         "type": "integer"
+        },
+        "ref": {
+         "type": "string"
+        },
+        "h": {
+         "type": "string",
+         "pattern": "^[a-f0-9]{64}$",
+         "description": "A lowercase hex SHA 256 fingerprint."
+        },
+        "path": {
+         "type": "array",
+         "items": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "A lowercase hex SHA 256 fingerprint."
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

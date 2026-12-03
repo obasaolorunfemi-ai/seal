@@ -12,8 +12,8 @@
 ## Capacity on the free plan
 
 Measured with `node scripts/capacity.mjs` (run the Worker with `DEBUG_METRICS=1`). D1 counts every index entry as a row
-written. A seal writes about 14 rows, so the 100,000 rows written a day limit allows about 7,000 seals a day. A batch
-seal writes about 10 rows whatever it holds, so batches are the way to seal volume. Checking writes nothing, so the
+written. A seal writes 10 to 14 rows, so the 100,000 rows written a day limit allows 7,000 to 10,000 seals a day. A batch
+seal writes about 12 rows whatever it holds, so batches are the way to seal volume. Checking writes nothing, so the
 100,000 requests a day limit comes first, around 100,000 checks a day.
 
 Each account may seal 20 times a day (`USER_DAILY_LIMIT`), so 7,000 seals is 350 busy accounts. When you near the
