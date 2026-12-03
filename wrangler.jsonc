@@ -8,20 +8,35 @@
 //   npx wrangler secret put KEY_FIELDSTONE            a long random string, one per product,
 //   (and KEY_WHETSTONE, KEY_INKSTONE, KEY_SIGNSECURE)  the same value goes in that product
 {
-  "$schema": "https://workers.cloudflare.com/schemas/wrangler/config-schema.json",
-  "name": "seal",
-  "main": "src/worker.mjs",
-  "compatibility_date": "2026-10-01",
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page",
-    "run_worker_first": ["/v1/*", "/.well-known/*"]
-  },
-  "d1_databases": [
-    { "binding": "DB", "database_name": "seal", "database_id": "REPLACE_WITH_D1_ID" }
-  ],
-  "observability": { "enabled": true },
-  "keep_vars": true
+	"$schema": "https://workers.cloudflare.com/schemas/wrangler/config-schema.json",
+	"name": "seal",
+	"main": "src/worker.mjs",
+	"compatibility_date": "2026-10-01",
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "404-page",
+		"run_worker_first": [
+			"/v1/*",
+			"/.well-known/*"
+		]
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "seal",
+			"database_id": "463660de-351e-4289-855d-0563c2ee4367"
+		},
+		{
+			"binding": "seal",
+			"database_name": "seal",
+			"database_id": "463660de-351e-4289-855d-0563c2ee4367",
+			"remote": true
+		}
+	],
+	"observability": {
+		"enabled": true
+	},
+	"keep_vars": true
 }
