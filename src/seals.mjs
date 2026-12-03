@@ -75,8 +75,11 @@ export async function productSign(request, env) {
   if (row) return row.h !== body.h ? json(409, { error: 'This document id was already sealed with different content.' }) : json(200, { seal: sealOf(row) });
   if (await bumpUsage(env, p, PRODUCT_PER_DAY(env))) return json(429, { error: 'Daily sealing limit reached for this product.' });
   const t = new Date().toISOString(), kid = activeKid(env);
-  const jws = await signSeal3({ p, id: body.id, h: body.h, t, kid, k: 'payload' }, env.SEAL_PRIVATE_KEY);
-  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, k, jws, log_idx) VALUES (?1, ?2, ?3, ?4, ?5, '', 3, 'payload', ?6, ?7)").bind(p, body.id, body.h, t, kid, jws, i));
+  // k 'file': the hash is of a file's own bytes (the product holds the bytes, so the seal binds the whole PDF).
+  // k 'payload' (the default): the hash is of text the product hides in its document.
+  const k = body.k === 'file' ? 'file' : 'payload';
+  const jws = await signSeal3({ p, id: body.id, h: body.h, t, kid, k }, env.SEAL_PRIVATE_KEY);
+  const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, k, jws, log_idx) VALUES (?1, ?2, ?3, ?4, ?5, '', 3, ?6, ?7, ?8)").bind(p, body.id, body.h, t, kid, k, jws, i));
   await ensureDaily(env, globalThis.__ctx);
   return json(200, { seal: sealFromJws(jws), log: { index: idx } });
 }
