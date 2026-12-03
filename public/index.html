@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Extrafemi Seal | Seal a document, prove it later</title>
-<meta name="description" content="Seal a PDF so anyone can later check it is unchanged, who sealed it and when. Free to check. Documents from Fieldstone, Whetstone, Inkstone and SignSecure carry a seal too.">
+<title>Extrafemi Seal | Seal a file, prove it later</title>
+<meta name="description" content="Seal any file, a PDF, a Word document, a photo or a video, so anyone can later check it is unchanged, who sealed it and when. Free to check, free to seal. Every seal goes into a public log that anyone can audit.">
 <meta name="color-scheme" content="light dark">
 <style>
 :root {
@@ -111,14 +111,31 @@ th { font-size: var(--t-label); letter-spacing: 0.1em; text-transform: uppercase
 .rec { border: 1px solid var(--rule); padding: 0.75rem 1rem; display: grid; gap: 0.25rem; font-size: var(--t-small); }
 code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
 @media (min-width: 0) { .sec h2 { margin-bottom: 0.75rem; } }
+
+.menu { display: none; align-items: center; justify-content: center; min-width: var(--ctl); min-height: var(--ctl); padding: 0; background: var(--bg); color: var(--ink); border: 1px solid var(--ink); border-radius: 0; cursor: pointer; }
+.menu svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; fill: none; stroke-width: 2; }
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .menu { display: inline-flex; }
+  .nav { display: none; flex-basis: 100%; flex-direction: column; align-items: stretch; gap: 0; border-top: 1px solid var(--rule); }
+  .nav.open { display: flex; }
+  .nav > a, #acct { min-height: var(--ctl); display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; border-bottom: 1px solid var(--rule); }
+}
+.lead { max-width: none; font-size: var(--t-quote); margin: 0 0 1.5rem; line-height: 1.55; }
+.card h3 { margin: 0; font-size: var(--t-quote); font-weight: 800; line-height: 1.15; letter-spacing: -0.01em; text-transform: uppercase; color: var(--ink); }
+.card .num { font-size: var(--t-label); letter-spacing: 0.12em; text-transform: uppercase; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: clamp(1rem, 2vw, 2rem); margin: 0; padding: 0; list-style: none; }
+.facts li { border-top: 1px solid var(--ink); padding-top: 0.75rem; font-size: var(--t-small); }
+.facts b { display: block; color: var(--ink); font-size: var(--t-body); margin-bottom: 0.25rem; }
+.stdrow { font-size: var(--t-small); color: var(--mut); margin: 1.5rem 0 0; }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar">
   <a class="brand" href="/">Extrafemi <b>Seal</b></a>
-  <nav class="nav" aria-label="Main">
-    <a href="/#check">Check a file</a><a href="/#seal">Seal a file</a><a href="/#how">How it works</a><a href="/spec">Spec</a><a href="/api">API</a><a href="/status">Status</a>
+  <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="sr">Menu</span></button>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="/#check">Check a file</a><a href="/#seal">Seal a file</a><a href="/#anything">What you can seal</a><a href="/#trust">Why trust it</a><a href="/#how">How it works</a><a href="/api">API</a><a href="/spec">Spec</a><a href="/status">Status</a>
     <span id="acct"></span>
   </nav>
 </div></header>
@@ -126,7 +143,7 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
   <section class="hero" aria-labelledby="t">
     <p class="label"><span class="num">Seal</span> &nbsp;·&nbsp; Free to check, free to seal</p>
     <h1 id="t">Seal it now. <em>Prove it later.</em></h1>
-    <p class="lede">A seal records that a file existed, exactly as it is, at a moment in time, and who sealed it. Seal a PDF and anyone can check later that not one byte has changed. The file never leaves your device: only its fingerprint is sent.</p>
+    <p class="lede">A seal records that a file existed, exactly as it is, at a moment in time, and who sealed it. Seal a contract, a photo, a spreadsheet or a video, and anyone can check later that not one byte has changed. The file never leaves your device: only its fingerprint is sent.</p>
   </section>
 
   <section id="view-seal-page" hidden aria-live="polite"></section>
@@ -179,6 +196,33 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
     </div>
   </section>
 
+  <section class="sec" id="anything" aria-labelledby="anyk">
+    <h2 id="anyk">Seal anything</h2>
+    <p class="lead">Not only PDFs. Pick the file, get the seal, and anyone can check it with no account.</p>
+    <div class="grid2">
+      <div class="card"><span class="num">01</span><h3>Documents</h3><p>PDF, Word, Excel, PowerPoint, OpenDocument and EPUB carry the seal inside them. Open the file as usual: nothing on the page changes.</p></div>
+      <div class="card"><span class="num">02</span><h3>Pictures and video</h3><p>PNG, JPEG, GIF and MP4 carry the seal too, and still open in every viewer. Change one pixel and the check says so.</p></div>
+      <div class="card"><span class="num">03</span><h3>Any other file</h3><p>Anything else gets a small certificate, a .seal.json file, kept beside it. Drop both on the check box to verify them together.</p></div>
+      <div class="card"><span class="num">04</span><h3>Many at once</h3><p>Seal up to 256 items with one signature through the API. Each item gets its own receipt that proves it was in the batch.</p></div>
+      <div class="card"><span class="num">05</span><h3>Printed copies</h3><p>Add a QR code to a sealed PDF so a printed page can be checked with a phone camera, and add a badge to a web page that links to its seal.</p></div>
+      <div class="card"><span class="num">06</span><h3>Tell your systems</h3><p>Webhooks call your server when a seal is made or withdrawn, so a record elsewhere can follow the seal.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="trust" aria-labelledby="trk">
+    <h2 id="trk">You do not have to take our word for it</h2>
+    <p class="lead">A seal that only we could confirm would be worth little. These are the parts built so that anyone can check us.</p>
+    <ul class="facts">
+      <li><b>A public log</b>Every seal is added to an append only log built as a Merkle tree. Anyone can download all of it and check that nothing was removed or rewritten.</li>
+      <li><b>Time from outside</b>Each day's log is time stamped by two independent authorities and anchored to Bitcoin, so the date does not rest on our clock.</li>
+      <li><b>Check it offline</b>The public keys are published. A seal is a standard signed token, so you can check it on your own computer with common tools.</li>
+      <li><b>Keys kept apart</b>The key that signs seals is not the key that signs the log. An old key stays valid for the seals it made and cannot sign new ones.</li>
+      <li><b>Open standards</b>The format follows published standards, listed in the specification, and the system status and security notes are public.</li>
+      <li><b>Room for witnesses</b>Outside organisations can co sign the log's checkpoints, which makes a quiet rewrite by us detectable. We are looking for them.</li>
+    </ul>
+    <p class="stdrow">Built on JWS, RFC 8785, RFC 9162, RFC 3161, OpenTimestamps, C2SP signed notes, W3C DID and Verifiable Credentials, and OpenAPI 3.1. See the <a href="/spec">specification</a>, the <a href="/api">API guide</a>, the <a href="/security">security page</a> and the live <a href="/status">status</a>.</p>
+  </section>
+
   <section class="sec" id="how" aria-labelledby="h">
     <h2 id="h">How it works</h2>
     <details open><summary>What a seal is</summary><p>A seal is a signed record: this fingerprint (a SHA 256 hash of the file), sealed by this person, at this time. We sign it with an Extrafemi key and keep it in a public registry. A PDF also carries the seal inside it, added after its last page, so a change to the PDF shows up even without the registry.</p></details>
@@ -194,6 +238,7 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
 </div></footer>
 
 <script src="/pdf-lib.min.js"></script>
+<script src="/menu.js"></script>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
