@@ -91,11 +91,11 @@ input[type=file]:focus-visible + .btn { outline: 2px solid var(--accent); outlin
 .menu[aria-expanded="true"] .bars { display: none; }
 @media (max-width: 1024px), (hover: none) and (pointer: coarse) {
   .menu { display: inline-flex; }
-  .nav { display: none; position: fixed; inset: 0; z-index: 30; background: var(--white); flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.25rem; padding: 6rem var(--pad) 3rem; overflow-y: auto; }
+  .nav { display: none; position: fixed; inset: 0; z-index: 30; background: var(--white); flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 0.25rem; padding: 6rem var(--pad) 3rem; overflow-y: auto; }
   .nav.open { display: flex; }
   .nav > a { font-size: clamp(1.75rem, 1rem + 4vw, 3rem); font-weight: 500; letter-spacing: -0.035em; color: #0a0a0a; min-height: 3.25rem; }
   .nav .btn { font-size: var(--t-body); margin-top: 1rem; min-height: var(--ctl); }
-  #acct { margin-top: 1rem; font-size: var(--t-body); }
+  #acct { margin-top: 1rem; font-size: var(--t-body); justify-content: center; }
 }
 body.menu-open { overflow: hidden; }
 
@@ -119,7 +119,7 @@ body.menu-open { overflow: hidden; }
   .hero .actions { justify-content: center; }
   .hero-art { order: 9; position: relative; z-index: 0; right: auto; top: auto; width: min(100%, 26rem); height: auto; aspect-ratio: 1 / 1; margin: 1rem auto 0; opacity: 1; }
   .hero-art rect[fill="url(#fade)"] { display: none; }
-  .hero-art svg { transform: translateX(-4%); }
+  .hero-art svg { transform: translateX(-13%); }
 }
 .pulse { animation: pulse 3.2s ease-in-out infinite; }
 /* the sheets rise into place once, then drift; the ring turns slowly and the check draws itself again every few seconds */
