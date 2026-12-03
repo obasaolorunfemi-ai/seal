@@ -18,9 +18,11 @@
 // pdf-lib is passed in (PDFLib) so this file can be used with the browser global, an import or a
 // Worker bundle, whichever the product already has.
 
-export const VERSION = 1;
+export const VERSION = 1;        // payload seals: the hash covers hidden text (the products' own PDFs)
+export const VERSION_FILE = 2;   // file seals: the hash covers the file's own bytes (anyone's PDF)
 export const NS = 'https://seal.extrafemi.com/ns/1.0/';
 export const PRODUCTS = ['fieldstone', 'whetstone', 'inkstone', 'signsecure'];
+export const FILE_MARK = 'EXTRAFEMI-SEAL-V2 ';
 export const INFO_KEY = 'ExtrafemiSeal';
 export const PAYLOAD_KEY = 'ExtrafemiPayload';
 
@@ -47,19 +49,28 @@ export async function sha256Hex(data) {
 }
 
 // The exact bytes that are signed. Every field that matters is in it, so none can be swapped.
-export const signedString = (s) => `extrafemi-seal/${VERSION}\n${s.p}\n${s.id}\n${s.h}\n${s.t}\n${s.kid}`;
+export const signedString = (s) => (s.v === VERSION_FILE
+  ? `extrafemi-seal/2\n${s.p}\n${s.id}\n${s.h}\n${s.t}\n${s.kid}\n${s.by || ''}\n${s.k}`
+  : `extrafemi-seal/1\n${s.p}\n${s.id}\n${s.h}\n${s.t}\n${s.kid}`);
 export const encodeSeal = (seal) => b64u(enc.encode(JSON.stringify(seal)));
 export const decodeSeal = (token) => JSON.parse(dec.decode(unb64u(token)));
 
 export function validSealShape(s) {
-  return !!s && s.v === VERSION && PRODUCTS.includes(s.p) && /^[A-Za-z0-9:_.-]{3,80}$/.test(s.id || '') &&
-    /^[a-f0-9]{64}$/.test(s.h || '') && typeof s.t === 'string' && typeof s.kid === 'string' && typeof s.sig === 'string';
+  if (!s || typeof s !== 'object') return false;
+  const common = /^[A-Za-z0-9:_.-]{3,80}$/.test(s.id || '') && /^[a-f0-9]{64}$/.test(s.h || '') &&
+    typeof s.t === 'string' && typeof s.kid === 'string' && typeof s.sig === 'string';
+  if (!common) return false;
+  if (s.v === VERSION) return PRODUCTS.includes(s.p);
+  // a file seal: from a product or from a person ('user'), and who it is from, as shown to readers
+  return s.v === VERSION_FILE && (PRODUCTS.includes(s.p) || s.p === 'user') && s.k === 'file' && typeof s.by === 'string' && s.by.length <= 120;
 }
 
 // ---- signing (the seal Worker only) ----
 export async function signSeal(fields, privateKeyPkcs8Base64) {
   const key = await crypto.subtle.importKey('pkcs8', unb64u(privateKeyPkcs8Base64), { name: 'Ed25519' }, false, ['sign']);
-  const seal = { v: VERSION, p: fields.p, id: fields.id, h: fields.h, t: fields.t, kid: fields.kid };
+  const seal = fields.v === VERSION_FILE
+    ? { v: VERSION_FILE, p: fields.p, id: fields.id, h: fields.h, t: fields.t, kid: fields.kid, by: fields.by || '', k: 'file' }
+    : { v: VERSION, p: fields.p, id: fields.id, h: fields.h, t: fields.t, kid: fields.kid };
   seal.sig = b64u(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, key, enc.encode(signedString(seal)))));
   return seal;
 }
@@ -122,10 +133,128 @@ export async function read(pdfBytes, PDFLib) {
   return { seal, token, payload: pb ? dec.decode(pb) : null };
 }
 
+// ---- file seals: the seal covers the file's own bytes, like an Adobe signature's byte range ----
+//
+// The seal is added as an incremental update: new bytes appended after the original file, which is
+// left untouched. The seal's hash is the SHA 256 of exactly those original bytes, and the seal
+// records how many there were. A scanner hashes that many bytes from the start of the file and
+// compares. Change the original in any way (any page, any byte) and the hash no longer matches.
+// Adding things after it (a signature, a form field, a note) is still fine, as with Adobe.
+// Works on any PDF without encryption, whether it uses a classic or a compressed cross reference.
+
+const latin1 = (s) => { const o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i) & 255; return o; };
+const pad = (n, w) => String(n).padStart(w, '0');
+
+function lastStartXref(bytes) {
+  const tail = new TextDecoder('latin1').decode(bytes.subarray(Math.max(0, bytes.length - 2048)));
+  const m = [...tail.matchAll(/startxref\s+(\d+)/g)].pop();
+  if (!m) throw new Error('This PDF has no cross reference table.');
+  return Number(m[1]);
+}
+
+export async function embedFile(pdfBytes, seal, PDFLib) {
+  if (!validSealShape(seal) || seal.v !== VERSION_FILE) throw new Error('Not a file seal.');
+  const { PDFDocument, PDFName, PDFRef } = PDFLib;
+  let doc;
+  try { doc = await PDFDocument.load(pdfBytes, { updateMetadata: false, throwOnInvalidObject: false }); }
+  catch { throw new Error('This PDF is encrypted or could not be read, so it cannot be sealed.'); }
+  const ctx = doc.context;
+  const root = ctx.trailerInfo.Root;
+  if (!root) throw new Error('This PDF has no catalog.');
+  const prev = lastStartXref(pdfBytes);
+  const prevHead = new TextDecoder('latin1').decode(pdfBytes.subarray(prev, prev + 4));
+  const useStream = prevHead !== 'xref';
+
+  // New objects must not reuse a number the file already uses, including the old cross reference
+  // stream's own number, which pdf-lib does not list. /Size is one more than the highest in use.
+  const latin = new TextDecoder('latin1');
+  const sizes = [...(latin.decode(pdfBytes.subarray(Math.max(0, pdfBytes.length - 4096))) + latin.decode(pdfBytes.subarray(prev, prev + 2048))).matchAll(/\/Size\s+(\d+)/g)].map((m) => Number(m[1]));
+  const sealNum = Math.max(ctx.largestObjectNumber + 1, ...sizes);
+  const xrefNum = sealNum + 1;
+  doc.catalog.set(PDFName.of('ExtrafemiSeal'), PDFRef.of(sealNum, 0));
+  const catalog = doc.catalog.toString();
+
+  const token = b64u(enc.encode(JSON.stringify({ seal, len: pdfBytes.length })));
+  const content = FILE_MARK + token + '\n';
+  const needNL = pdfBytes[pdfBytes.length - 1] !== 10 && pdfBytes[pdfBytes.length - 1] !== 13;
+  const parts = [];
+  let offset = pdfBytes.length;
+  const push = (str) => { const b = latin1(str); parts.push(b); offset += b.length; return b.length; };
+  if (needNL) push('\n');
+  const sealOff = offset;
+  push(`${sealNum} 0 obj\n<< /Type /ExtrafemiSeal /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+  const catOff = offset;
+  push(`${root.objectNumber} ${root.generationNumber} obj\n${catalog}\nendobj\n`);
+
+  const extra = (ctx.trailerInfo.Info ? ` /Info ${ctx.trailerInfo.Info.toString()}` : '') + (ctx.trailerInfo.ID ? ` /ID ${ctx.trailerInfo.ID.toString()}` : '');
+  const xrefOff = offset;
+  if (!useStream) {
+    push(`xref\n${root.objectNumber} 1\n${pad(catOff, 10)} ${pad(root.generationNumber, 5)} n \n${sealNum} 1\n${pad(sealOff, 10)} 00000 n \n` +
+      `trailer\n<< /Size ${sealNum + 1} /Root ${root.toString()} /Prev ${prev}${extra} >>\nstartxref\n${xrefOff}\n%%EOF\n`);
+  } else {
+    // a cross reference stream: one row per changed object, 1 byte type, 4 byte offset, 2 byte generation
+    const row = (off, gen) => [1, (off >>> 24) & 255, (off >>> 16) & 255, (off >>> 8) & 255, off & 255, (gen >>> 8) & 255, gen & 255];
+    const data = Uint8Array.from([...row(catOff, root.generationNumber), ...row(sealOff, 0), ...row(xrefOff, 0)]);
+    const dict = `<< /Type /XRef /Size ${xrefNum + 1} /W [1 4 2] /Index [${root.objectNumber} 1 ${sealNum} 2] /Root ${root.toString()} /Prev ${prev}${extra} /Length ${data.length} >>`;
+    push(`${xrefNum} 0 obj\n${dict}\nstream\n`);
+    parts.push(data); offset += data.length;
+    push(`\nendstream\nendobj\nstartxref\n${xrefOff}\n%%EOF\n`);
+  }
+  const out = new Uint8Array(offset);
+  out.set(pdfBytes, 0);
+  let at = pdfBytes.length;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+// Finds the file seal appended to a PDF, or null.
+export function readFileSeal(bytes) {
+  const text = new TextDecoder('latin1').decode(bytes);
+  const at = text.lastIndexOf(FILE_MARK);
+  if (at < 0) return null;
+  const m = /^[A-Za-z0-9_-]+/.exec(text.slice(at + FILE_MARK.length, at + FILE_MARK.length + 400000));
+  if (!m) return null;
+  try {
+    const { seal, len } = JSON.parse(dec.decode(unb64u(m[0])));
+    return { seal, len, token: m[0] };
+  } catch { return { seal: null, len: 0, token: m[0] }; }
+}
+
+async function scanFileSeal(bytes, found, { keys, lookup }) {
+  const { seal, len } = found;
+  if (!validSealShape(seal) || seal.v !== VERSION_FILE) return { status: 'altered', message: 'The seal in this document is damaged.' };
+  const key = (keys || []).find((k) => k.kid === seal.kid);
+  if (!key) return { status: 'unknown-key', message: 'This seal was made with a key we do not recognise.', seal };
+  const checks = { signature: await verifySignature(seal, key.jwk), content: null, registry: 'unchecked' };
+  if (!checks.signature) return { status: 'altered', message: 'The signature does not match. The seal was changed or forged.', seal, checks };
+  if (!(len > 0 && len <= bytes.length)) return { status: 'altered', message: 'The seal does not fit this file. The document was changed after it was sealed.', seal, checks };
+  checks.content = (await sha256Hex(bytes.subarray(0, len))) === seal.h;
+  if (!checks.content) return { status: 'altered', message: 'The document no longer matches what was sealed. It was changed after it was sealed.', seal, checks };
+  return finish(seal, checks, lookup, bytes.length > len ? ' It was added to after it was sealed (a note, a signature or a form field), but nothing sealed was changed.' : '');
+}
+
+async function finish(seal, checks, lookup, extraNote = '') {
+  if (lookup) {
+    try {
+      const r = await lookup(seal.p, seal.id);
+      if (r) {
+        if (!r.registered) checks.registry = 'unregistered';
+        else if (r.h !== seal.h) return { status: 'altered', message: 'The registry holds a different hash for this seal.', seal, checks: { ...checks, registry: 'mismatch' }, record: r };
+        else if (r.revoked) return { status: 'revoked', message: 'The sealer has withdrawn this seal.', seal, checks: { ...checks, registry: 'revoked' }, record: r };
+        else { checks.registry = 'registered'; checks.record = r; }
+      }
+    } catch { /* offline: the signature and content checks still stand */ }
+  }
+  const note = checks.registry === 'unregistered' ? ' The registry has no record of it, so treat it with care.' : checks.registry === 'unchecked' ? ' The registry could not be reached.' : '';
+  return { status: 'genuine', message: 'The seal is genuine and the sealed content is unchanged.' + extraNote + note, seal, checks, record: checks.record };
+}
+
 // ---- scanning ----
 // keys: [{ kid, jwk }] the published public keys. lookup(p, id) -> {registered, h, revoked} | null.
 // status: genuine | altered | revoked | unknown-key | no-seal | unreadable
 export async function scan(pdfBytes, { PDFLib, keys, lookup }) {
+  const filed = readFileSeal(pdfBytes);
+  if (filed) return scanFileSeal(pdfBytes, filed, { keys, lookup });
   let got;
   try { got = await read(pdfBytes, PDFLib); } catch { return { status: 'unreadable', message: 'This file could not be read as a PDF.' }; }
   if (!got) return { status: 'no-seal', message: 'This document has no Extrafemi seal.' };
@@ -138,17 +267,5 @@ export async function scan(pdfBytes, { PDFLib, keys, lookup }) {
   if (payload == null) return { status: 'altered', message: 'The sealed content has been removed from this document.', seal, checks };
   checks.content = (await sha256Hex(payload)) === seal.h;
   if (!checks.content) return { status: 'altered', message: 'The sealed content no longer matches its hash. The document was changed after it was sealed.', seal, checks };
-  if (lookup) {
-    try {
-      const r = await lookup(seal.p, seal.id);
-      if (r) {
-        if (!r.registered) checks.registry = 'unregistered';
-        else if (r.h !== seal.h) return { status: 'altered', message: 'The registry holds a different hash for this document id.', seal, checks: { ...checks, registry: 'mismatch' } };
-        else if (r.revoked) return { status: 'revoked', message: 'The issuer has withdrawn this seal.', seal, checks: { ...checks, registry: 'revoked' } };
-        else checks.registry = 'registered';
-      }
-    } catch { /* offline: the signature and content checks still stand */ }
-  }
-  const note = checks.registry === 'unregistered' ? ' The registry has no record of it, so treat it with care.' : checks.registry === 'unchecked' ? ' The registry could not be reached.' : '';
-  return { status: 'genuine', message: 'The seal is genuine and the sealed content is unchanged.' + note, seal, checks };
+  return finish(seal, checks, lookup);
 }

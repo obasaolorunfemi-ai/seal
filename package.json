@@ -12,6 +12,7 @@
     "sync": "node scripts/sync.mjs"
   },
   "devDependencies": {
+    "jspdf": "^2.5.1",
     "pdf-lib": "1.17.1",
     "wrangler": "^4"
   }
