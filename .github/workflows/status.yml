@@ -1,0 +1,23 @@
+name: Status check
+# Asks the live service how it is every 30 minutes. If it is not ok, this run fails and GitHub emails the people
+# who watch the repository. No scheduled job is needed on Cloudflare (which limits how many a free account may have).
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check https://seal.extrafemi.com/v1/status
+        run: |
+          set -e
+          body=$(curl -sS --max-time 20 https://seal.extrafemi.com/v1/status || true)
+          echo "$body"
+          echo "$body" | python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("ok") else 1)'
+      - name: Check the public key and the log checkpoint answer
+        run: |
+          curl -fsS --max-time 20 https://seal.extrafemi.com/.well-known/jwks.json > /dev/null
+          curl -fsS --max-time 20 https://seal.extrafemi.com/log/checkpoint | head -3

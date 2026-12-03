@@ -64,9 +64,20 @@ if (day.timestamps && day.timestamps.length) {
   ok(info.ok && info.digest === day.digest && /^\d{4}-/.test(info.genTime), `RFC 3161: ${day.timestamps.length} authority time stamp(s) over the checkpoint (${day.timestamps.map((t) => t.tsa).join(', ')})`);
 } else console.log('skip RFC 3161 anchor check (no time stamping authority reachable)');
 if (day.opentimestamps) {
+  ok(['pending', 'bitcoin'].includes(day.opentimestamps.status), 'the day reports whether its Bitcoin proof is pending or confirmed');
   const ots = new Uint8Array(await (await get(`/log/daily/${today}.ots`)).arrayBuffer());
   ok(ots[0] === 0 && new TextDecoder().decode(ots.slice(1, 15)) === 'OpenTimestamps' && [...ots.slice(33, 65)].map((x) => x.toString(16).padStart(2, '0')).join('') === day.digest, 'OpenTimestamps: a .ots file over the same digest');
 } else console.log('skip OpenTimestamps anchor check (no calendar reachable)');
+
+
+// the public export and a full audit by an independent client
+const pg = await (await get('/log/leaves?start=0&limit=3')).json();
+ok(pg.leaves.length === 3 && pg.leaves[0].index === 0 && pg.next === 3 && pg.size >= 8, 'the log can be downloaded page by page');
+const leaf0 = await leafHash(pg.leaves[0].jws);
+ok(await verifyInclusion(leaf0, 0, proof.size, await (await get(`/v1/log/proof?p=user&id=${sealFromJws(pg.leaves[0].jws).id}`)).json().then((x) => x.path), (await (await get(`/v1/log/proof?p=user&id=${sealFromJws(pg.leaves[0].jws).id}`)).json()).root), 'an exported leaf matches its own inclusion proof');
+const { spawnSync } = await import('node:child_process');
+const aud = spawnSync('node', ['bin/seal.mjs', 'audit'], { encoding: 'utf8', env: { ...process.env, SEAL_URL: BASE } });
+ok(aud.status === 0 && /MATCHES/.test(aud.stdout) && /0 bad signatures/.test(aud.stdout), 'the command line audit rebuilds the tree and finds it matches the signed checkpoint: ' + aud.stdout.trim().split('\n')[0]);
 
 // credential
 const cr = await (await get(`/v1/credential?p=user&id=${s1.seal.id}`)).json();

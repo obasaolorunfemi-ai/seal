@@ -144,6 +144,8 @@ async function resolveSeal(raw, keys) {
   if (!validSealShape(seal)) return { ...damaged, seal: seal && seal.id ? seal : undefined };
   const key = (keys || []).find((k) => k.kid === seal.kid);
   if (!key) return { status: 'unknown-key', message: 'This seal was made with a key we do not recognise.', seal };
+  // A retired or compromised key lists `notAfter`: nothing it signs after that moment counts.
+  if (key.notAfter && Date.parse(seal.t) > Date.parse(key.notAfter)) return { status: 'altered', message: 'This seal says it was made after its signing key was withdrawn.', seal };
   const ok = seal.v === VERSION_JWS ? await verifyJws(seal.jws, key.jwk) : await verifySignature(seal, key.jwk);
   return { seal, ok };
 }

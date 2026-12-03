@@ -4,6 +4,7 @@
 //   seal check <file>       [--offline]                      is this exact file (any type) in the registry?
 //   seal hash <file>                                         print the SHA 256 fingerprint
 //   seal jws <token>        [--keys keys.json]               check a seal, credential or revocation list (a JWS)
+//   seal audit [--out leaves.ndjson]                         download the whole log, check every seal and the Merkle root against the signed checkpoints
 //   seal checkpoint [day]                                    check the log's checkpoint for a day (default today): log signature and witness cosignatures
 // By default it reads the public keys and asks the registry at https://seal.extrafemi.com.
 // With --keys and --offline it needs no network at all.
@@ -11,6 +12,8 @@ import { readFileSync } from 'node:fs';
 import { scan, scanSidecar, sha256Hex, verifyJws, parseJws, unb64u } from '../lib/seal.js';
 import { verifyNote } from '../lib/note.js';
 import { verifyCosignatures } from '../lib/cosign.js';
+import { memoryTree, leafHash } from '../lib/merkle.js';
+import { writeFileSync } from 'node:fs';
 
 const SITE = process.env.SEAL_URL || 'https://seal.extrafemi.com';
 const args = process.argv.slice(2);
@@ -56,6 +59,33 @@ if (cmd === 'hash' && target) {
   console.log(`${ok ? 'VALID' : 'NOT VALID'} (${header.typ || 'jws'}, key ${header.kid})`);
   console.log(JSON.stringify(payload, null, 2));
   process.exit(ok ? 0 : 1);
+} else if (cmd === 'audit') {
+  const outFile = flag('--out');
+  const keys = await loadKeys();
+  const lk = await (await fetch(`${SITE}/log/key`)).json();
+  const logPub = Uint8Array.from(atob(lk.publicKey), (ch) => ch.charCodeAt(0));
+  const cp = await verifyNote(await (await fetch(`${SITE}/log/checkpoint`)).text(), lk.name, logPub);
+  if (!cp) { console.log('The current checkpoint has no valid log signature.'); process.exit(1); }
+  const tree = memoryTree(); const lines = []; let bad = 0, next = 0;
+  while (next !== null && next < cp.size) {
+    const page = await (await fetch(`${SITE}/log/leaves?start=${next}&limit=500`)).json();
+    for (const l of page.leaves) {
+      if (l.index !== tree.size) { console.log(`MISSING leaf ${tree.size}`); process.exit(1); }
+      if (tree.size >= cp.size) break;
+      const { header } = parseJws(l.jws), key = keys.find((k) => k.kid === header.kid);
+      if (!key || !(await verifyJws(l.jws, key.jwk))) { bad += 1; console.log(`BAD SIGNATURE on leaf ${l.index}`); }
+      await tree.append(await leafHash(l.jws)); lines.push(JSON.stringify(l));
+    }
+    next = page.next;
+  }
+  const rootOk = tree.size === cp.size && (await tree.root(cp.size)) === cp.root;
+  console.log(`${tree.size} of ${cp.size} leaves, ${bad} bad signatures, root ${rootOk ? 'MATCHES' : 'DOES NOT MATCH'} the signed checkpoint`);
+  const days = (await (await fetch(`${SITE}/log/daily`)).json()).days || [];
+  let dayBad = 0;
+  for (const d of days) { if (d.size <= tree.size && (await tree.root(d.size)) !== d.root) { dayBad += 1; console.log(`DAY ${d.day}: root differs from the log as it is now`); } }
+  console.log(`${days.length} daily checkpoints, ${dayBad} inconsistent with today's log`);
+  if (outFile) { writeFileSync(outFile, lines.join('\n') + '\n'); console.log('Wrote ' + outFile); }
+  process.exit(rootOk && !bad && !dayBad ? 0 : 1);
 } else if (cmd === 'checkpoint') {
   const day = target || new Date().toISOString().slice(0, 10);
   const d = await (await fetch(`${SITE}/log/daily/${day}`)).json();

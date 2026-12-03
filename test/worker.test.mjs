@@ -19,7 +19,7 @@ ok((await post('/v1/sign', { id, h }, { 'content-type': 'application/json' })).s
 ok((await post('/v1/sign', { id, h }, { authorization: 'Bearer wrong', 'content-type': 'application/json' })).status === 401, 'a wrong key is refused');
 ok((await post('/v1/sign', { id, h: 'nope' }, FS)).status === 400, 'a bad hash is refused');
 const s1 = await (await post('/v1/sign', { id, h }, FS)).json();
-ok(s1.seal && s1.seal.p === 'fieldstone' && s1.seal.kid === keys[keys.length - 1].kid, 'a seal is issued for the product that asked');
+ok(s1.seal && s1.seal.p === 'fieldstone' && s1.seal.kid === keys.filter((k) => (k.purpose || 'seal') === 'seal').pop().kid, 'a seal is issued for the product that asked');
 const s2 = await (await post('/v1/sign', { id, h }, FS)).json();
 ok(s2.seal.jws === s1.seal.jws, 'asking again returns the same seal');
 ok((await post('/v1/sign', { id, h: await sha256Hex('different') }, FS)).status === 409, 'the same id with other content is refused');

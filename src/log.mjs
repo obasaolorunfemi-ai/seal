@@ -7,7 +7,7 @@ import { leafHash, appendNodes, rangeHash, inclusionPath, consistencyPath, empty
 import { checkpointBody, signNote } from '../lib/note.js';
 import { unb64u } from '../lib/seal.js';
 import { buildRequest, readResponse } from '../lib/tsr.js';
-import { submit as submitOts } from '../lib/ots.js';
+import { submit as submitOts, upgrade as upgradeOts } from '../lib/ots.js';
 import { logSigner } from './keys.mjs';
 import { cosignCheckpoint } from './witness.mjs';
 
@@ -82,11 +82,36 @@ async function anchor(env, day, body) {
   await env.DB.prepare('UPDATE checkpoints SET anchors = ?2 WHERE day = ?1').bind(day, JSON.stringify(anchors)).run();
 }
 
+// Bitcoin confirms a calendar's transaction a few hours after we submit, so an .ots file starts pending. When there is
+// activity, and at most every half hour, ask the calendars for the finished path and swap it into the stored file.
+export async function upgradePending(env) {
+  try {
+    const last = await env.DB.prepare("SELECT v FROM meta WHERE k = 'ots_last'").first();
+    if (last && Date.now() - Number(last.v) < 30 * 60 * 1000) return 0;
+    await env.DB.prepare("INSERT INTO meta (k, v) VALUES ('ots_last', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(String(Date.now())).run();
+    const rows = (await env.DB.prepare('SELECT day, anchors FROM checkpoints ORDER BY day DESC LIMIT 14').all()).results || [];
+    let done = 0;
+    for (const r of rows) {
+      const a = JSON.parse(r.anchors || '{}');
+      if (!a.ots || (a.ots.bitcoin && a.ots.bitcoin.length && !(a.ots.pending && a.ots.pending.length))) continue;
+      const res = await upgradeOts(unb64(a.ots.ots));
+      if (res.upgraded) {
+        a.ots = { ...a.ots, ots: b64(res.bytes), bitcoin: res.bitcoin, pending: res.pending };
+        await env.DB.prepare('UPDATE checkpoints SET anchors = ?2 WHERE day = ?1').bind(r.day, JSON.stringify(a)).run();
+        done += res.upgraded;
+      }
+    }
+    return done;
+  } catch (e) { console.error('ots upgrade failed', e && e.message); return 0; }
+}
+
 // Once a day, on the first activity of the day (no scheduled job needed), fix that day's checkpoint and
 // anchor it. waitUntil lets the anchoring finish after the caller has its answer.
 export async function ensureDaily(env, ctx) {
   try {
     if (!env.SEAL_PRIVATE_KEY) return;
+    const up = upgradePending(env);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(up);
     const day = new Date().toISOString().slice(0, 10);
     const have = await env.DB.prepare('SELECT day FROM checkpoints WHERE day = ?1').bind(day).first();
     if (have) return;
@@ -106,7 +131,7 @@ export async function ensureDaily(env, ctx) {
 export async function dailyList(env) {
   return ((await env.DB.prepare('SELECT day, size, root, anchors, cosigs FROM checkpoints ORDER BY day DESC LIMIT 400').all()).results || []).map((r) => {
     const a = JSON.parse(r.anchors || '{}');
-    return { day: r.day, size: r.size, root: r.root, cosigned: (r.cosigs || '').split('\n').filter(Boolean).length, timestamps: (a.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: !!a.ots };
+    return { day: r.day, size: r.size, root: r.root, cosigned: (r.cosigs || '').split('\n').filter(Boolean).length, timestamps: (a.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: a.ots ? (a.ots.bitcoin && a.ots.bitcoin.length ? { status: 'bitcoin', blocks: a.ots.bitcoin } : { status: 'pending' }) : null };
   });
 }
 export async function daily(env, day) {

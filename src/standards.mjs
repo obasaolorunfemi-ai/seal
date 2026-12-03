@@ -94,6 +94,13 @@ export async function logRoutes(request, env, url, path, ctx) {
     return json(200, { from, to, fromRoot: await rootAt(env, from), toRoot: await rootAt(env, to), path: await consistencyProof(env, from, to) }, CORS);
   }
   if (path === '/log/witnesses') return json(200, { witnesses: witnessesOf(env).map((w) => ({ name: w.name, url: w.url, publicKey: w.publicKey })) }, PUBLIC);
+  if (path === '/log/leaves') {
+    // The whole log, page by page: anyone can rebuild the tree from these and check it against a signed checkpoint.
+    const start = Math.max(0, Number(url.searchParams.get('start')) || 0), limit = Math.min(1000, Math.max(1, Number(url.searchParams.get('limit')) || 500));
+    const size = await logSize(env);
+    const rows = (await env.DB.prepare('SELECT log_idx AS idx, jws FROM seals WHERE log_idx >= ?1 AND log_idx < ?2 ORDER BY log_idx').bind(start, Math.min(size, start + limit)).all()).results || [];
+    return json(200, { size, start, leaves: rows.map((r) => ({ index: r.idx, jws: r.jws })), next: start + rows.length < size ? start + rows.length : null }, { ...CORS, 'Cache-Control': 'public, max-age=30' });
+  }
   if (path === '/log/daily') return json(200, { days: await dailyList(env) }, PUBLIC);
   const m = /^\/log\/daily\/(\d{4}-\d\d-\d\d)(?:\.(ots|tsr))?$/.exec(path);
   if (m) {
@@ -104,7 +111,7 @@ export async function logRoutes(request, env, url, path, ctx) {
       const t = (d.anchors.tsr || []).find((x) => x.tsa === (url.searchParams.get('tsa') || 'freetsa.org')) || (d.anchors.tsr || [])[0];
       return t ? text(unb64(t.tsr), 'application/timestamp-reply', { 'Content-Disposition': `attachment; filename="seal-log-${m[1]}-${t.tsa}.tsr"` }) : json(404, { error: 'Not stamped yet.' }, CORS);
     }
-    return json(200, { day: d.day, size: d.size, root: d.root, checkpoint: d.note, cosigned: (d.cosigs || '').split('\n').filter(Boolean).map((l) => l.split(' ')[1]), cosignedNote: d.cosigs ? d.note.replace(/\n+$/, '') + '\n' + d.cosigs : null, timestamps: (d.anchors.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: !!d.anchors.ots, digest: d.anchors.digest || null,
+    return json(200, { day: d.day, size: d.size, root: d.root, checkpoint: d.note, cosigned: (d.cosigs || '').split('\n').filter(Boolean).map((l) => l.split(' ')[1]), cosignedNote: d.cosigs ? d.note.replace(/\n+$/, '') + '\n' + d.cosigs : null, timestamps: (d.anchors.tsr || []).map((t) => ({ tsa: t.tsa, genTime: t.genTime })), opentimestamps: d.anchors.ots ? (d.anchors.ots.bitcoin && d.anchors.ots.bitcoin.length ? { status: 'bitcoin', blocks: d.anchors.ots.bitcoin } : { status: 'pending' }) : null, digest: d.anchors.digest || null,
       verify: 'The time stamps and the .ots file are over SHA 256 of the checkpoint body (the first three lines of the note). See /spec.' }, PUBLIC);
   }
   return json(404, { error: 'Not found.' }, CORS);
@@ -119,4 +126,21 @@ export async function badge(env, id) {
   const w1 = 52, w2 = 12 + label.length * 6.4;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w1 + w2}" height="22" role="img" aria-label="Extrafemi Seal: ${esc(label)}"><title>Extrafemi Seal: ${esc(label)}</title><rect width="${w1}" height="22" fill="#101010"/><rect x="${w1}" width="${w2}" height="22" fill="${colour}"/><g fill="#fff" font-family="Helvetica,Arial,sans-serif" font-size="11" font-weight="700"><text x="8" y="15">SEAL</text><text x="${w1 + 6}" y="15" font-weight="400">${esc(label)}</text></g></svg>`;
   return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', ...CORS } });
+}
+
+// Public health: enough to tell whether sealing and checking work, nothing private.
+export async function status(env) {
+  const checks = {};
+  let ok = true;
+  const t0 = Date.now();
+  try { await init(env.DB); const n = await logSize(env); const last = await env.DB.prepare('SELECT day, size, anchors, cosigs FROM checkpoints ORDER BY day DESC LIMIT 1').first();
+    checks.database = { ok: true, ms: Date.now() - t0 };
+    checks.log = { ok: true, size: n, lastCheckpointDay: last ? last.day : null };
+    if (last) { const a = JSON.parse(last.anchors || '{}'); checks.anchors = { ok: (a.tsr || []).length > 0 || last.day === new Date().toISOString().slice(0, 10), timestamps: (a.tsr || []).length, opentimestamps: a.ots ? (a.ots.bitcoin && a.ots.bitcoin.length ? 'bitcoin' : 'pending') : 'none', witnesses: (last.cosigs || '').split('\n').filter(Boolean).length }; }
+  } catch (e) { checks.database = { ok: false }; ok = false; }
+  try { const s = await logSigner(env); checks.signing = { ok: !!env.SEAL_PRIVATE_KEY, logKey: s.kid, logKeyPurpose: s.purpose, activeSealKey: activeSealKid(env) }; if (!env.SEAL_PRIVATE_KEY) ok = false; } catch { checks.signing = { ok: false }; ok = false; }
+  checks.mail = { ok: !!((env.RESEND_API_KEY && env.MAIL_FROM) || env.MAIL_MOCK === '1') };
+  if (!checks.mail.ok) ok = false;
+  if (checks.anchors && !checks.anchors.ok) ok = false;
+  return json(ok ? 200 : 503, { ok, time: new Date().toISOString(), checks }, { ...CORS, 'Cache-Control': 'no-store' });
 }

@@ -9,12 +9,13 @@
 //   Public:    GET /v1/lookup?p=&id=   GET /v1/by-hash?h=   GET /.well-known/seal-keys.json
 import KEYS from '../keys.json';
 import { json, CORS, logEvent } from './http.mjs';
+import { countingDB } from './metrics.mjs';
 import { handleAuth } from './accounts.mjs';
 import { productSign, userSeal, reserveId, batchSeal, mine, revoke, lookup, byHash } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
 import { timestamp } from './timestamp.mjs';
 import { handleKeys, handleWebhooks } from './apikeys.mjs';
-import { jwks, didDocument, securityTxt, credential, revoked, logRoutes, badge } from './standards.mjs';
+import { jwks, didDocument, securityTxt, credential, revoked, logRoutes, badge, status } from './standards.mjs';
 
 async function handle(request, env, ctx) {
     const url = new URL(request.url);
@@ -31,7 +32,7 @@ async function handle(request, env, ctx) {
     if (path === '/.well-known/security.txt') return securityTxt();
     if (path === '/v1/credential' && request.method === 'GET') return credential(url, env);
     if (path === '/v1/revoked' && request.method === 'GET') return revoked(env);
-    if (path === '/log/checkpoint' || path === '/log/key' || path.startsWith('/log/daily') || path === '/log/witnesses' || path === '/v1/log/proof' || path === '/v1/log/consistency') return logRoutes(request, env, url, path, ctx);
+    if (path === '/log/checkpoint' || path === '/log/key' || path === '/log/leaves' || path.startsWith('/log/daily') || path === '/log/witnesses' || path === '/v1/log/proof' || path === '/v1/log/consistency') return logRoutes(request, env, url, path, ctx);
     if (path === '/.well-known/seal-keys.json') return json(200, KEYS, { ...CORS, 'Cache-Control': 'public, max-age=3600' });
 
     if (path === '/v1/lookup' && request.method === 'GET') return lookup(url, env);
@@ -40,6 +41,7 @@ async function handle(request, env, ctx) {
     if (path === '/v1/seal' && request.method === 'POST') return userSeal(request, env);
     if (path === '/v1/timestamp' && request.method === 'POST') return timestamp(request, env);
     if (path === '/v1/seal/reserve' && request.method === 'POST') return reserveId(request, env);
+    if (path === '/v1/status' && request.method === 'GET') return status(env);
     if (path === '/v1/batch' && request.method === 'POST') return batchSeal(request, env);
     { const bm = /^\/badge\/([A-Za-z0-9:_.-]{3,80})\.svg$/.exec(path); if (bm && request.method === 'GET') return badge(env, bm[1]); }
     if (path === '/v1/keys' || path.startsWith('/v1/keys/')) return handleKeys(request, env, path);
@@ -57,7 +59,18 @@ async function handle(request, env, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
-    try { return await handle(request, env, ctx); }
+    try {
+      if (env.DEBUG_METRICS === '1') {
+        const box = { written: 0, read: 0, queries: 0, unmetered: 0 }, t0 = performance.now();
+        const res = await handle(request, { ...env, DB: countingDB(env.DB, box) }, ctx);
+        const out = new Response(res.body, res);
+        out.headers.set('X-D1-Rows-Written', String(box.written)); out.headers.set('X-D1-Rows-Read', String(box.read));
+        out.headers.set('X-D1-Queries', String(box.queries)); out.headers.set('X-D1-Unmetered', String(box.unmetered));
+        out.headers.set('Server-Timing', `app;dur=${(performance.now() - t0).toFixed(1)}`);
+        return out;
+      }
+      return await handle(request, env, ctx);
+    }
     catch (e) {
       logEvent('error', { path: new URL(request.url).pathname, msg: String(e && e.message).slice(0, 200) });
       return json(500, { error: 'Something went wrong. Try again in a moment.' });
