@@ -109,7 +109,18 @@ body.menu-open { overflow: hidden; }
 .hero h1 em { color: #1226d6; }
 .hero p.lead { max-width: 40ch; color: #2f2e2b; margin: 0; }
 .hero .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-@media (max-width: 800px) { .hero-art { opacity: 0.6; width: 90%; height: 46%; top: 12%; right: -8%; } .hero h1 { max-width: 12ch; } }
+/* phones: everything centred, and the file illustration sits under the words instead of behind them */
+@media (max-width: 800px) {
+  .top .bar { position: relative; justify-content: center; }
+  .top .menu { position: absolute; right: var(--pad); top: 50%; transform: translateY(-50%); }
+  .hero-body { margin-top: 0; padding-block: clamp(2rem, 8vw, 3.5rem) 0; text-align: center; justify-items: center; }
+  .hero h1 { max-width: 12ch; margin-inline: auto; }
+  .hero p.lead { margin-inline: auto; }
+  .hero .actions { justify-content: center; }
+  .hero-art { order: 9; position: relative; z-index: 0; right: auto; top: auto; width: min(100%, 26rem); height: auto; aspect-ratio: 1 / 1; margin: 1rem auto 0; opacity: 1; }
+  .hero-art rect[fill="url(#fade)"] { display: none; }
+  .hero-art svg { transform: translateX(-4%); }
+}
 .pulse { animation: pulse 3.2s ease-in-out infinite; }
 /* the sheets rise into place once, then drift; the ring turns slowly and the check draws itself again every few seconds */
 .sheet { animation: rise 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both, drift 8s ease-in-out 1.1s infinite; }
