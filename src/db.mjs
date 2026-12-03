@@ -19,6 +19,7 @@ export function init(db) {
     for (const col of ["v INTEGER NOT NULL DEFAULT 1", "by TEXT NOT NULL DEFAULT ''", "k TEXT NOT NULL DEFAULT 'payload'", "title TEXT NOT NULL DEFAULT ''", "acct TEXT NOT NULL DEFAULT ''", "jws TEXT NOT NULL DEFAULT ''", "log_idx INTEGER NOT NULL DEFAULT -1"]) {
       try { await db.prepare(`ALTER TABLE seals ADD COLUMN ${col}`).run(); } catch { /* already there */ }
     }
+    try { await db.prepare('ALTER TABLE accounts ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0').run(); } catch { /* already there */ }
     try { await db.prepare("ALTER TABLE checkpoints ADD COLUMN cosigs TEXT NOT NULL DEFAULT ''").run(); } catch { /* already there */ }
     await db.batch([
       db.prepare('CREATE INDEX IF NOT EXISTS seals_h ON seals (h)'),

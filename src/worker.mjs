@@ -8,15 +8,14 @@
 //   Products:  POST /v1/sign {id, h}  Authorization: Bearer <product key>
 //   Public:    GET /v1/lookup?p=&id=   GET /v1/by-hash?h=   GET /.well-known/seal-keys.json
 import KEYS from '../keys.json';
-import { json, CORS } from './http.mjs';
+import { json, CORS, logEvent } from './http.mjs';
 import { handleAuth } from './accounts.mjs';
 import { productSign, userSeal, mine, revoke, lookup, byHash } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
 import { timestamp } from './timestamp.mjs';
 import { jwks, didDocument, securityTxt, credential, revoked, logRoutes } from './standards.mjs';
 
-export default {
-  async fetch(request, env, ctx) {
+async function handle(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
     globalThis.__SEAL_ENV = env;
@@ -48,5 +47,14 @@ export default {
     // a seal's own page: /v/<id> shows what the registry knows
     if (/^\/v\/[A-Za-z0-9:_.-]{3,80}$/.test(path)) return env.ASSETS.fetch(new Request(new URL('/', url.origin), request));
     return env.ASSETS.fetch(request);
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    try { return await handle(request, env, ctx); }
+    catch (e) {
+      logEvent('error', { path: new URL(request.url).pathname, msg: String(e && e.message).slice(0, 200) });
+      return json(500, { error: 'Something went wrong. Try again in a moment.' });
+    }
   },
 };

@@ -1,15 +1,18 @@
 // Sign in by emailed code, and the signed cookie that keeps a person signed in.
 // Needs AUTH_SECRET (32+ random characters). RESEND_API_KEY and MAIL_FROM send the code.
-import { json, readJson, sameSiteJson, clientIp } from './http.mjs';
+import { json, readJson, sameSiteJson, clientIp, logEvent } from './http.mjs';
 import { init } from './db.mjs';
 
-const COOKIE = 'seal_session';
-const DAYS = 30, CODE_MIN = 10, MAX_TRIES = 5;
+// __Host- means the browser only accepts and sends it over HTTPS, for exactly this host, with Path=/ and no Domain.
+const COOKIE = '__Host-seal_session';
+const DAYS = 14, CODE_MIN = 10, MAX_TRIES = 5, CODE_DIGITS = 8;
 const enc = new TextEncoder();
 
 const secret = (env) => (env.AUTH_SECRET && env.AUTH_SECRET.length >= 32 ? env.AUTH_SECRET : null);
-async function hmac(env, data) {
-  const key = await crypto.subtle.importKey('raw', enc.encode(secret(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+// AUTH_SECRET_PREV lets a rotated secret keep existing sessions valid until they expire. It only verifies; it never signs.
+async function hmac(env, data, which) {
+  const s = which === 'prev' ? env.AUTH_SECRET_PREV : secret(env);
+  const key = await crypto.subtle.importKey('raw', enc.encode(s), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 const b64 = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -27,16 +30,23 @@ export async function userFrom(request, env) {
   const m = raw.split(/;\s*/).find((c) => c.startsWith(COOKIE + '='));
   if (!m) return null;
   const [body, sig] = m.slice(COOKIE.length + 1).split('.');
-  if (!body || !sig || !safeEq(sig, await hmac(env, 'sess:' + body))) return null;
+  if (!body || !sig) return null;
+  let good = safeEq(sig, await hmac(env, 'sess:' + body));
+  if (!good && env.AUTH_SECRET_PREV && env.AUTH_SECRET_PREV.length >= 32) good = safeEq(sig, await hmac(env, 'sess:' + body, 'prev'));
+  if (!good) return null;
   try {
     const d = JSON.parse(unb64(body));
-    if (!d.u || !d.e || !(d.x > Date.now())) return null;
+    if (!d.u || !d.e || !(d.x > Date.now()) || !Number.isInteger(d.n)) return null;
+    // The account must still exist and the session must be from its current epoch. Signing out raises the
+    // epoch, so a copied cookie stops working at once, on every device.
+    const row = await env.DB.prepare('SELECT epoch FROM accounts WHERE id = ?1').bind(d.u).first();
+    if (!row || row.epoch !== d.n) return null;
     return { id: d.u, email: d.e };
   } catch { return null; }
 }
 
-const cookieFor = async (env, id, email) => {
-  const body = b64(JSON.stringify({ u: id, e: email, x: Date.now() + DAYS * 864e5 }));
+const cookieFor = async (env, id, email, epoch) => {
+  const body = b64(JSON.stringify({ u: id, e: email, n: epoch, x: Date.now() + DAYS * 864e5 }));
   return `${COOKIE}=${body}.${await hmac(env, 'sess:' + body)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DAYS * 86400}`;
 };
 const clearCookie = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
@@ -53,7 +63,7 @@ export async function overLimit(env, kind, id, max, windowMs = 3.6e6) {
 async function sendCode(env, email, code) {
   if (env.MAIL_MOCK === '1') { (globalThis.__mail = globalThis.__mail || []).push({ email, code }); return true; }
   if (!env.RESEND_API_KEY || !env.MAIL_FROM) return false;
-  const text = `Your Extrafemi Seal code is ${code}.\n\nIt works for ${CODE_MIN} minutes. If you did not ask for it, you can ignore this email.`;
+  const text = `Your Extrafemi Seal code is ${code}.\n\nIt works for ${CODE_MIN} minutes and can be used once. If you did not ask for it, you can ignore this email.`;
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: 'Bearer ' + env.RESEND_API_KEY, 'Content-Type': 'application/json' },
@@ -80,7 +90,9 @@ export async function handleAuth(request, env, path) {
     const email = normaliseEmail(body.email);
     if (!validEmail(email)) return json(400, { error: 'Enter a valid email address.' });
     if ((await overLimit(env, 'mail-ip', clientIp(request), 20)) || (await overLimit(env, 'mail-addr', email, 5))) return json(429, { error: 'Too many codes asked for. Try again in an hour.' });
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1e6).padStart(6, '0');
+    // 8 digits is about 26 bits, above the 20 bits ASVS asks of an out of band code. Rejection sampling keeps every code equally likely.
+    let n; do { n = crypto.getRandomValues(new Uint32Array(1))[0]; } while (n >= 4e9);
+    const code = String(n % 10 ** CODE_DIGITS).padStart(CODE_DIGITS, '0');
     const key = await accountId(env, email);
     await env.DB.prepare('INSERT INTO codes (k, h, exp, tries) VALUES (?1, ?2, ?3, 0) ON CONFLICT(k) DO UPDATE SET h = ?2, exp = ?3, tries = 0')
       .bind(key, await hmac(env, `code:${email}:${code}`), Date.now() + CODE_MIN * 6e4).run();
@@ -90,27 +102,35 @@ export async function handleAuth(request, env, path) {
   if (path === '/v1/auth/verify') {
     const email = normaliseEmail(body.email);
     const code = String(body.code || '').trim();
-    if (!validEmail(email) || !/^\d{6}$/.test(code)) return json(400, { error: 'Enter the 6 digit code.' });
+    if (!validEmail(email) || !new RegExp(`^\\d{${CODE_DIGITS}}$`).test(code)) return json(400, { error: `Enter the ${CODE_DIGITS} digit code.` });
     if (await overLimit(env, 'verify-ip', clientIp(request), 60)) return json(429, { error: 'Too many tries. Try again in an hour.' });
     const id = await accountId(env, email);
     const rec = await env.DB.prepare('SELECT h, exp, tries FROM codes WHERE k = ?1').bind(id).first();
-    if (!rec || rec.exp < Date.now()) return json(400, { error: 'That code is wrong or has expired.' });
-    if (rec.tries >= MAX_TRIES) { await env.DB.prepare('DELETE FROM codes WHERE k = ?1').bind(id).run(); return json(429, { error: 'Too many wrong codes. Ask for a new code.' }); }
+    if (!rec || rec.exp < Date.now()) { logEvent('login_failed', { why: 'no_code' }); return json(400, { error: 'That code is wrong or has expired.' }); }
+    if (rec.tries >= MAX_TRIES) { await env.DB.prepare('DELETE FROM codes WHERE k = ?1').bind(id).run(); logEvent('login_locked', { acct: id }); return json(429, { error: 'Too many wrong codes. Ask for a new code.' }); }
     if (!safeEq(rec.h, await hmac(env, `code:${email}:${code}`))) {
       await env.DB.prepare('UPDATE codes SET tries = tries + 1 WHERE k = ?1').bind(id).run();
+      logEvent('login_failed', { why: 'bad_code', acct: id });
       return json(rec.tries + 1 >= MAX_TRIES ? 429 : 400, { error: rec.tries + 1 >= MAX_TRIES ? 'Too many wrong codes. Ask for a new code.' : 'That code is wrong or has expired.' });
     }
     await env.DB.prepare('DELETE FROM codes WHERE k = ?1').bind(id).run();
     await env.DB.prepare('INSERT OR IGNORE INTO accounts (id, email, created) VALUES (?1, ?2, ?3)').bind(id, email, new Date().toISOString()).run();
-    return json(200, { ok: true, email }, { 'Set-Cookie': await cookieFor(env, id, email) });
+    const acct = await env.DB.prepare('SELECT epoch FROM accounts WHERE id = ?1').bind(id).first();
+    logEvent('login', { acct: id });
+    return json(200, { ok: true, email }, { 'Set-Cookie': await cookieFor(env, id, email, acct.epoch) });
   }
 
-  if (path === '/v1/auth/logout') return json(200, { ok: true }, { 'Set-Cookie': clearCookie });
+  if (path === '/v1/auth/logout') {
+    const u = await userFrom(request, env);
+    if (u) { await env.DB.prepare('UPDATE accounts SET epoch = epoch + 1 WHERE id = ?1').bind(u.id).run(); logEvent('logout', { acct: u.id }); }
+    return json(200, { ok: true }, { 'Set-Cookie': clearCookie });
+  }
 
   if (path === '/v1/account/delete') {
     const u = await userFrom(request, env);
     if (!u) return json(401, { error: 'Not signed in.' });
     // Seals stay in the registry (others may rely on them) but lose their title and their link to the account.
+    logEvent('account_deleted', { acct: u.id });
     await env.DB.batch([
       env.DB.prepare("UPDATE seals SET title = '', acct = '' WHERE acct = ?1").bind(u.id),
       env.DB.prepare('DELETE FROM domains WHERE acct = ?1').bind(u.id),

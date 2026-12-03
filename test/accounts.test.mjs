@@ -30,8 +30,20 @@ ok((await (await get('/v1/me', A.cookie)).json()).email === `a${stamp}@example.c
 
 // wrong code locks
 await post('/v1/auth/request', { email: `c${stamp}@example.com` });
-let last; for (let i = 0; i < 5; i++) last = await post('/v1/auth/verify', { email: `c${stamp}@example.com`, code: '000000' });
+let last; for (let i = 0; i < 5; i++) last = await post('/v1/auth/verify', { email: `c${stamp}@example.com`, code: '00000000' });
 ok(last.status === 429, 'five wrong codes lock the code');
+
+
+// ASVS: sessions
+ok(/^__Host-seal_session=/.test(A.setCookie) && /Max-Age=1209600/.test(A.setCookie) && !/Domain=/i.test(A.setCookie), 'the cookie is __Host- prefixed, host only, and lasts 14 days');
+const copy = A.cookie;
+const A2 = await login(`a2${stamp}@example.com`);
+await post('/v1/auth/logout', {}, A2.cookie);
+ok((await get('/v1/me', A2.cookie)).status === 401, 'signing out ends the session at once, so a copied cookie stops working');
+ok((await get('/v1/me', copy)).status === 200, 'another account\'s sessions are not affected');
+const big = await fetch(BASE + '/v1/seal', { method: 'POST', headers: H(A.cookie), body: JSON.stringify({ h: 'a'.repeat(64), title: 'x'.repeat(70000) }) });
+ok(big.status === 400, 'an oversized request body is refused');
+ok((await post('/v1/auth/verify', { email: `a${stamp}@example.com`, code: '123456' })).status === 400, 'a code of the wrong length is refused before any lookup');
 
 // make a real PDF, fingerprint it, seal it, embed, scan
 const d = await PDFLib.PDFDocument.create(); d.addPage().drawText('My agreement ' + stamp); const pdf = await d.save({ useObjectStreams: false });

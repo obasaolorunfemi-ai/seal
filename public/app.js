@@ -115,7 +115,7 @@ function gate(box, onDone) {
   const step1 = (msg) => {
     box.replaceChildren();
     const f = el('form'); f.noValidate = true; f.style.display = 'grid'; f.style.gap = '0.75rem';
-    f.appendChild(el('p', 'cap', 'Sign in with your email address to seal files. We email you a 6 digit code. There is no password.'));
+    f.appendChild(el('p', 'cap', 'Sign in with your email address to seal files. We email you an 8 digit code. There is no password.'));
     const l = el('label', 'fl', 'Email address'); l.htmlFor = 'g-email';
     const i = el('input', 'field'); i.id = 'g-email'; i.type = 'email'; i.autocomplete = 'email'; i.value = email;
     const er = el('p', 'err', msg || ''); er.setAttribute('role', 'alert');
@@ -128,15 +128,15 @@ function gate(box, onDone) {
   const step2 = (msg) => {
     box.replaceChildren();
     const f = el('form'); f.noValidate = true; f.style.display = 'grid'; f.style.gap = '0.75rem';
-    f.appendChild(el('p', 'cap', 'We sent a 6 digit code to ' + email + '. It works for 10 minutes.'));
-    const l = el('label', 'fl', '6 digit code'); l.htmlFor = 'g-code';
-    const i = el('input', 'field'); i.id = 'g-code'; i.inputMode = 'numeric'; i.autocomplete = 'one-time-code'; i.maxLength = 6;
+    f.appendChild(el('p', 'cap', 'We sent an 8 digit code to ' + email + '. It works for 10 minutes.'));
+    const l = el('label', 'fl', '8 digit code'); l.htmlFor = 'g-code';
+    const i = el('input', 'field'); i.id = 'g-code'; i.inputMode = 'numeric'; i.autocomplete = 'one-time-code'; i.maxLength = 8;
     const er = el('p', 'err', msg || ''); er.setAttribute('role', 'alert');
     const row = el('div'); row.style.display = 'flex'; row.style.gap = '1rem'; row.style.flexWrap = 'wrap'; row.style.alignItems = 'center';
     const b = el('button', 'btn', 'Sign in'); b.type = 'submit';
     const back = el('button', 'linkbtn', 'Use a different email'); back.type = 'button'; back.onclick = () => step1();
     row.append(b, back); f.append(l, i, er, row);
-    f.onsubmit = async (e) => { e.preventDefault(); const c = i.value.replace(/\s+/g, ''); if (!/^\d{6}$/.test(c)) { er.textContent = 'Enter the 6 digit code.'; return; } b.disabled = true; er.textContent = '';
+    f.onsubmit = async (e) => { e.preventDefault(); const c = i.value.replace(/\s+/g, ''); if (!/^\d{8}$/.test(c)) { er.textContent = 'Enter the 8 digit code.'; return; } b.disabled = true; er.textContent = '';
       try { const d = await api('/v1/auth/verify', { email, code: c }); onDone(d.email); } catch (x) { b.disabled = false; er.textContent = x.message; i.select(); } };
     box.appendChild(f); i.focus();
   };
