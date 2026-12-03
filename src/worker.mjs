@@ -12,6 +12,7 @@ import { json, CORS } from './http.mjs';
 import { handleAuth } from './accounts.mjs';
 import { productSign, userSeal, mine, revoke, lookup, byHash } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
+import { timestamp } from './timestamp.mjs';
 import { jwks, didDocument, securityTxt, credential, revoked, logRoutes } from './standards.mjs';
 
 export default {
@@ -37,6 +38,7 @@ export default {
     if (path === '/v1/by-hash' && request.method === 'GET') return byHash(url, env);
     if (path === '/v1/sign' && request.method === 'POST') return productSign(request, env);
     if (path === '/v1/seal' && request.method === 'POST') return userSeal(request, env);
+    if (path === '/v1/timestamp' && request.method === 'POST') return timestamp(request, env);
     if (path === '/v1/mine' && request.method === 'GET') return mine(request, env);
     if (path === '/v1/revoke' && request.method === 'POST') return revoke(request, env);
     if (path === '/v1/me' || path.startsWith('/v1/auth/') || path === '/v1/account/delete') return handleAuth(request, env, path);

@@ -78,6 +78,16 @@ const chk = await post('/v1/domains/check', { domain: 'example.com' }, B.cookie)
 ok([200, 502].includes(chk.status) && !(await chk.clone().json()).verified, 'a domain without the record is not verified');
 ok((await post('/v1/domains/remove', { domain: 'example.com' }, B.cookie)).status === 200, 'a domain can be removed');
 
+
+// document time stamp relay
+const tsNo = await post('/v1/timestamp', { d: 'a'.repeat(64) });
+ok(tsNo.status === 401, 'time stamps need sign in');
+const tsBad = await post('/v1/timestamp', { d: 'zz' }, A.cookie);
+ok(tsBad.status === 400 || tsBad.status === 401, 'a bad digest is refused');
+const tsOk = await post('/v1/timestamp', { d: await sha256Hex('ts' + stamp) }, B.cookie);
+if (tsOk.status === 200) { const t = await tsOk.json(); ok(/^\d{4}-/.test(t.genTime) && t.tsr.length > 100, 'a signed in person gets an RFC 3161 time stamp for a digest'); }
+else console.log('skip time stamp relay check (authority not reachable, ' + tsOk.status + ')');
+
 // products still work
 const FS = { authorization: 'Bearer test-fieldstone-key-0123456789', 'content-type': 'application/json' };
 const ps = await (await fetch(BASE + '/v1/sign', { method: 'POST', headers: FS, body: JSON.stringify({ id: 'T-' + stamp, h: await hash('p') }) })).json();

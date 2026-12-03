@@ -17,7 +17,7 @@ const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const newUserId = () => 'S-' + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => BASE32[b % 32]).join('');
 
 async function digest(s) { return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); }
-async function productFor(request, env) {
+export async function productFor(request, env) {
   const m = (request.headers.get('authorization') || '').match(/^Bearer (.+)$/);
   if (!m) return null;
   const given = await digest(m[1]);
@@ -49,7 +49,7 @@ async function issue(env, jws, insert) {
   }
 }
 
-async function bumpUsage(env, key, limit) {
+export async function bumpUsage(env, key, limit) {
   const day = new Date().toISOString().slice(0, 10);
   const r = await env.DB.prepare('INSERT INTO usage (day, p, n) VALUES (?1, ?2, 1) ON CONFLICT(day, p) DO UPDATE SET n = n + 1 RETURNING n').bind(day, key).first();
   return r.n > limit;

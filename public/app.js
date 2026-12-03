@@ -1,6 +1,6 @@
 // The Extrafemi Seal page: check any file, sign in, seal a file, manage your seals and domains.
 // Everything a person types or a seal says goes in with textContent, never as HTML.
-import { scan, sha256Hex, embedFile, VERSION_FILE } from './seal.js';
+import { scan, sha256Hex, embedFile, addDocTimeStamp } from './seal.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -199,12 +199,24 @@ function drawSealBox() {
       const row = el('div', 'row'); row.style.paddingTop = '1rem';
       if (isPdf(picked.bytes)) {
         const dl = el('button', 'btn', 'Download sealed PDF'); dl.type = 'button';
+        const tsl = el('label', 'cap'); const tsc = el('input'); tsc.type = 'checkbox'; tsc.checked = true; tsc.id = 'ts-check';
+        tsl.append(tsc, ' Also add a trusted time stamp (RFC 3161), which PDF readers such as Acrobat show in their signature panel.');
+        const stamp = async (digest) => {
+          const r = await api('/v1/timestamp', { d: [...digest].map((x) => x.toString(16).padStart(2, '0')).join('') });
+          return Uint8Array.from(atob(r.tsr), (c) => c.charCodeAt(0));
+        };
         dl.onclick = async () => {
-          dl.disabled = true;
-          try { download(await embedFile(picked.bytes, seal, window.PDFLib), picked.file.name.replace(/\.pdf$/i, '') + '.sealed.pdf', 'application/pdf'); }
-          catch (e) { er.textContent = e.message; }
+          dl.disabled = true; er.textContent = '';
+          try {
+            let bytes = await embedFile(picked.bytes, seal, window.PDFLib);
+            let stamped = false;
+            if (tsc.checked) { try { bytes = await addDocTimeStamp(bytes, { stamp, PDFLib: window.PDFLib }); stamped = true; } catch (e) { er.textContent = 'The time stamp could not be added (' + e.message + '). Your PDF is sealed and was downloaded without it.'; } }
+            download(bytes, picked.file.name.replace(/\.pdf$/i, '') + '.sealed.pdf', 'application/pdf');
+            if (stamped) er.textContent = '';
+          } catch (e) { er.textContent = e.message; }
           dl.disabled = false;
         };
+        done.appendChild(tsl);
         row.appendChild(dl);
       } else {
         done.appendChild(el('p', 'cap', 'This file type has no place to carry a seal inside it, so the seal is kept in the registry. Anyone can check this exact file by dropping it on this page. Keep it unchanged. You can also keep the certificate.'));
