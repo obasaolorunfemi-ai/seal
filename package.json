@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "jose": "^6.2.19",
-    "jspdf": "^2.5.1",
+    "jspdf": "^4.2.1",
     "pdf-lib": "1.17.1",
     "wrangler": "^4"
   },
