@@ -1,10 +1,21 @@
 version: 2
+# A new release is not picked up for a week, so a poisoned release that is caught within days never reaches us.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: pip
+    directory: /python
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

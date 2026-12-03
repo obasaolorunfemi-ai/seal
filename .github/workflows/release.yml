@@ -1,44 +1,149 @@
-# Publishes the JavaScript package with npm provenance and the Python package to PyPI when a version tag is pushed (v0.1.0).
-# Needs repository secrets NPM_TOKEN and, for Python, PYPI_API_TOKEN. Nothing is published until you push a tag.
+# Releases the libraries when a version tag is pushed (v0.1.0).
+#
+# What runs on every tag: the tests, a build of the npm package and the Python package, a check that the tag matches the
+# versions inside them, a SHA256SUMS file, and a GitHub release holding all of it. Nothing leaves GitHub until the
+# repository variable PUBLISH_PACKAGES is set to true, and then npm and PyPI are reached with short lived
+# trusted publishing credentials (OIDC). No npm or PyPI token is stored anywhere.
+#
+# The jobs that can publish or write run in the "release" and "pypi" environments. Give those environments required
+# reviewers in the repository settings so that a person approves every publish. Every action is pinned to a commit.
 name: release
 on:
   push:
     tags: ['v*']
-permissions:
-  contents: read
-  id-token: write
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm ci
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
       - run: npm test
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
       - run: pip install cryptography && PYTHONPATH=python python -m unittest discover python/tests
-      - uses: actions/setup-go@v5
-        with: { go-version: '1.22' }
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.22'
       - run: cd go && go test ./...
-  npm:
+
+  build:
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, registry-url: 'https://registry.npmjs.org' }
-      - run: npm ci && npm run package
-      - run: npm publish --provenance --access public
-        working-directory: packages/seal
-        env: { NODE_AUTH_TOKEN: '${{ secrets.NPM_TOKEN }}' }
-  pypi:
-    needs: test
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: The tag must match the versions inside the packages
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          npm_v=$(node -p "require('./packages/seal/package.json').version")
+          py_v=$(python3 -c "import tomllib;print(tomllib.load(open('python/pyproject.toml','rb'))['project']['version'])")
+          echo "tag $tag, npm $npm_v, python $py_v"
+          [ "$tag" = "$npm_v" ] && [ "$tag" = "$py_v" ]
+      - run: npm ci --ignore-scripts
+      - name: The committed package must be exactly what the source builds
+        run: npm run package && git diff --exit-code -- packages python/extrafemi_seal/keys.py go/keys.go
+      - name: Build
+        run: |
+          mkdir -p dist/npm dist/python
+          (cd packages/seal && npm pack --ignore-scripts --pack-destination ../../dist/npm)
+          pip install build
+          python -m build python --outdir dist/python
+          (cd dist && find . -type f ! -name SHA256SUMS | sort | xargs sha256sum > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install build twine && python -m build python && twine upload python/dist/*
-        env: { TWINE_USERNAME: __token__, TWINE_PASSWORD: '${{ secrets.PYPI_API_TOKEN }}' }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist
+      - name: Seal each file with Seal itself (only if the release environment holds SEAL_API_KEY)
+        env:
+          SEAL_API_KEY: ${{ secrets.SEAL_API_KEY }}
+        run: node scripts/seal-release.mjs dist
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          files=$(find dist -type f | sort)
+          gh release create "$TAG" $files --repo "$GITHUB_REPOSITORY" --title "$TAG" --notes "Libraries for JavaScript, Python and Go. Check each file against SHA256SUMS. If a .seal.json certificate is present, it is a Seal certificate for that file and can be checked at https://seal.extrafemi.com."
+
+  publish-npm:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PACKAGES == 'true'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist
+      # Trusted publishing: npm trusts this workflow by identity. There is no token to steal.
+      # (npm needs the package to exist first, so the very first 0.1.0 is published by hand: see docs/supply-chain.md.)
+      - run: npm publish dist/npm/*.tgz --access public --ignore-scripts
+
+  publish-pypi:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PUBLISH_PACKAGES == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/python

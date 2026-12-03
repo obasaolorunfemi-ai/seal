@@ -1,0 +1,48 @@
+# Keeps a second copy of the public transparency log, so losing the Cloudflare database would not lose the log.
+# Every day it downloads the whole log with the audit tool, which checks every seal and the Merkle root against the signed
+# checkpoints first (a failed check fails this run and GitHub emails the watchers), then commits the export to the
+# log-mirror branch. Anyone can clone that branch. The seals themselves also verify without us, because each one is a
+# self contained signature.
+name: Mirror the log
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: log-mirror
+  cancel-in-progress: false
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Download and check the log
+        run: |
+          node bin/seal.mjs audit --out /tmp/leaves.ndjson
+          curl -fsS --max-time 30 https://seal.extrafemi.com/log/checkpoint -o /tmp/checkpoint.txt
+          curl -fsS --max-time 30 https://seal.extrafemi.com/.well-known/seal-keys.json -o /tmp/seal-keys.json
+      - name: Commit it to the log-mirror branch
+        run: |
+          git config user.name "log mirror"
+          git config user.email "log-mirror@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin log-mirror >/dev/null 2>&1; then
+            git fetch --depth 1 origin log-mirror
+            git worktree add mirror FETCH_HEAD
+            (cd mirror && git checkout -B log-mirror)
+          else
+            git worktree add --orphan -b log-mirror mirror
+          fi
+          cp /tmp/leaves.ndjson /tmp/checkpoint.txt /tmp/seal-keys.json mirror/
+          printf 'Daily copy of the Seal transparency log. leaves.ndjson holds every sealed record in order.\nCheck it with: node bin/seal.mjs audit\n' > mirror/README.txt
+          cd mirror
+          git add -A
+          if git diff --cached --quiet; then echo "log unchanged"; exit 0; fi
+          git commit -m "Log mirror $(date -u +%Y-%m-%d)"
+          git push origin log-mirror

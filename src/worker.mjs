@@ -6,15 +6,19 @@
 //              POST /v1/seal {h, title?}, GET /v1/mine, POST /v1/revoke {id}
 //              GET|POST /v1/domains, /v1/domains/add | /check | /remove
 //   Products:  POST /v1/sign {id, h}  Authorization: Bearer <product key>
-//   Public:    GET /v1/lookup?p=&id=   GET /v1/by-hash?h=   GET /.well-known/seal-keys.json
-import KEYS from '../keys.json';
-import { json, CORS, logEvent } from './http.mjs';
+//   Public:    GET /v1/lookup?p=&id=   GET /v1/by-hash?h=   GET /.well-known/seal-keys.json   POST /v1/report {id, reason}
+//   Passkeys:  GET /v1/passkeys, POST /v1/passkey/register/options | register/verify | login/options | login/verify | remove
+//   Operator:  POST /v1/admin/revoke {p, id, reason}  Authorization: Bearer <ADMIN_KEY>
+import { keysDocument } from './maintenance.mjs';
+import { json, CORS, JSON_H, logEvent } from './http.mjs';
 import { countingDB } from './metrics.mjs';
 import { handleAuth } from './accounts.mjs';
 import { productSign, userSeal, reserveId, batchSeal, exportData, mine, revoke, lookup, byHash } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
 import { timestamp } from './timestamp.mjs';
 import { handleKeys, handleWebhooks } from './apikeys.mjs';
+import { handlePasskeys } from './passkeys.mjs';
+import { report, adminRevoke } from './abuse.mjs';
 import { jwks, didDocument, securityTxt, credential, revoked, logRoutes, badge, status } from './standards.mjs';
 
 async function handle(request, env, ctx) {
@@ -33,7 +37,7 @@ async function handle(request, env, ctx) {
     if (path === '/v1/credential' && request.method === 'GET') return credential(url, env);
     if (path === '/v1/revoked' && request.method === 'GET') return revoked(env);
     if (path === '/log/checkpoint' || path === '/log/key' || path === '/log/leaves' || path.startsWith('/log/daily') || path === '/log/witnesses' || path === '/v1/log/proof' || path === '/v1/log/consistency') return logRoutes(request, env, url, path, ctx);
-    if (path === '/.well-known/seal-keys.json') return json(200, KEYS, { ...CORS, 'Cache-Control': 'public, max-age=3600' });
+    if (path === '/.well-known/seal-keys.json') return new Response(keysDocument(), { status: 200, headers: { ...JSON_H, ...CORS, 'Cache-Control': 'public, max-age=3600' } });
 
     if (path === '/v1/lookup' && request.method === 'GET') return lookup(url, env);
     if (path === '/v1/by-hash' && request.method === 'GET') return byHash(url, env);
@@ -49,6 +53,9 @@ async function handle(request, env, ctx) {
     if (path === '/v1/mine' && request.method === 'GET') return mine(request, env);
     if (path === '/v1/export' && request.method === 'GET') return exportData(request, env);
     if (path === '/v1/revoke' && request.method === 'POST') return revoke(request, env);
+    if (path === '/v1/report' && request.method === 'POST') return report(request, env);
+    if (path === '/v1/admin/revoke' && request.method === 'POST') return adminRevoke(request, env);
+    if (path === '/v1/passkeys' || path.startsWith('/v1/passkey/')) return handlePasskeys(request, env, path);
     if (path === '/v1/me' || path.startsWith('/v1/auth/') || path === '/v1/account/delete') return handleAuth(request, env, path);
     if (path === '/v1/domains' || path.startsWith('/v1/domains/')) return handleDomains(request, env, path);
     if (path.startsWith('/v1/')) return json(404, { error: 'Not found.' });

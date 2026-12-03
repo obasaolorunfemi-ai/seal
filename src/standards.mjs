@@ -7,6 +7,7 @@ import { signJws, canonicalize, ISSUER, unb64u } from '../lib/seal.js';
 import { json, CORS, SAFE } from './http.mjs';
 import { init } from './db.mjs';
 import { publicRecord } from './seals.mjs';
+import { recentAlerts } from './abuse.mjs';
 import { witnessesOf } from './witness.mjs';
 import { currentCheckpoint, inclusionProof, consistencyProof, logSize, rootAt, dailyList, daily, ensureDaily, unb64 } from './log.mjs';
 
@@ -139,6 +140,7 @@ export async function status(env) {
     if (last) { const a = JSON.parse(last.anchors || '{}'); checks.anchors = { ok: (a.tsr || []).length > 0 || last.day === new Date().toISOString().slice(0, 10), timestamps: (a.tsr || []).length, opentimestamps: a.ots ? (a.ots.bitcoin && a.ots.bitcoin.length ? 'bitcoin' : 'pending') : 'none', witnesses: (last.cosigs || '').split('\n').filter(Boolean).length }; }
   } catch (e) { checks.database = { ok: false }; ok = false; }
   try { const s = await logSigner(env); checks.signing = { ok: !!env.SEAL_PRIVATE_KEY, logKey: s.kid, logKeyPurpose: s.purpose, activeSealKey: activeSealKid(env) }; if (!env.SEAL_PRIVATE_KEY) ok = false; } catch { checks.signing = { ok: false }; ok = false; }
+  try { checks.attention = { alertsLastHour: await recentAlerts(env) }; } catch { /* the table may not exist yet */ }
   checks.mail = { ok: !!((env.RESEND_API_KEY && env.MAIL_FROM) || env.MAIL_MOCK === '1') };
   if (!checks.mail.ok) ok = false;
   if (checks.anchors && !checks.anchors.ok) ok = false;

@@ -1,14 +1,16 @@
 // Issuing and looking up seals. Two kinds of issuer share one registry:
 //   products (Fieldstone, Whetstone, Inkstone, SignSecure) sign in with a product key and seal text they produced;
 //   people sign in with their email and seal their own files (the fingerprint is made in the browser, the file never arrives).
-import { signSeal3, sealFromJws, PRODUCTS } from '../lib/seal.js';
-import { appendStatements, ensureDaily } from './log.mjs';
+import { signSeal3, sealFromJws, PRODUCTS, SYSTEM } from '../lib/seal.js';
+import { issue, ensureDaily } from './log.mjs';
 import { activeSealKid } from './keys.mjs';
 import { json, readJson, sameSiteJson, cleanText, CORS, JSON_H } from './http.mjs';
 import { init } from './db.mjs';
 import { userFrom, maskEmail } from './accounts.mjs';
 import { actor, notify } from './apikeys.mjs';
 import { buildBatch } from '../lib/batch.js';
+import { dailyLimitFor, spike, raiseAlert, SPIKE_PER_HOUR } from './abuse.mjs';
+import { dailyMaintenance } from './maintenance.mjs';
 
 const ID_RE = /^[A-Za-z0-9:_.-]{3,80}$/;
 const HASH_RE = /^[a-f0-9]{64}$/;
@@ -41,14 +43,22 @@ const sealOf = (r) => (r.jws
     ? { v: 2, p: r.p, id: r.id, h: r.h, t: r.t, kid: r.kid, by: r.by, k: 'file', sig: r.sig }
     : { v: 1, p: r.p, id: r.id, h: r.h, t: r.t, kid: r.kid, sig: r.sig });
 
-// Writes a seal and its place in the transparency log in one batch. If another seal took the same
-// log position at the same moment the batch fails and is tried again against the new tree.
-async function issue(env, jws, insert) {
-  for (let i = 0; ; i++) {
-    const { index, statements } = await appendStatements(env, jws);
-    try { await env.DB.batch([insert(index), ...statements]); return index; }
-    catch (e) { if (i >= 4) throw e; }
+// After every seal: fix the day's checkpoint if it is the day's first, and do the day's housekeeping.
+async function afterIssue(env) {
+  await ensureDaily(env, globalThis.__ctx);
+  const up = dailyMaintenance(env);
+  if (globalThis.__ctx && globalThis.__ctx.waitUntil) globalThis.__ctx.waitUntil(up); else await up;
+}
+
+// A person's daily allowance is lower while the account is new. An account that reaches it raises one alert.
+async function overDaily(env, user) {
+  const limit = await dailyLimitFor(env, user.id, FREE_PER_DAY(env));
+  const over = await bumpUsage(env, 'acct:' + user.id, limit);
+  if (over) {
+    const n = await env.DB.prepare('SELECT n FROM usage WHERE day = ?1 AND p = ?2').bind(new Date().toISOString().slice(0, 10), 'acct:' + user.id).first();
+    if (n && n.n === limit + 1) await raiseAlert(env, 'limit', user.id.slice(0, 12));
   }
+  return over ? limit : 0;
 }
 
 export async function bumpUsage(env, key, limit) {
@@ -59,10 +69,14 @@ export async function bumpUsage(env, key, limit) {
 
 // The public face of a seal: what a reader may learn. Never the account id or the full email.
 export async function publicRecord(env, row) {
-  let domains = [];
+  let domains = [], sealerSince, sealerNew;
+  if (row.acct) {
+    const a = await env.DB.prepare('SELECT created FROM accounts WHERE id = ?1').bind(row.acct).first();
+    if (a && a.created) { sealerSince = a.created.slice(0, 7); sealerNew = Date.now() - Date.parse(a.created) < 30 * 864e5; }
+  }
   if (row.acct) domains = ((await env.DB.prepare('SELECT domain FROM domains WHERE acct = ?1 AND verified IS NOT NULL').bind(row.acct).all()).results || []).map((d) => d.domain);
   const emailDomain = (row.by.split('@')[1] || '').toLowerCase();
-  return { registered: true, k: row.k, n: row.n || undefined, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain) };
+  return { registered: true, k: row.k, n: row.n || undefined, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain), sealerSince, sealerNew };
 }
 
 // ---- products ----
@@ -76,13 +90,14 @@ export async function productSign(request, env) {
   const row = await env.DB.prepare('SELECT * FROM seals WHERE p = ?1 AND id = ?2').bind(p, body.id).first();
   if (row) return row.h !== body.h ? json(409, { error: 'This document id was already sealed with different content.' }) : json(200, { seal: sealOf(row) });
   if (await bumpUsage(env, p, PRODUCT_PER_DAY(env))) return json(429, { error: 'Daily sealing limit reached for this product.' });
+  await spike(env, 'product:' + p, SPIKE_PER_HOUR(env));
   const t = new Date().toISOString(), kid = activeKid(env);
   // k 'file': the hash is of a file's own bytes (the product holds the bytes, so the seal binds the whole PDF).
   // k 'payload' (the default): the hash is of text the product hides in its document.
   const k = body.k === 'file' ? 'file' : 'payload';
   const jws = await signSeal3({ p, id: body.id, h: body.h, t, kid, k }, env.SEAL_PRIVATE_KEY);
   const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, k, jws, log_idx) VALUES (?1, ?2, ?3, ?4, ?5, '', 3, ?6, ?7, ?8)").bind(p, body.id, body.h, t, kid, k, jws, i));
-  await ensureDaily(env, globalThis.__ctx);
+  await afterIssue(env);
   return json(200, { seal: sealFromJws(jws), log: { index: idx } });
 }
 
@@ -111,7 +126,7 @@ export async function userSeal(request, env) {
   const title = cleanText(body.title, 80);
   const existing = await env.DB.prepare("SELECT * FROM seals WHERE acct = ?1 AND h = ?2 AND p = 'user' AND revoked = 0").bind(user.id, body.h).first();
   if (existing) return json(200, { seal: sealOf(existing), again: true });
-  if (await bumpUsage(env, 'acct:' + user.id, FREE_PER_DAY(env))) return json(429, { error: `You can make ${FREE_PER_DAY(env)} seals a day. Try again tomorrow.` });
+  { const over = await overDaily(env, user); if (over) return json(429, { error: `You can make ${over} seals a day${over < FREE_PER_DAY(env) ? ' while your account is new' : ''}. Try again tomorrow.` }); }
   let id = newUserId();
   if (body.id !== undefined) {
     // an id reserved earlier (it is printed on the file), by this account, still in date
@@ -124,7 +139,7 @@ export async function userSeal(request, env) {
   const jws = await signSeal3({ p: 'user', id, h: body.h, t, kid, by, k: 'file' }, env.SEAL_PRIVATE_KEY);
   const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'file', ?6, ?7, ?8, ?9)")
     .bind(id, body.h, t, kid, by, title, user.id, jws, i));
-  await ensureDaily(env, globalThis.__ctx);
+  await afterIssue(env);
   notify(env, user.id, 'seal.created', { seal: sealFromJws(jws), title, log: { index: idx } });
   return json(200, { seal: sealFromJws(jws), title, log: { index: idx } });
 }
@@ -148,14 +163,14 @@ export async function batchSeal(request, env) {
   }
   if (!env.SEAL_PRIVATE_KEY) return json(503, { error: 'Signing is not set up.' });
   await init(env.DB);
-  if (await bumpUsage(env, 'acct:' + user.id, FREE_PER_DAY(env))) return json(429, { error: `You can make ${FREE_PER_DAY(env)} seals a day. A batch counts as one.` });
+  { const over = await overDaily(env, user); if (over) return json(429, { error: `You can make ${over} seals a day${over < FREE_PER_DAY(env) ? ' while your account is new' : ''}. A batch counts as one.` }); }
   const { root, receipts } = await buildBatch(hs);
   const id = 'B-' + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => BASE32[b % 32]).join('');
   const t = new Date().toISOString(), kid = activeKid(env), by = maskEmail(user.email), title = cleanText(body.title, 80);
   const jws = await signSeal3({ p: 'user', id, h: root, t, kid, by, k: 'batch', n: hs.length }, env.SEAL_PRIVATE_KEY);
   const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx, n) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'batch', ?6, ?7, ?8, ?9, ?10)")
     .bind(id, root, t, kid, by, title, user.id, jws, i, hs.length));
-  await ensureDaily(env, globalThis.__ctx);
+  await afterIssue(env);
   const seal = sealFromJws(jws);
   notify(env, user.id, 'batch.created', { seal, count: hs.length, title, log: { index: idx } });
   return json(200, { seal, root, count: hs.length, log: { index: idx }, receipts: receipts.map((r, i) => ({ seal: jws, index: r.index, size: hs.length, ref: refs[i], h: r.h, path: r.path })) });
@@ -168,7 +183,7 @@ export async function mine(request, env) {
   const rows = ((await env.DB.prepare("SELECT id, h, t, title, revoked, k, n FROM seals WHERE acct = ?1 AND p = 'user' ORDER BY t DESC LIMIT 200").bind(user.id).all()).results || [])
     .map((r) => ({ id: r.id, h: r.h, t: r.t, title: r.title, revoked: !!r.revoked, k: r.k, n: r.n || undefined }));
   const used = await env.DB.prepare('SELECT n FROM usage WHERE day = ?1 AND p = ?2').bind(new Date().toISOString().slice(0, 10), 'acct:' + user.id).first();
-  return json(200, { email: user.email, seals: rows, today: used ? used.n : 0, limit: FREE_PER_DAY(env) });
+  return json(200, { email: user.email, seals: rows, today: used ? used.n : 0, limit: await dailyLimitFor(env, user.id, FREE_PER_DAY(env)) });
 }
 
 // Everything we hold about the signed in account, as a file. (ASVS V8.3.2: people can export their data.)
@@ -184,8 +199,9 @@ export async function exportData(request, env) {
     domains: await q('SELECT domain, verified FROM domains WHERE acct = ?1'),
     apiKeys: await q('SELECT id, label, created, last_used AS lastUsed, revoked FROM api_keys WHERE acct = ?1'),
     webhooks: await q('SELECT id, url, events, created FROM webhooks WHERE acct = ?1 AND active = 1'),
+    passkeys: await q('SELECT label, created, last_used AS lastUsed FROM passkeys WHERE acct = ?1'),
   };
-  return new Response(JSON.stringify(data, null, 2), { headers: { ...JSON_H, 'Content-Disposition': 'attachment; filename="extrafemi-seal-my-data.json"' } });
+  return new Response(JSON.stringify(data, null, 2), { headers: { ...JSON_H, 'Content-Disposition': 'attachment; filename="seal-my-data.json"' } });
 }
 
 export async function revoke(request, env) {
@@ -208,7 +224,7 @@ export async function revoke(request, env) {
 // ---- reading (public) ----
 export async function lookup(url, env) {
   const p = url.searchParams.get('p'), id = url.searchParams.get('id');
-  if (!(PRODUCTS.includes(p) || p === 'user') || !ID_RE.test(id || '')) return json(400, { error: 'Send p and id.' }, CORS);
+  if (!(PRODUCTS.includes(p) || SYSTEM.includes(p) || p === 'user') || !ID_RE.test(id || '')) return json(400, { error: 'Send p and id.' }, CORS);
   await init(env.DB);
   const row = await env.DB.prepare('SELECT * FROM seals WHERE p = ?1 AND id = ?2').bind(p, id).first();
   return json(200, row ? await publicRecord(env, row) : { registered: false }, CORS);

@@ -2,7 +2,7 @@
 // A key is shown once, stored only as a keyed hash, and acts as its account: it can seal and batch seal, nothing else.
 import { json, readJson, sameSiteJson, cleanText, logEvent } from './http.mjs';
 import { init } from './db.mjs';
-import { userFrom, hmacHex, isFresh, reauth } from './accounts.mjs';
+import { userFrom, hmacHex, isFresh, reauth, needStrong } from './accounts.mjs';
 
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
 const rand32 = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((b) => BASE32[b % 32]).join('');
@@ -43,6 +43,7 @@ export async function handleKeys(request, env, path) {
   if (!body) return json(400, { error: 'Bad request.' });
   if (path === '/v1/keys') {
     if (!isFresh(user)) return reauth();
+    { const weak = await needStrong(env, user); if (weak) return weak; }
     const n = (await env.DB.prepare('SELECT COUNT(*) AS n FROM api_keys WHERE acct = ?1 AND revoked = 0').bind(user.id).first()).n;
     if (n >= MAX_KEYS) return json(409, { error: `You can have ${MAX_KEYS} active keys. Revoke one first.` });
     const key = 'sk_' + rand32(40), id = rand32(8);
@@ -123,6 +124,7 @@ export async function handleWebhooks(request, env, path) {
   if (!body) return json(400, { error: 'Bad request.' });
   if (path === '/v1/webhooks') {
     if (!isFresh(user)) return reauth();
+    { const weak = await needStrong(env, user); if (weak) return weak; }
     if (!validWebhookUrl(String(body.url || ''), env)) return json(400, { error: 'Use a public https address with no port, such as https://example.com/hooks/seal.' });
     const events = Array.isArray(body.events) && body.events.length ? body.events.filter((e) => EVENTS.includes(e)) : EVENTS;
     if (!events.length) return json(400, { error: 'Choose at least one event: ' + EVENTS.join(', ') + '.' });

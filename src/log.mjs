@@ -139,3 +139,14 @@ export async function daily(env, day) {
   return r ? { ...r, anchors: JSON.parse(r.anchors || '{}') } : null;
 }
 export { unb64 };
+
+// Writes a seal and its place in the transparency log in one batch. If another seal took the same
+// log position at the same moment the batch fails and is tried again against the new tree.
+export async function issue(env, jws, insert) {
+  for (let i = 0; ; i++) {
+    const { index, statements } = await appendStatements(env, jws);
+    try { await env.DB.batch([insert(index), ...statements]); return index; }
+    catch (e) { if (i >= 4) throw e; }
+  }
+}
+

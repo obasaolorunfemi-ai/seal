@@ -97,11 +97,12 @@ def seal_from_jws(token):
 _HASH = re.compile(r"^[a-f0-9]{64}$")
 _ID = re.compile(r"^[A-Za-z0-9:_.-]{3,80}$")
 _PRODUCTS = ("fieldstone", "whetstone", "inkstone", "signsecure")
+_SYSTEM = ("seal",)
 
 
 def _valid_shape(s):
     return (isinstance(s, dict) and s.get("v") == 3 and bool(_ID.match(str(s.get("id") or ""))) and bool(_HASH.match(str(s.get("h") or "")))
-            and (s.get("p") in _PRODUCTS or s.get("p") == "user") and s.get("k") in ("file", "payload", "batch")
+            and (s.get("p") in _PRODUCTS or s.get("p") in _SYSTEM or s.get("p") == "user") and s.get("k") in ("file", "payload", "batch")
             and isinstance(s.get("by"), str) and isinstance(s.get("t"), str))
 
 

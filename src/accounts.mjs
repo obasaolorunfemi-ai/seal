@@ -24,6 +24,13 @@ export const hmacHex = (env, data) => hmac(env, data);
 // or left open session cannot do them. The browser is told to ask the person to sign in again.
 export const FRESH_MS = 15 * 60 * 1000;
 export const isFresh = (user) => !!user && Date.now() - (user.iat || 0) < FRESH_MS;
+// If the account has a passkey, the actions that could do lasting harm (making API keys or webhooks, closing the account,
+// changing passkeys) need a session made with that passkey. A phisher who relays an emailed code cannot do them.
+export async function needStrong(env, user) {
+  if (user.pk) return null;
+  const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE acct = ?1').bind(user.id).first();
+  return n && n.n > 0 ? json(401, { error: 'Sign in with your passkey to do this.', passkey: true }) : null;
+}
 export const reauth = () => json(401, { error: 'For your safety, sign in again to do this.', reauth: true });
 export const normaliseEmail = (e) => String(e || '').trim().toLowerCase();
 export const validEmail = (e) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
@@ -47,15 +54,16 @@ export async function userFrom(request, env) {
     // epoch, so a copied cookie stops working at once, on every device.
     const row = await env.DB.prepare('SELECT epoch FROM accounts WHERE id = ?1').bind(d.u).first();
     if (!row || row.epoch !== d.n) return null;
-    return { id: d.u, email: d.e, iat: d.i || 0 };
+    return { id: d.u, email: d.e, iat: d.i || 0, pk: d.m === 'pk' };
   } catch { return null; }
 }
 
-const cookieFor = async (env, id, email, epoch) => {
-  const body = b64(JSON.stringify({ u: id, e: email, n: epoch, i: Date.now(), x: Date.now() + DAYS * 864e5 }));
+// method: 'email' for a sign in by emailed code, 'pk' for a passkey. Sensitive actions can ask for the stronger one.
+export const cookieFor = async (env, id, email, epoch, method = 'email') => {
+  const body = b64(JSON.stringify({ u: id, e: email, n: epoch, m: method, i: Date.now(), x: Date.now() + DAYS * 864e5 }));
   return `${COOKIE}=${body}.${await hmac(env, 'sess:' + body)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${DAYS * 86400}`;
 };
-const clearCookie = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+export const clearCookie = `${COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
 
 // per hour counters in D1, one atomic statement
 export async function overLimit(env, kind, id, max, windowMs = 3.6e6) {
@@ -85,7 +93,9 @@ export async function handleAuth(request, env, path) {
   await init(env.DB);
   if (path === '/v1/me') {
     const u = await userFrom(request, env);
-    return u ? json(200, { email: u.email }) : json(401, { error: 'Not signed in.' });
+    if (!u) return json(401, { error: 'Not signed in.' });
+    const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM passkeys WHERE acct = ?1').bind(u.id).first();
+    return json(200, { email: u.email, passkeys: n ? n.n : 0, withPasskey: u.pk });
   }
   if (request.method !== 'POST') return json(405, { error: 'Method not allowed.' });
   if (!sameSiteJson(request)) return json(403, { error: 'Not allowed.' });
@@ -137,11 +147,14 @@ export async function handleAuth(request, env, path) {
     const u = await userFrom(request, env);
     if (!u) return json(401, { error: 'Not signed in.' });
     if (!isFresh(u)) return reauth();
+    const weak = await needStrong(env, u); if (weak) return weak;
     // Seals stay in the registry (others may rely on them) but lose their title and their link to the account.
     logEvent('account_deleted', { acct: u.id });
     await env.DB.batch([
       env.DB.prepare("UPDATE seals SET title = '', acct = '' WHERE acct = ?1").bind(u.id),
       env.DB.prepare('DELETE FROM domains WHERE acct = ?1').bind(u.id),
+      env.DB.prepare('DELETE FROM passkeys WHERE acct = ?1').bind(u.id),
+      env.DB.prepare('UPDATE api_keys SET revoked = 1 WHERE acct = ?1').bind(u.id),
       env.DB.prepare('DELETE FROM accounts WHERE id = ?1').bind(u.id),
     ]);
     return json(200, { ok: true }, { 'Set-Cookie': clearCookie });

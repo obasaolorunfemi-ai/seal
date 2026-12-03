@@ -317,7 +317,7 @@ var (
 	reB64u = regexp.MustCompile(`^[A-Za-z0-9_-]+`)
 )
 
-var products = map[string]bool{"fieldstone": true, "whetstone": true, "inkstone": true, "signsecure": true, "user": true}
+var products = map[string]bool{"fieldstone": true, "whetstone": true, "inkstone": true, "signsecure": true, "seal": true, "user": true}
 
 func validShape(s *Seal) bool {
 	return s.V == 3 && reID.MatchString(s.ID) && reHash.MatchString(s.H) && products[s.P] &&
