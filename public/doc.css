@@ -110,3 +110,7 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
 .doc pre { border: 1px solid var(--ink); padding: 1rem 1.25rem; overflow-x: auto; font-size: var(--t-small); background: var(--bg2); white-space: pre; }
 .doc table { margin: 1rem 0; }
 .doc .hero h1 { font-size: clamp(2.25rem, 0.9rem + 4vw, 6rem); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 0.5rem; top: -4rem; background: var(--blue); color: var(--on-blue); padding: 0.75rem 1rem; z-index: 10; font-weight: 700; }
+.skip:focus { top: 0.5rem; }

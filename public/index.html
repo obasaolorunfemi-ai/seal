@@ -101,6 +101,9 @@ table { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
 th, td { text-align: left; padding: 0.625rem 0.75rem; border-bottom: 1px solid var(--rule); vertical-align: top; overflow-wrap: anywhere; }
 th { font-size: var(--t-label); letter-spacing: 0.1em; text-transform: uppercase; color: var(--mut); font-weight: 600; }
 .scroll { overflow-x: auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: 0.5rem; top: -4rem; background: var(--blue); color: var(--on-blue); padding: 0.75rem 1rem; z-index: 10; font-weight: 700; }
+.skip:focus { top: 0.5rem; }
 .tag { display: inline-block; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0.125rem 0.5rem; border: 1px solid var(--ink); }
 .tag.good { background: var(--good-bg); color: var(--good); border-color: var(--good); }
 .tag.bad { background: var(--bad-bg); color: var(--bad); border-color: var(--bad); }
@@ -111,6 +114,7 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar">
   <a class="brand" href="/">Extrafemi <b>Seal</b></a>
   <nav class="nav" aria-label="Main">
@@ -118,7 +122,7 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
     <span id="acct"></span>
   </nav>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="main">
   <section class="hero" aria-labelledby="t">
     <p class="label"><span class="num">Seal</span> &nbsp;·&nbsp; Free to check, free to seal</p>
     <h1 id="t">Seal it now. <em>Prove it later.</em></h1>
@@ -150,7 +154,7 @@ code { font-family: inherit; font-weight: 700; overflow-wrap: anywhere; }
   <section class="sec" id="mine-sec" hidden aria-labelledby="mk">
     <h2 id="mk">Your seals</h2>
     <p class="cap" id="mine-cap"></p>
-    <div class="scroll"><table><thead><tr><th>Title</th><th>Sealed</th><th>Seal</th><th>Status</th><th></th></tr></thead><tbody id="mine-rows"></tbody></table></div>
+    <div class="scroll"><table><thead><tr><th>Title</th><th>Sealed</th><th>Seal</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead><tbody id="mine-rows"></tbody></table></div>
   </section>
 
   <section class="sec" id="dom-sec" hidden aria-labelledby="dk">

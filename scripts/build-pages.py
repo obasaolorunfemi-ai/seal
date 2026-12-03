@@ -9,9 +9,10 @@ head='''<!doctype html>
 <link rel="stylesheet" href="/doc.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar"><a class="brand" href="/">Extrafemi <b>Seal</b></a>
 <nav class="nav" aria-label="Main"><a href="/">Check or seal a file</a><a href="/spec">Spec</a><a href="/api">API</a><a href="/status">Status</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/security">Security</a></nav></div></header>
-<main class="wrap doc">
+<main class="wrap doc" id="main">
 <section class="hero"><p class="label"><span class="num">%(kicker)s</span></p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></section>
 %(body)s
 </main>
