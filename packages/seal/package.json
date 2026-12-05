@@ -1,6 +1,6 @@
 {
   "name": "@extrafemi-ai/seal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Seal and check files with Extrafemi Seal: Ed25519 JWS seals inside PDF, Word, images and more, sidecar certificates, batch Merkle receipts, signed transparency log checkpoints. No dependencies.",
   "type": "module",
   "main": "./lib/seal.js",

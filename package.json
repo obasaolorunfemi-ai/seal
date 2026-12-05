@@ -1,6 +1,6 @@
 {
   "name": "extrafemi-seal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Seal: a signed seal hidden inside a document, a Worker that issues them, and a page that scans them. Used by Fieldstone, Whetstone, Inkstone and SignSecure.",
@@ -24,7 +24,7 @@
     "pdf-lib": "1.17.1",
     "pngjs": "^7.0.0",
     "qrcode-generator": "^2.0.4",
-    "wrangler": "^4"
+    "wrangler": "^4.171.0"
   },
   "bin": {
     "seal": "bin/seal.mjs"
