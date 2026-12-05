@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 FILE_MARK = b"EXTRAFEMI-SEAL-V2 "
 DEFAULT_SITE = "https://seal.extrafemi.com"
 

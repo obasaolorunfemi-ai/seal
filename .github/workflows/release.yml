@@ -139,7 +139,7 @@ jobs:
       - name: Publish (skipped if this version is already on npm)
         run: |
           v="${GITHUB_REF_NAME#v}"
-          if npm view "@extrafemi-ai/seal@$v" version >/dev/null 2>&1; then echo "@extrafemi-ai/seal@$v is already on npm: nothing to publish"; else npm publish dist/npm/*.tgz --access public --ignore-scripts; fi
+          if npm view "@extrafemi-ai/seal@$v" version >/dev/null 2>&1; then echo "@extrafemi-ai/seal@$v is already on npm: nothing to publish"; else npm publish dist/npm/*.tgz --access public --provenance --ignore-scripts; fi
 
   publish-pypi:
     needs: build
