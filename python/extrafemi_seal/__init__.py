@@ -96,7 +96,7 @@ def seal_from_jws(token):
 
 _HASH = re.compile(r"^[a-f0-9]{64}$")
 _ID = re.compile(r"^[A-Za-z0-9:_.-]{3,80}$")
-_PRODUCTS = ("fieldstone", "whetstone", "inkstone", "signsecure")
+_PRODUCTS = ("fieldstone", "whetstone", "inkstone", "signsecure", "touchstone")
 _SYSTEM = ("seal",)
 
 

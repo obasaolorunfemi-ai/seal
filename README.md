@@ -10,7 +10,7 @@ Two kinds of seal share one registry:
 Signing in is by emailed code. Seals show a partly hidden email, plus any domain the sealer proved with a DNS TXT record at `_extrafemi-seal.<domain>`. 20 free seals a day per account (`USER_DAILY_LIMIT`).
 
 A signed seal hidden inside a document, a Worker that issues the seals, and a page that scans them.
-Used by Fieldstone, Whetstone, Inkstone and SignSecure.
+Used by Fieldstone, Whetstone, Inkstone, SignSecure and TouchStone.
 
 A seal says: this product issued document `id`, for content with SHA 256 hash `h`, at time `t`,
 signed with Extrafemi key `kid`. It sits in the PDF's Info dictionary, in its XMP metadata (Acrobat

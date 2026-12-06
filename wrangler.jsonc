@@ -6,7 +6,7 @@
 //   npm run keygen -- k1                              makes the signing key pair
 //   npx wrangler secret put SEAL_PRIVATE_KEY < .secrets/SEAL_PRIVATE_KEY
 //   npx wrangler secret put KEY_FIELDSTONE            a long random string, one per product,
-//   (and KEY_WHETSTONE, KEY_INKSTONE, KEY_SIGNSECURE)  the same value goes in that product
+//   (and KEY_WHETSTONE, KEY_INKSTONE, KEY_SIGNSECURE, KEY_TOUCHSTONE)  the same value goes in that product
 {
 	"$schema": "https://workers.cloudflare.com/schemas/wrangler/config-schema.json",
 	"name": "seal",

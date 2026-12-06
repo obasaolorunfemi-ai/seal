@@ -1,5 +1,5 @@
 // Issuing and looking up seals. Two kinds of issuer share one registry:
-//   products (Fieldstone, Whetstone, Inkstone, SignSecure) sign in with a product key and seal text they produced;
+//   products (Fieldstone, Whetstone, Inkstone, SignSecure, TouchStone) sign in with a product key and seal text they produced;
 //   people sign in with their email and seal their own files (the fingerprint is made in the browser, the file never arrives).
 import { signSeal3, sealFromJws, PRODUCTS, SYSTEM } from '../lib/seal.js';
 import { issue, ensureDaily } from './log.mjs';

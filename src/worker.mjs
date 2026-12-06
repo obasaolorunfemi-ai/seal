@@ -1,6 +1,6 @@
 // The Seal Worker: an open registry of seals. Anyone with an account can seal a file (its
 // fingerprint is made in their browser; the file never arrives), and anyone can check one.
-// Products (Fieldstone, Whetstone, Inkstone, SignSecure) seal documents they produce with a product key.
+// Products (Fieldstone, Whetstone, Inkstone, SignSecure, TouchStone) seal documents they produce with a product key.
 //
 //   People:    POST /v1/auth/request | /v1/auth/verify | /v1/auth/logout, GET /v1/me
 //              POST /v1/seal {h, title?}, GET /v1/mine, POST /v1/revoke {id}

@@ -7,7 +7,7 @@
 - **D1** database: accounts (partly hidden address only), seals, log nodes, checkpoints, API key hashes, webhooks, counters.
 - **Witness Worker** (separate, may be run by someone else): cosigns checkpoints.
 - **Outside services:** Resend (sign in email), DigiCert and FreeTSA (RFC 3161), OpenTimestamps calendars, Cloudflare DNS over HTTPS (domain checks), webhook receivers chosen by account holders.
-- **Products** (Fieldstone, Whetstone, Inkstone, SignSecure): call the Worker with a product key to seal what they produce.
+- **Products** (Fieldstone, Whetstone, Inkstone, SignSecure, TouchStone): call the Worker with a product key to seal what they produce.
 
 ## Data flows and trust boundaries
 
