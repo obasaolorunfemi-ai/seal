@@ -4,7 +4,7 @@
 
 **Affiliation:** Extrafemi Research
 
-*Technical report, version 1.0, December 2026. It describes Seal as deployed and as in its repository in December 2026. The project is funded by Extrafemi via Extrafemi Labs and Extrafemi Research.*
+*Extrafemi Research Paper No. 26-013. Technical report, version 1.0, December 2026. It describes Seal as deployed and as in its repository in December 2026. The project is funded by Extrafemi via Extrafemi Labs and Extrafemi Research.*
 
 ## Abstract
 
@@ -273,7 +273,7 @@ We have described Seal, a registry in which a person or a product can seal a fil
 - National Institute of Standards and Technology. (2024b). *Stateless hash-based digital signature standard* (FIPS 205). https://doi.org/10.6028/NIST.FIPS.205
 - Newman, Z., Meyers, J. S., & Torres-Arias, S. (2022). Sigstore: Software signing for everybody. In *Proceedings of the 2022 ACM SIGSAC Conference on Computer and Communications Security* (pp. 2353–2367). ACM. https://doi.org/10.1145/3548606.3560596
 - Olorunfemi, O., & Olusegun, P. (2026a). *Assay: Checking AI-written text against evidence, one question at a time* (Extrafemi Research Paper No. 26-010). Extrafemi Research. https://research.extrafemi.com/read/assay
-- Olorunfemi, O., & Olusegun, P. (2026b). *Chisel: Finding the signs of machine written prose in the open, without a score* (Extrafemi Research). https://github.com/obasaolorunfemi-ai/chisel
+- Olorunfemi, O., & Olusegun, P. (2026b). *Chisel: Finding the signs of machine written prose in the open, without a score* (Extrafemi Research Paper No. 26-012). Extrafemi Research. https://research.extrafemi.com/read/chisel
 - OWASP Foundation. (2021). *OWASP Application Security Verification Standard 4.0.3*. https://github.com/OWASP/ASVS/tree/v4.0.3
 - Proos, J., & Zalka, C. (2003). Shor's discrete logarithm quantum algorithm for elliptic curves. arXiv. https://arxiv.org/abs/quant-ph/0301141
 - Rundgren, A., Jordan, B., & Erdtman, S. (2020). *JSON canonicalization scheme (JCS)* (RFC 8785). RFC Editor. https://www.rfc-editor.org/rfc/rfc8785
