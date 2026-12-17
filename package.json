@@ -24,7 +24,7 @@
     "pdf-lib": "1.17.1",
     "pngjs": "^7.0.0",
     "qrcode-generator": "^2.0.4",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.0"
   },
   "bin": {
     "seal": "bin/seal.mjs"
