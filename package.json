@@ -15,7 +15,7 @@
     "package": "node scripts/package.mjs"
   },
   "devDependencies": {
-    "@noble/post-quantum": "0.7.1",
+    "@noble/post-quantum": "0.8.0",
     "@seriousme/openapi-schema-validator": "^2.12.0",
     "axe-core": "^4.14.1",
     "jose": "^6.2.19",
