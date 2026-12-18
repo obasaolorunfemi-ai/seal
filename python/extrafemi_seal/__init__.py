@@ -8,6 +8,7 @@ import base64
 import hashlib
 import json
 import re
+import zlib
 from datetime import datetime, timezone
 
 from cryptography.exceptions import InvalidSignature
@@ -155,13 +156,82 @@ def read_file_seal(data):
         return None
     try:
         obj = json.loads(b64u_decode(m.group(0).decode()))
-        return {"seal": obj["seal"], "len": obj["len"], "at": at}
+        return {"seal": obj["seal"], "len": obj["len"], "at": at, "token": m.group(0)}
     except (ValueError, KeyError, json.JSONDecodeError):
-        return {"seal": None, "len": 0, "at": at}
+        return {"seal": None, "len": 0, "at": at, "token": b""}
+
+
+def _le(n, size):
+    return int(n).to_bytes(size, "little")
+
+
+def _zip_with_seal(orig, line):
+    """The ZIP a genuine seal makes from `orig`: a new stored entry, the old central directory, a new entry, a new end record."""
+    eocd = -1
+    for i in range(len(orig) - 22, max(0, len(orig) - 22 - 65535) - 1, -1):
+        if orig[i:i + 4] == b"PK\x05\x06":
+            eocd = i
+            break
+    if eocd < 0:
+        raise ValueError("no central directory")
+    count = int.from_bytes(orig[eocd + 10:eocd + 12], "little")
+    cd_size = int.from_bytes(orig[eocd + 12:eocd + 16], "little")
+    cd_off = int.from_bytes(orig[eocd + 16:eocd + 20], "little")
+    old_cd = orig[cd_off:cd_off + cd_size]
+    name = b"customXml/extrafemi-seal.xml"
+    data = b'<?xml version="1.0" encoding="UTF-8"?><seal xmlns="https://seal.extrafemi.com/ns/1.0/">' + line.strip() + b"</seal>"
+    crc = zlib.crc32(data) & 0xFFFFFFFF
+    local = b"PK\x03\x04" + _le(20, 2) + _le(0, 2) + _le(0, 2) + _le(0, 2) + _le(0x21, 2) + _le(crc, 4) + _le(len(data), 4) + _le(len(data), 4) + _le(len(name), 2) + _le(0, 2) + name + data
+    cd_entry = b"PK\x01\x02" + _le(20, 2) + _le(20, 2) + _le(0, 2) + _le(0, 2) + _le(0, 2) + _le(0x21, 2) + _le(crc, 4) + _le(len(data), 4) + _le(len(data), 4) + _le(len(name), 2) + _le(0, 2) + _le(0, 2) + _le(0, 2) + _le(0, 2) + _le(0, 4) + _le(len(orig), 4) + name
+    end = b"PK\x05\x06" + _le(0, 2) + _le(0, 2) + _le(count + 1, 2) + _le(count + 1, 2) + _le(len(old_cd) + len(cd_entry), 4) + _le(len(orig) + len(local), 4) + _le(0, 2)
+    return orig + local + old_cd + cd_entry + end
+
+
+_SEAL_OBJ = rb"\d+ 0 obj\n<< /Type /ExtrafemiSeal /Length \d+ >>\nstream\n" + re.escape(FILE_MARK) + rb"[A-Za-z0-9_-]+\nendstream\nendobj\n"
+_CATALOG_OBJ = rb"\d+ \d+ obj\n<<(?:(?!obj|stream)[\s\S])*>>\nendobj\n"
+_PDF_SEAL_OBJECTS = re.compile(rb"\A\n?(?:" + _SEAL_OBJ + _CATALOG_OBJ + rb"|" + _CATALOG_OBJ + _SEAL_OBJ + rb")")
+_PDF_XREF_TABLE = re.compile(rb"xref\n(?:\d+ \d+\n(?:\d{10} \d{5} [nf] \n)+)+trailer\n<<(?:[^<>]|<[0-9A-Fa-f]*>)*>>\nstartxref\n\d+\n%%EOF\n\Z")
+_PDF_XREF_STREAM = re.compile(rb"\d+ 0 obj\n<< /Type /XRef [^<>]*?/Length (\d+)[^<>]*>>\nstream\n")
+_PDF_XREF_END = re.compile(rb"\nendstream\nendobj\nstartxref\n\d+\n%%EOF\n\Z")
+
+
+def _pdf_seal_revision_only(rest):
+    """True if `rest` is exactly the update a seal appends (the seal stream, the catalog, a cross reference) and nothing else."""
+    m = _PDF_SEAL_OBJECTS.match(rest)
+    if not m:
+        return False
+    tail = rest[m.end():]
+    if _PDF_XREF_TABLE.match(tail):
+        return True
+    x = _PDF_XREF_STREAM.match(tail)
+    return bool(x) and _PDF_XREF_END.match(tail[x.end() + int(x.group(1)):]) is not None
+
+
+def _ends_as_issued(data, found):
+    """True only if the file ends exactly as a genuine seal left it. Anything added afterwards can change what a page shows.
+    The JavaScript library rebuilds a PDF's appended update with a PDF parser; this library cannot, so it accepts a PDF only
+    when the appended update has exactly the shape a seal writes (a seal stream, the catalog, a cross reference) and nothing
+    follows it. A PDF that also carries a document time stamp is reported as added here: check it with the JavaScript library."""
+    n = found["len"]
+    orig, line = data[:n], FILE_MARK + found["token"] + b"\n"
+    try:
+        if orig[:5] == b"%PDF-":
+            return _pdf_seal_revision_only(data[n:])
+        if orig[:2] == b"PK" and orig[2:3] in (b"\x03", b"\x05"):
+            return data == _zip_with_seal(orig, line)
+        if orig[4:8] == b"ftyp":
+            payload = line
+            size = 8 + 16 + len(payload)
+            return data == orig + size.to_bytes(4, "big") + b"uuid" + b"ExtrafemiSeal-v2" + payload
+        if orig[:4] == b"\x89PNG" or orig[:3] == b"\xff\xd8\xff" or orig[:4] == b"GIF8":
+            return data == orig + b"\n" + line
+    except (ValueError, IndexError):
+        pass
+    return False
 
 
 def scan(data, keys, lookup=None):
-    """Check the seal inside a file. status: genuine, altered, revoked, unknown-key, no-seal."""
+    """Check the seal inside a file. status: genuine, added (sealed original intact, file added to since), altered, revoked, unknown-key, no-seal."""
     found = read_file_seal(data)
     if not found:
         return {"status": "no-seal", "message": "This file carries no seal inside it."}
@@ -182,7 +252,10 @@ def scan(data, keys, lookup=None):
     checks["content"] = sha256_hex(data[:n]) == seal["h"]
     if not checks["content"]:
         return {"status": "altered", "message": "The document no longer matches what was sealed. It was changed after it was sealed.", "seal": seal, "checks": checks}
-    return _finish(seal, checks, lookup)
+    res = _finish(seal, checks, lookup)
+    if res["status"] == "genuine" and not _ends_as_issued(data, found):
+        return {"status": "added", "message": "The sealed original is inside this file and unchanged, but the file has been added to or re-saved since it was sealed (or carries a document time stamp, which this library cannot check). Anything added can change what a page shows, so this is not the copy that was issued.", "seal": seal, "checks": checks}
+    return res
 
 
 def scan_sidecar(data, sidecar, keys, lookup=None):

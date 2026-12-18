@@ -59,6 +59,8 @@ for (const f of files) {
   ok(r.status === 'genuine' && r.checks.content === true && r.checks.registry === 'registered', `${f}: scans as genuine`);
   const t = sealed.slice(); t[Math.floor(original.length / 2)] ^= 1;
   ok((await scan(t, { PDFLib, keys })).status === 'altered', `${f}: one changed byte is detected`);
+  const longer = new Uint8Array(sealed.length + 4); longer.set(sealed); longer.set([0x50, 0x4b, 5, 6], sealed.length);
+  ok((await scan(longer, { PDFLib, keys })).status === 'added', `${f}: bytes added after the seal are reported as added, not genuine`);
   writeFileSync(join(dir, 's-' + f), sealed);
   // real readers
   if (/zip|docx|epub/.test(f)) {

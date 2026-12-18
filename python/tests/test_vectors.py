@@ -24,6 +24,17 @@ class Vectors(unittest.TestCase):
                 if "by" in c["expect"]:
                     self.assertEqual(r["seal"]["by"], c["expect"]["by"])
 
+    def test_additions_are_not_genuine(self):
+        n = 0
+        for c in V["cases"]:
+            if "sidecar" in c or c["expect"]["status"] != "genuine":
+                continue
+            with self.subTest(c["name"]):
+                r = s.scan(unb(c["file"]) + b"\n%added later\n", KEYS)
+                self.assertEqual(r["status"], "added", r.get("message"))
+                n += 1
+        self.assertGreater(n, 0)
+
     def test_registry_states(self):
         c = next(c for c in V["cases"] if c["name"] == "pdf sealed")
         data = unb(c["file"])

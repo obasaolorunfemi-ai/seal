@@ -10,10 +10,12 @@ import (
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/crc32"
 	"math"
 	"regexp"
 	"sort"
@@ -80,7 +82,9 @@ type Lookup func(product, id string) (*LookupResult, error)
 // ---- encodings ----
 
 // B64uDecode decodes unpadded base64url.
-func B64uDecode(s string) ([]byte, error) { return base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "=")) }
+func B64uDecode(s string) ([]byte, error) {
+	return base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
+}
 
 // B64uEncode encodes unpadded base64url.
 func B64uEncode(b []byte) string { return base64.RawURLEncoding.EncodeToString(b) }
@@ -385,9 +389,10 @@ func finish(seal *Seal, checks *Checks, lookup Lookup) *Result {
 
 // FileSeal is a seal found inside a file. Seal is empty when the seal is damaged.
 type FileSeal struct {
-	Seal string
-	Len  int
-	At   int
+	Seal  string
+	Len   int
+	At    int
+	Token string
 }
 
 // ReadFileSeal finds the seal appended to a file (PDF, Word, image, video...), or nil.
@@ -420,7 +425,7 @@ func ReadFileSeal(data []byte) *FileSeal {
 	if !ok || !ok2 {
 		return &FileSeal{At: at}
 	}
-	return &FileSeal{Seal: s, Len: int(n), At: at}
+	return &FileSeal{Seal: s, Len: int(n), At: at, Token: string(m)}
 }
 
 // Scan checks the seal inside a file. lookup may be nil to stay offline.
@@ -451,7 +456,130 @@ func Scan(data []byte, keys []Key, lookup Lookup) *Result {
 	if !same {
 		return &Result{Status: "altered", Message: "The document no longer matches what was sealed. It was changed after it was sealed.", Seal: seal, Checks: checks}
 	}
-	return finish(seal, checks, lookup)
+	res := finish(seal, checks, lookup)
+	if res.Status == "genuine" && !endsAsIssued(data, found) {
+		return &Result{Status: "added", Message: "The sealed original is inside this file and unchanged, but the file has been added to or re-saved since it was sealed (or carries a document time stamp, which this library cannot check). Anything added can change what a page shows, so this is not the copy that was issued.", Seal: seal, Checks: checks}
+	}
+	return res
+}
+
+func le(n, size int) []byte {
+	b := make([]byte, 8)
+	binary.LittleEndian.PutUint64(b, uint64(n))
+	return b[:size]
+}
+
+func cat(parts ...[]byte) []byte { return bytes.Join(parts, nil) }
+
+// zipWithSeal is the ZIP a genuine seal makes from orig: a new stored entry, the old central directory, a new entry, a new end record.
+func zipWithSeal(orig []byte, line []byte) ([]byte, error) {
+	eocd := -1
+	for i := len(orig) - 22; i >= 0 && i >= len(orig)-22-65535; i-- {
+		if bytes.Equal(orig[i:i+4], []byte("PK\x05\x06")) {
+			eocd = i
+			break
+		}
+	}
+	if eocd < 0 {
+		return nil, errors.New("no central directory")
+	}
+	count := int(binary.LittleEndian.Uint16(orig[eocd+10:]))
+	cdSize := int(binary.LittleEndian.Uint32(orig[eocd+12:]))
+	cdOff := int(binary.LittleEndian.Uint32(orig[eocd+16:]))
+	if cdOff+cdSize > len(orig) {
+		return nil, errors.New("damaged")
+	}
+	oldCd := orig[cdOff : cdOff+cdSize]
+	name := []byte("customXml/extrafemi-seal.xml")
+	data := cat([]byte(`<?xml version="1.0" encoding="UTF-8"?><seal xmlns="https://seal.extrafemi.com/ns/1.0/">`), bytes.TrimSpace(line), []byte("</seal>"))
+	crc := int(crc32.ChecksumIEEE(data))
+	local := cat([]byte("PK\x03\x04"), le(20, 2), le(0, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(len(data), 4), le(len(data), 4), le(len(name), 2), le(0, 2), name, data)
+	cdEntry := cat([]byte("PK\x01\x02"), le(20, 2), le(20, 2), le(0, 2), le(0, 2), le(0, 2), le(0x21, 2), le(crc, 4), le(len(data), 4), le(len(data), 4), le(len(name), 2), le(0, 2), le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(len(orig), 4), name)
+	end := cat([]byte("PK\x05\x06"), le(0, 2), le(0, 2), le(count+1, 2), le(count+1, 2), le(len(oldCd)+len(cdEntry), 4), le(len(orig)+len(local), 4), le(0, 2))
+	return cat(orig, local, oldCd, cdEntry, end), nil
+}
+
+var (
+	reSealObj    = regexp.MustCompile(`^\d+ 0 obj\n<< /Type /ExtrafemiSeal /Length \d+ >>\nstream\n` + regexp.QuoteMeta(FileMark) + `[A-Za-z0-9_-]+\nendstream\nendobj\n`)
+	reCatHead    = regexp.MustCompile(`^\d+ \d+ obj\n`)
+	reXrefTable  = regexp.MustCompile(`^xref\n(?:\d+ \d+\n(?:\d{10} \d{5} [nf] \n)+)+trailer\n<<(?:[^<>]|<[0-9A-Fa-f]*>)*>>\nstartxref\n\d+\n%%EOF\n$`)
+	reXrefStream = regexp.MustCompile(`^\d+ 0 obj\n<< /Type /XRef [^<>]*?/Length (\d+)[^<>]*>>\nstream\n`)
+	reXrefEnd    = regexp.MustCompile(`^\nendstream\nendobj\nstartxref\n\d+\n%%EOF\n$`)
+)
+
+// consumeCatalog takes "N G obj\n<< ... >>\nendobj\n" with no other object or stream inside.
+func consumeCatalog(b []byte) ([]byte, bool) {
+	h := reCatHead.Find(b)
+	if h == nil {
+		return nil, false
+	}
+	body := b[len(h):]
+	i := bytes.Index(body, []byte("\nendobj\n"))
+	if i < 0 {
+		return nil, false
+	}
+	d := body[:i]
+	if !bytes.HasPrefix(d, []byte("<<")) || !bytes.HasSuffix(d, []byte(">>")) || bytes.Contains(d, []byte("obj")) || bytes.Contains(d, []byte("stream")) {
+		return nil, false
+	}
+	return body[i+len("\nendobj\n"):], true
+}
+
+// pdfSealRevisionOnly: rest is exactly the update a seal appends (the seal stream, the catalog, a cross reference), nothing else.
+func pdfSealRevisionOnly(rest []byte) bool {
+	rest = bytes.TrimPrefix(rest, []byte("\n"))
+	if m := reSealObj.Find(rest); m != nil {
+		r, ok := consumeCatalog(rest[len(m):])
+		if !ok {
+			return false
+		}
+		rest = r
+	} else {
+		r, ok := consumeCatalog(rest)
+		if !ok {
+			return false
+		}
+		m := reSealObj.Find(r)
+		if m == nil {
+			return false
+		}
+		rest = r[len(m):]
+	}
+	if reXrefTable.Match(rest) {
+		return true
+	}
+	x := reXrefStream.FindSubmatch(rest)
+	if x == nil {
+		return false
+	}
+	n, err := strconv.Atoi(string(x[1]))
+	if err != nil || len(x[0])+n > len(rest) {
+		return false
+	}
+	return reXrefEnd.Match(rest[len(x[0])+n:])
+}
+
+// endsAsIssued: the file ends exactly as a genuine seal left it. Anything added afterwards can change what a page shows.
+// The JavaScript library rebuilds a PDF's appended update with a PDF parser. This library cannot, so it accepts a PDF only
+// when the appended update has exactly the shape a seal writes and nothing follows it; a PDF that also carries a document
+// time stamp is reported as added here, so check it with the JavaScript library.
+func endsAsIssued(data []byte, f *FileSeal) bool {
+	orig := data[:f.Len]
+	line := []byte(FileMark + f.Token + "\n")
+	switch {
+	case bytes.HasPrefix(orig, []byte("%PDF-")):
+		return pdfSealRevisionOnly(data[f.Len:])
+	case len(orig) > 3 && bytes.HasPrefix(orig, []byte("PK")) && (orig[2] == 3 || orig[2] == 5):
+		z, err := zipWithSeal(orig, line)
+		return err == nil && bytes.Equal(z, data)
+	case len(orig) > 8 && string(orig[4:8]) == "ftyp":
+		size := 8 + 16 + len(line)
+		box := cat([]byte{byte(size >> 24), byte(size >> 16), byte(size >> 8), byte(size)}, []byte("uuid"), []byte("ExtrafemiSeal-v2"), line)
+		return bytes.Equal(cat(orig, box), data)
+	case bytes.HasPrefix(orig, []byte("\x89PNG")) || bytes.HasPrefix(orig, []byte("\xff\xd8\xff")) || bytes.HasPrefix(orig, []byte("GIF8")):
+		return bytes.Equal(cat(orig, []byte("\n"), line), data)
+	}
+	return false
 }
 
 // Sidecar is a .seal.json certificate.

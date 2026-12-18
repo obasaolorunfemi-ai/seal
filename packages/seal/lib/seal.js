@@ -285,11 +285,16 @@ const objBody = (ref, obj) => `${ref.objectNumber} ${ref.generationNumber} obj\n
 
 export async function embedFile(pdfBytes, seal, PDFLib) {
   if (!validSealShape(seal) || seal.k !== 'file' || seal.v === VERSION) throw new Error('Not a file seal.');
+  const token = b64u(enc.encode(JSON.stringify({ seal: seal.v === VERSION_JWS ? seal.jws : seal, len: pdfBytes.length, ...(seal.pq ? { pq: seal.pq } : {}) })));
+  return embedFileToken(pdfBytes, token, PDFLib);
+}
+
+// The same, from a finished token. A checker uses it to rebuild exactly what a genuine seal adds to the original bytes.
+export async function embedFileToken(pdfBytes, token, PDFLib) {
   const { PDFName, PDFRef } = PDFLib;
   const st = await prepareUpdate(pdfBytes, PDFLib);
   const sealNum = st.nextNum;
   st.doc.catalog.set(PDFName.of('ExtrafemiSeal'), PDFRef.of(sealNum, 0));
-  const token = b64u(enc.encode(JSON.stringify({ seal: seal.v === VERSION_JWS ? seal.jws : seal, len: pdfBytes.length, ...(seal.pq ? { pq: seal.pq } : {}) })));
   const content = FILE_MARK + token + '\n';
   return writeUpdate(pdfBytes, st, [
     { num: sealNum, gen: 0, body: `${sealNum} 0 obj\n<< /Type /ExtrafemiSeal /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n` },
@@ -345,7 +350,8 @@ export function readToken(tok) {
   } catch { return null; }
 }
 
-export async function addDocTimeStamp(pdfBytes, { stamp, PDFLib, slot = 12288 }) {
+// Builds the time stamp update with an empty slot and the byte range filled in. A checker rebuilds it the same way.
+export async function buildStampUpdate(pdfBytes, { PDFLib, slot = 12288 }) {
   const { PDFName, PDFRef, PDFArray, PDFDict, PDFNumber } = PDFLib;
   const st = await prepareUpdate(pdfBytes, PDFLib);
   const { doc, ctx } = st;
@@ -391,6 +397,11 @@ export async function addDocTimeStamp(pdfBytes, { stamp, PDFLib, slot = 12288 })
   const br = [0, cAt, after, bytes.length - after];
   const brAt = at.get(sigNum).off + text.indexOf('/ByteRange [0 ') + '/ByteRange [0 '.length;
   bytes.set(latin1(`${pad(br[1], 10)} ${pad(br[2], 10)} ${pad(br[3], 10)}`), brAt);
+  return { bytes, cAt, after, br };
+}
+
+export async function addDocTimeStamp(pdfBytes, { stamp, PDFLib, slot = 12288 }) {
+  const { bytes, cAt, br } = await buildStampUpdate(pdfBytes, { PDFLib, slot });
   const signed = new Uint8Array(br[1] + br[3]);
   signed.set(bytes.subarray(0, br[1]), 0); signed.set(bytes.subarray(br[2]), br[1]);
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', signed));
@@ -529,7 +540,41 @@ export function readFileSeal(bytes) {
   } catch { return { seal: null, len: 0, token: m[0], at }; }
 }
 
-async function scanFileSeal(bytes, found, { keys, lookup, policy }) {
+// Does the file end exactly as the seal left it? Everything after the sealed bytes has to be what a genuine seal
+// (and, for a PDF, its document time stamp) adds, byte for byte. The scanner rebuilds that tail from the sealed bytes
+// and compares. A later edit, signature, annotation or form field is a change in what the file shows, so it is not
+// "the issued copy" even though the sealed original is still inside it.
+const sameBytes = (a, b) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+
+async function endsAsIssued(bytes, found, PDFLib) {
+  const { len, token } = found;
+  const orig = bytes.subarray(0, len);
+  const kind = sniff(orig);
+  const line = FILE_MARK + token + '\n';
+  try {
+    if (kind === 'pdf') {
+      if (!PDFLib) return { ok: false, why: 'A PDF library is needed to check the end of this file.' };
+      const sealed = await embedFileToken(orig, token, PDFLib);
+      if (bytes.length < sealed.length || !sameBytes(sealed, bytes.subarray(0, sealed.length))) return { ok: false };
+      if (bytes.length === sealed.length) return { ok: true, stamped: false };
+      // one more update is allowed: the document time stamp. Its slot is filled by the authority, so compare around it.
+      const rest = new TextDecoder('latin1').decode(bytes.subarray(sealed.length));
+      const m = /\/Contents <([0-9A-Fa-f]+)>/.exec(rest);
+      if (!m) return { ok: false };
+      const built = await buildStampUpdate(sealed, { PDFLib, slot: m[1].length / 2 });
+      const { cAt, after } = built;
+      const e = built.bytes;
+      const okShape = e.length === bytes.length && sameBytes(e.subarray(0, cAt + 1), bytes.subarray(0, cAt + 1)) && sameBytes(e.subarray(after - 1), bytes.subarray(after - 1));
+      return { ok: okShape, stamped: okShape };
+    }
+    if (kind === 'zip') return { ok: sameBytes(embedZip(orig, line), bytes) };
+    if (kind === 'isobmff') return { ok: sameBytes(embedIso(orig, line), bytes) };
+    if (kind) return { ok: sameBytes(Uint8Array.from([...orig, ...latin1('\n' + line)]), bytes) };
+  } catch { /* cannot be rebuilt: not as issued */ }
+  return { ok: false };
+}
+
+async function scanFileSeal(bytes, found, { keys, lookup, policy, PDFLib }) {
   const { len } = found;
   const r = await resolveSeal(found.seal, keys);
   if (r.status) return r;
@@ -540,13 +585,12 @@ async function scanFileSeal(bytes, found, { keys, lookup, policy }) {
   if (!(len > 0 && len <= bytes.length)) return { status: 'altered', message: 'The seal does not fit this file. The document was changed after it was sealed.', seal, checks };
   checks.content = (await sha256Hex(bytes.subarray(0, len))) === seal.h;
   if (!checks.content) return { status: 'altered', message: 'The document no longer matches what was sealed. It was changed after it was sealed.', seal, checks };
-  // The seal's own section ends at the first %%EOF after it. Anything beyond that was added later.
-  const text = new TextDecoder('latin1').decode(bytes.subarray(found.at));
-  const eof = text.indexOf('%%EOF');
-  const added = eof >= 0 && text.slice(eof + 5).trim().length > 0;
-  const stamps = await readDocTimeStamps(bytes);
+  const tail = await endsAsIssued(bytes, found, PDFLib);
+  const stamps = tail.ok ? await readDocTimeStamps(bytes) : [];
   const stampNote = stamps.length ? (stamps.every((x) => x.ok) ? ` It also carries a document time stamp from ${stamps[0].genTime}.` : ' It carries a document time stamp that does not match the file.') : '';
-  const res = await finish(seal, checks, lookup, (added && !stamps.length ? ' It was added to after it was sealed (a note, a signature or a form field), but nothing sealed was changed.' : '') + stampNote, { keys, pq: found.pq, policy });
+  const res = await finish(seal, checks, lookup, stampNote, { keys, pq: found.pq, policy });
+  // A revoked or mismatched seal keeps its own verdict. A genuine seal on a file that was added to is not "genuine".
+  if (!tail.ok && (res.status === 'genuine' || res.status === 'classical-only')) return { status: 'added', message: 'The sealed original is inside this file and unchanged, but the file has been added to or re-saved since it was sealed. Anything added can change what a page shows, so this is not the copy that was issued. Compare it with the copy you were sent, or ask the sender for it.' + (checks.registry === 'unregistered' ? ' The registry has no record of the seal either.' : checks.registry === 'unchecked' ? ' The registry could not be reached.' : ''), seal: res.seal, checks, record: res.record };
   return stamps.length ? { ...res, timestamps: stamps } : res;
 }
 
@@ -589,10 +633,11 @@ async function finish(seal, checks, lookup, extraNote = '', ctx = null) {
 
 // ---- scanning ----
 // keys: [{ kid, jwk }] the published public keys. lookup(p, id) -> {registered, h, revoked} | null.
-// status: genuine | altered | revoked | unknown-key | classical-only | no-seal | unreadable
+// status: genuine | added | altered | revoked | unknown-key | classical-only | no-seal | unreadable
+// (added: the sealed original is intact, but the file was added to after it was sealed, so it is not the issued copy)
 export async function scan(pdfBytes, { PDFLib, keys, lookup, policy }) {
   const filed = readFileSeal(pdfBytes);
-  if (filed) return scanFileSeal(pdfBytes, filed, { keys, lookup, policy });
+  if (filed) return scanFileSeal(pdfBytes, filed, { keys, lookup, policy, PDFLib });
   let got;
   try { got = await read(pdfBytes, PDFLib); } catch { return { status: 'unreadable', message: 'This file could not be read as a PDF.' }; }
   if (!got) return { status: 'no-seal', message: 'This document has no Extrafemi seal.' };

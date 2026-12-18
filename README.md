@@ -4,7 +4,7 @@ An open registry: anyone with an email account can seal a file (its SHA 256 fing
 
 Two kinds of seal share one registry:
 
-- **File seals** (anyone, `v: 2`): the seal covers the file's own bytes. For a PDF it is added as an incremental update after the last page, like an Adobe signature's byte range, so any change to the original shows. Other file types are checked by fingerprint against the registry (`GET /v1/by-hash`).
+- **File seals** (anyone, `v: 2`): the seal covers the file's own bytes. For a PDF it is added as an incremental update after the last page, like an Adobe signature's byte range, so any change to the original shows. A file passes as genuine only if it ends exactly as the seal left it: anything added afterwards (a signature, a note, a new page) makes the verdict `added`, because an appended update can change what a page shows. Other file types are checked by fingerprint against the registry (`GET /v1/by-hash`).
 - **Payload seals** (products, `v: 1`): the seal covers hidden text a product puts in its PDF.
 
 Signing in is by emailed code. Seals show a partly hidden email, plus any domain the sealer proved with a DNS TXT record at `_extrafemi-seal.<domain>`. 20 free seals a day per account (`USER_DAILY_LIMIT`).

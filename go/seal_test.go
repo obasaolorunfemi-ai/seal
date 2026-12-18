@@ -104,6 +104,25 @@ func TestFiles(t *testing.T) {
 	}
 }
 
+func TestAdditionsAreNotGenuine(t *testing.T) {
+	v := load(t)
+	n := 0
+	for _, c := range v.Cases {
+		if c.Sidecar != nil || c.Expect.Status != "genuine" {
+			continue
+		}
+		data, _ := base64.StdEncoding.DecodeString(c.File)
+		longer := append(append([]byte{}, data...), []byte("\n%added later\n")...)
+		if r := Scan(longer, v.Keys, nil); r.Status != "added" {
+			t.Errorf("%s: with bytes added after the seal got %s, want added", c.Name, r.Status)
+		}
+		n++
+	}
+	if n == 0 {
+		t.Fatal("no cases")
+	}
+}
+
 func TestRegistryStates(t *testing.T) {
 	v := load(t)
 	var data []byte
