@@ -6,7 +6,7 @@ import { stampPdf } from './stamp.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const MAX_BYTES = 100 * 1024 * 1024;
-const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', touchstone: 'TouchStone', seal: 'Seal' };
+const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', touchstone: 'TouchStone', keystone: 'KeyStone for employers', seal: 'Seal' };
 const TITLES = { genuine: 'Unchanged since sealed', registered: 'Sealed', altered: 'Altered or forged', added: 'Added to since sealed', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'classical-only': 'Not trusted after the break', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
 const fmtTime = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -459,7 +459,10 @@ function reportForm(rec) {
 // ---------- one seal's own page ----------
 async function showSealPage(id) {
   const box = $('view-seal-page'); box.hidden = false; box.replaceChildren(el('p', 'cap', 'Looking up the seal.'));
-  const rec = await lookup('user', id);
+  // a product's seal is opened with ?p=keystone; anything else is a person's seal
+  const wanted = new URLSearchParams(location.search).get('p');
+  const prod = wanted && wanted !== 'seal' && NAMES[wanted] ? wanted : 'user';
+  const rec = await lookup(prod, id);
   box.replaceChildren();
   const card = el('div', 'result');
   if (!rec || !rec.registered) {
@@ -477,9 +480,9 @@ async function showSealPage(id) {
     if (rec.log) add('Public log', 'Entry number ' + rec.log.index);
     card.appendChild(dl);
     const row = el('div', 'row');
-    const credLink = el('a', 'btn ghost', 'Credential (W3C)'); credLink.href = '/v1/credential?p=user&id=' + encodeURIComponent(rec.id);
+    const credLink = el('a', 'btn ghost', 'Credential (W3C)'); credLink.href = '/v1/credential?p=' + prod + '&id=' + encodeURIComponent(rec.id);
     row.appendChild(credLink);
-    if (rec.log) { const pl = el('a', 'btn ghost', 'Log proof'); pl.href = '/v1/log/proof?p=user&id=' + encodeURIComponent(rec.id); row.appendChild(pl); }
+    if (rec.log) { const pl = el('a', 'btn ghost', 'Log proof'); pl.href = '/v1/log/proof?p=' + prod + '&id=' + encodeURIComponent(rec.id); row.appendChild(pl); }
     card.appendChild(row);
     card.appendChild(reportForm(rec));
   }
