@@ -6,6 +6,7 @@
 //              POST /v1/seal {h, title?}, GET /v1/mine, POST /v1/revoke {id}
 //              GET|POST /v1/domains, /v1/domains/add | /check | /remove
 //   Products:  POST /v1/sign {id, h}  Authorization: Bearer <product key>
+//              POST /v1/network {ip, c?}  same key; returns a keyed hash of the network, keeps nothing
 //   Public:    GET /v1/lookup?p=&id=   GET /v1/by-hash?h=   GET /.well-known/seal-keys.json   POST /v1/report {id, reason}
 //   Passkeys:  GET /v1/passkeys, POST /v1/passkey/register/options | register/verify | login/options | login/verify | remove
 //   Operator:  POST /v1/admin/revoke {p, id, reason}  Authorization: Bearer <ADMIN_KEY>
@@ -13,7 +14,7 @@ import { keysDocument } from './maintenance.mjs';
 import { json, CORS, JSON_H, logEvent } from './http.mjs';
 import { countingDB } from './metrics.mjs';
 import { handleAuth } from './accounts.mjs';
-import { productSign, userSeal, reserveId, batchSeal, exportData, mine, revoke, lookup, byHash } from './seals.mjs';
+import { productSign, productNetwork, userSeal, reserveId, batchSeal, exportData, mine, revoke, lookup, byHash } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
 import { timestamp } from './timestamp.mjs';
 import { handleKeys, handleWebhooks } from './apikeys.mjs';
@@ -42,6 +43,7 @@ async function handle(request, env, ctx) {
     if (path === '/v1/lookup' && request.method === 'GET') return lookup(url, env);
     if (path === '/v1/by-hash' && request.method === 'GET') return byHash(url, env);
     if (path === '/v1/sign' && request.method === 'POST') return productSign(request, env);
+    if (path === '/v1/network' && request.method === 'POST') return productNetwork(request, env);
     if (path === '/v1/seal' && request.method === 'POST') return userSeal(request, env);
     if (path === '/v1/timestamp' && request.method === 'POST') return timestamp(request, env);
     if (path === '/v1/seal/reserve' && request.method === 'POST') return reserveId(request, env);

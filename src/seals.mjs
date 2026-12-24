@@ -15,6 +15,7 @@ import { dailyMaintenance } from './maintenance.mjs';
 const ID_RE = /^[A-Za-z0-9:_.-]{3,80}$/;
 const HASH_RE = /^[a-f0-9]{64}$/;
 const FREE_PER_DAY = (env) => (Number(env.USER_DAILY_LIMIT) > 0 ? Number(env.USER_DAILY_LIMIT) : 20);
+const NETWORK_PER_DAY = (env) => (Number(env.DAILY_NETWORK_LIMIT) > 0 ? Number(env.DAILY_NETWORK_LIMIT) : 20000);
 const PRODUCT_PER_DAY = (env) => (Number(env.DAILY_SIGN_LIMIT) > 0 ? Number(env.DAILY_SIGN_LIMIT) : 5000);
 const activeKid = (env) => activeSealKid(env);
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -115,6 +116,41 @@ export async function productSign(request, env) {
   const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, k, jws, log_idx, pq) VALUES (?1, ?2, ?3, ?4, ?5, '', 3, ?6, ?7, ?8, ?9)").bind(p, body.id, body.h, t, kid, k, jws, i, pq));
   await afterIssue(env);
   return json(200, { seal: withPq(sealFromJws(jws), pq), log: { index: idx } });
+}
+
+// A network fingerprint, for a product that wants to know whether two people sat on the same network, or one person changed network, without keeping an
+// address. The product sends the address it saw; Seal hands back a keyed hash of the network (IPv4 /24, IPv6 /48, so one phone moving between towers on a
+// carrier usually stays the same) and keeps nothing. The key comes from the product's own key and its name, so hashes compare only within one product and
+// cannot be matched back to an address by anyone who lacks that key.
+export function networkPrefix(ip) {
+  const v = String(ip || '').trim();
+  const four = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v);
+  if (four) { const o = four.slice(1).map(Number); return o.every((n) => n <= 255) ? o.slice(0, 3).join('.') + '.0/24' : null; }
+  if (!v.includes(':') || !/^[0-9a-fA-F:.]+$/.test(v)) return null;
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(v);
+  if (mapped) return networkPrefix(mapped[1]);
+  const [head, tail] = v.split('::');
+  if (v.split('::').length > 2) return null;
+  const a = head ? head.split(':') : [], b = tail === undefined ? [] : tail ? tail.split(':') : [];
+  if (tail === undefined ? a.length !== 8 : a.length + b.length > 7) return null;
+  const groups = tail === undefined ? a : [...a, ...Array(8 - a.length - b.length).fill('0'), ...b];
+  if (!groups.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g))) return null;
+  return groups.slice(0, 3).map((g) => g.toLowerCase().padStart(4, '0')).join(':') + '::/48';
+}
+
+export async function productNetwork(request, env) {
+  const p = await productFor(request, env);
+  if (!p) return json(401, { error: 'Unknown product key.' });
+  const body = await readJson(request);
+  const net = networkPrefix(body && body.ip);
+  if (!net) return json(400, { error: 'Send { ip } with an IPv4 or IPv6 address, and optionally { c } with a two letter country.' });
+  await init(env.DB);
+  if (await bumpUsage(env, 'net:' + p, NETWORK_PER_DAY(env))) return json(429, { error: 'Daily network limit reached for this product.' });
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('seal-network|' + p + '|' + env['KEY_' + p.toUpperCase()]), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(net)));
+  const n = [...mac.slice(0, 16)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  const c = typeof body.c === 'string' && /^[A-Z]{2}$/.test(body.c) ? body.c : undefined;
+  return json(200, { n, ...(c ? { c } : {}) });
 }
 
 // ---- people ----

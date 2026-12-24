@@ -49,5 +49,22 @@ const page = await fetch(BASE + '/');
 ok(page.status === 200 && (await page.text()).includes('Prove a file is exactly'), 'the scan page is served');
 ok((await fetch(BASE + '/seal.js')).status === 200, 'the library is served');
 
+
+// ---- network fingerprint ----
+ok((await post('/v1/network', { ip: '203.0.113.7' }, { 'content-type': 'application/json' })).status === 401, 'a network hash needs a product key');
+ok((await post('/v1/network', { ip: 'not an address' }, FS)).status === 400, 'a bad address is refused');
+const n1 = await (await post('/v1/network', { ip: '203.0.113.7', c: 'NG' }, FS)).json();
+const n2 = await (await post('/v1/network', { ip: '203.0.113.200' }, FS)).json();
+const n3 = await (await post('/v1/network', { ip: '203.0.114.7' }, FS)).json();
+ok(/^[0-9a-f]{32}$/.test(n1.n) && n1.c === 'NG', 'a network gives a 32 character hash and passes the country back');
+ok(n1.n === n2.n, 'two addresses on one /24 give the same hash');
+ok(n1.n !== n3.n, 'another network gives another hash');
+const n4 = await (await post('/v1/network', { ip: '2001:db8:1:2::9' }, FS)).json();
+const n5 = await (await post('/v1/network', { ip: '2001:0db8:0001:ffff::1' }, FS)).json();
+ok(n4.n === n5.n, 'two IPv6 addresses on one /48 give the same hash');
+const n6 = await (await post('/v1/network', { ip: '203.0.113.7' }, IS)).json();
+ok(n6.n !== n1.n, 'the same network hashes differently for another product');
+ok(!JSON.stringify(n1).includes('203.0.113'), 'the answer carries no address');
+
 if (fails) { console.error(fails + ' failed'); process.exit(1); }
 console.log('\nall passed');
