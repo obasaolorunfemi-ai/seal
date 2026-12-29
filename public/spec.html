@@ -7,24 +7,22 @@
 <meta name="description" content="How a seal is made, stored, logged and checked. Open, built on IETF and W3C standards.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#fbfbf9">
-<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
+<script src="/pix.js" defer></script>
 </head>
-<body>
+<body data-toc>
 <a class="skip" href="#main">Skip to content</a>
-<div class="pagehead alt">
-<header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
-<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
-<section class="wrap hero-in" aria-label="Page title"><p class="label">Specification · Version 1</p><h1>How a seal <em>works.</em></h1><p class="lede">This page describes the seal precisely enough for anyone to check one without our software. It is built on published standards, listed at the end.</p></section>
-</div>
+<header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></header>
+<section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say paper"><h1>How a seal works.</h1><p class="lede">This page describes the seal precisely enough for anyone to check one without our software. It is built on published standards, listed at the end.</p><p class="print">Version 1</p></div><div class="tile show pink"><px-icon name="ruler" class="art"></px-icon></div></div></section>
 <main class="doc wrap light" id="main">
-
-<h2>What a seal says</h2>
+<h2 id="s1">What a seal says</h2>
 <p>A seal says: the file with this SHA 256 fingerprint was sealed by this issuer at this time. The issuer is either a person (shown as a partly hidden email address, plus any domain they have proved they control) or one of our products: Fieldstone, Whetstone, Inkstone or SignSecure. We sign it with an Ed25519 key.</p>
 
-<h2>The seal itself</h2>
+<h2 id="s2">The seal itself</h2>
 <p>A seal is a JSON Web Signature in compact form (RFC 7515), signed with EdDSA over Ed25519 (RFC 8037). The payload is JSON in the canonical form of RFC 8785, so the signed bytes never depend on key order or spacing.</p>
 <h3>Protected header</h3>
 <pre>{ "alg": "EdDSA", "kid": "k1", "typ": "application/seal+jws" }</pre>
@@ -42,16 +40,16 @@
 </tbody></table></div>
 <p>Keys are published as a JWKS at <a href="/.well-known/jwks.json">/.well-known/jwks.json</a> (RFC 7517) and in the DID document at <a href="/.well-known/did.json">/.well-known/did.json</a>. Any JOSE library can verify a seal with them. Readers must refuse any <code>alg</code> other than <code>EdDSA</code> and must take every field from the signed payload, never from anywhere else.</p>
 
-<h2>File seals in a PDF</h2>
+<h2 id="s3">File seals in a PDF</h2>
 <p>The seal is added as an incremental update, after the last byte of the original file, which is left untouched. The update adds a stream object holding the line <code>EXTRAFEMI-SEAL-V2 </code> followed by base64url of <code>{"seal": "&lt;jws&gt;", "len": N}</code>, and a new copy of the document catalog that points to it with the key <code>/ExtrafemiSeal</code>. It uses a classic cross reference table or a cross reference stream, to match the file it extends.</p>
 <p><code>h</code> is the SHA 256 of the first <code>len</code> bytes, which are exactly the original file. To check: find the last <code>EXTRAFEMI-SEAL-V2 </code> marker, decode, verify the JWS, hash the first <code>len</code> bytes and compare with <code>h</code>. The scanner then rebuilds what a genuine seal adds after those bytes (and, for a PDF, its document time stamp, whose slot it leaves out of the comparison) and requires the file to end exactly so. Anything else after the seal, such as a signature, a form field, a note or a changed page, gives the verdict <code>added</code>: the sealed original is intact, but this is not the issued copy, because an appended update can change what a page shows. Any change to the original gives <code>altered</code>, as does a full re save by another program.</p>
 
 <h3>Document time stamps</h3>
 <p>A PDF can also carry a PAdES document time stamp (ETSI EN 319 142, ISO 32000 2): a signature of type <code>/DocTimeStamp</code> whose value is an RFC 3161 token over every byte of the file except the token's own slot. It proves the whole file, seal included, existed at that time, and readers such as Acrobat list it in their signature panel. It needs no certificate of ours. The authority's signature is what a reader checks.</p>
-<h2>Payload seals (products)</h2>
+<h2 id="s4">Payload seals (products)</h2>
 <p>A product that draws its PDF from known data seals a canonical text of that data and hides the text in the PDF (Info key <code>/ExtrafemiPayload</code>, with the seal in <code>/ExtrafemiSeal</code> and in XMP under <code>https://seal.extrafemi.com/ns/1.0/</code>). <code>h</code> is the SHA 256 of that text.</p>
 
-<h2>The registry</h2>
+<h2 id="s5">The registry</h2>
 <div class="scroll"><table><thead><tr><th>Call</th><th>What it does</th></tr></thead><tbody>
 <tr><td><code>GET /v1/lookup?p=&amp;id=</code></td><td>What the registry holds for one seal.</td></tr>
 <tr><td><code>GET /v1/by-hash?h=</code></td><td>Every seal over a file fingerprint, for any file type.</td></tr>
@@ -61,7 +59,7 @@
 <tr><td><code>POST /v1/seal</code></td><td>People seal a fingerprint (signed in). <code>POST /v1/sign</code> is for products, with a product key.</td></tr>
 </tbody></table></div>
 
-<h2>The transparency log</h2>
+<h2 id="s6">The transparency log</h2>
 <p>Every seal is a leaf in a Merkle tree built as in Certificate Transparency (RFC 6962, restated in RFC 9162). The leaf is <code>SHA 256(0x00 || jws)</code>, and an inner node is <code>SHA 256(0x01 || left || right)</code>.</p>
 <p>The tree root is signed as a checkpoint in the C2SP signed note format, at <a href="/log/checkpoint">/log/checkpoint</a>. It is three lines (origin <code>seal.extrafemi.com/log</code>, size, base64 root), a blank line, and a signature line starting with an em dash and the key name <code>seal.extrafemi.com</code>. The signature is Ed25519 over the three lines.</p>
 <p><code>GET /v1/log/proof?p=&amp;id=</code> returns an inclusion proof for a seal. <code>GET /v1/log/consistency?from=&amp;to=</code> returns a proof that a later tree contains an earlier one and nothing was changed. Both follow RFC 9162. With them, anyone can check that a seal is in the log and that we have not rewritten history.</p>
@@ -74,11 +72,11 @@ ots upgrade seal-log-DAY.ots   # after a few hours, then
 ots verify seal-log-DAY.ots</pre>
 <p>A time stamp from a free authority is good evidence of when the checkpoint existed. It is not a qualified time stamp with legal status. The Bitcoin anchor is pending until the calendar's transaction is confirmed, which takes a few hours.</p>
 
-<h2>Post quantum signatures</h2>
+<h2 id="s7">Post quantum signatures</h2>
 <p>If the algorithms behind today's signatures were ever broken, by a quantum computer or by mathematics, a forger could sign seals in our name. Two measures answer that. First, every seal and every daily checkpoint can carry a second signature from a post quantum algorithm. A seal's <code>pq</code> field is a compact JWS over the same payload, with <code>alg</code> <code>ML-DSA-65</code> (FIPS 204) and its key id in the protected header; embedded seals and certificates carry it beside the classical one. The daily checkpoint also gets an <code>SLH-DSA-SHA2-128f</code> (FIPS 205) signature, which rests only on SHA 256, as a backup that does not depend on lattice mathematics. They are extra lines on the signed note, named <code>seal.extrafemi.com+mldsa65</code> and <code>seal.extrafemi.com+slhdsa128f</code>, and other tools ignore them. The names and algorithm bytes are provisional until the JOSE and C2SP registrations settle.</p>
 <p>Second, a break date rule. The published keys document may carry <code>policy.classicalTrustedUntil</code>, a date. Once it is set, a seal with no valid post quantum signature is trusted only if the registry shows it was in a daily checkpoint confirmed by Bitcoin before that date. That evidence rests on hashes and proof of work, not on any signature algorithm, and a forger cannot go back and place an entry in a log that was anchored before the break. A seal that fails both tests is reported as <code>classical-only</code>, not trusted. The check is in the JavaScript library today; the Python and Go libraries do not apply the rule yet.</p>
 
-<h2>Limits</h2>
+<h2 id="s8">Limits</h2>
 <ul>
 <li>A genuine file seal proves the file is byte for byte what was sealed, and that the sealer (identified as above) sealed it then. It does not prove the contents are true or who the person is.</li>
 <li>A payload seal does not prove that what is drawn on a page matches the hidden text.</li>
@@ -86,7 +84,7 @@ ots verify seal-log-DAY.ots</pre>
 <li>The log is signed with its own key, separate from the key that signs seals. The key in use is shown at <a href="/log/key">/log/key</a>.</li>
 </ul>
 
-<h2>Standards used</h2>
+<h2 id="s9">Standards used</h2>
 <div class="scroll"><table><thead><tr><th>Standard</th><th>Used for</th></tr></thead><tbody>
 <tr><td>FIPS 180 4</td><td>SHA 256 fingerprints and tree hashes.</td></tr>
 <tr><td>RFC 8032, RFC 8037</td><td>Ed25519 signatures, and their use in JOSE.</td></tr>
@@ -103,19 +101,16 @@ ots verify seal-log-DAY.ots</pre>
 <tr><td>ISO 32000 (PDF)</td><td>Incremental updates, the same mechanism PDF signatures use.</td></tr>
 <tr><td>RFC 9116</td><td>security.txt.</td></tr>
 </tbody></table></div>
-
 </main>
-<footer class="site alt">
-  <div class="wrap">
+<footer class="site wrap">
     <div class="fgrid">
-      <div><h2>Product</h2><ul><li><a href="/app#check">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
       <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
       <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
       <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
     </div>
-  </div>
-  <svg class="wm" viewBox="0 0 1000 280" role="img" aria-label="Seal"><text x="20" y="262" textLength="960" lengthAdjust="spacing"><tspan>S</tspan><tspan>E</tspan><tspan>A</tspan><tspan>L</tspan></text></svg>
-  <div class="wrap"><div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></div>
+    <p class="big" aria-hidden="true">SEAL</p>
+    <div class="base"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
 </footer>
 <script src="/menu.js"></script>
 </body>

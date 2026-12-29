@@ -1,3 +1,4 @@
+import re
 head='''<!doctype html>
 <html lang="en">
 <head>
@@ -16,7 +17,7 @@ head='''<!doctype html>
 <div class="pagehead alt">
 <header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
 <section class="wrap hero-in" aria-label="Page title"><p class="label">%(kicker)s</p><h1>%(h1)s</h1><p class="lede">%(lede)s</p></section>
 </div>
 <main class="%(mainclass)s" id="main">
@@ -276,6 +277,13 @@ body="""<ul class="index">
 <li><a href="/privacy"><span class="t">Privacy</span><span class="d">What we keep, what we delete each day, and what we never receive.</span></a></li>
 <li><a href="/terms"><span class="t">Terms</span><span class="d">Plain terms for a free service.</span></a></li>
 </ul>""")
+
+# The checker on its own: what every product's /verify sends people to. It reuses the check card of the app page.
+CHECKCARD=re.search(r'<section class="card" id="check".*?</section>', APPBODY, re.S).group(0)
+pages['verify']=dict(title='Verify a document',desc='Check any file against the public log: who sealed it, when, and whether it has changed. Free, no account.',kicker='Verify',
+h1='Verify a <em>document.</em>',lede='Drop a file to see who sealed it, when, and whether it has changed. Free, with no account.',mainclass='app',
+script='<script src="/pdf-lib.min.js"></script>\n<script type="module" src="/app.js"></script>\n',
+body='<section class="band light tight" id="tools"><div class="wrap checker"><div id="from" class="from" hidden></div>'+CHECKCARD+'</div></section>')
 
 import sys
 FOOTER=open('scripts/footer.html').read()

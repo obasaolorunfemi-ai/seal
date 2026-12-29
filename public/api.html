@@ -7,31 +7,29 @@
 <meta name="description" content="Seal files and batches from your own code, check seals, and get told by webhook. With examples.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#fbfbf9">
-<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
+<script src="/pix.js" defer></script>
 </head>
-<body>
+<body data-toc>
 <a class="skip" href="#main">Skip to content</a>
-<div class="pagehead alt">
-<header class="top alt"><div class="wrap bar"><a class="brand" href="/" aria-label="Seal home"><b>Seal</b></a>
-<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><svg class="bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg><svg class="x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/app">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></div></header>
-<section class="wrap hero-in" aria-label="Page title"><p class="label">API guide · Version 1</p><h1>Seal from <em>your code.</em></h1><p class="lede">You send a fingerprint, never the file. The full description is in <a href="/openapi.json">OpenAPI 3.1</a>; this page is the short version.</p></section>
-</div>
+<header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></header>
+<section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say blue"><h1>Seal from your code.</h1><p class="lede">You send a fingerprint, never the file. The full description is in <a href="/openapi.json">OpenAPI 3.1</a>; this page is the short version.</p><p class="print">Version 1</p></div><div class="tile show paper"><px-icon name="braces" class="art"></px-icon></div></div></section>
 <main class="doc wrap light" id="main">
-
-<h2>1. Get a key</h2>
+<h2 id="s1">1. Get a key</h2>
 <p>Sign in on the <a href="/">home page</a>, open For developers, and create an API key. It looks like <code>sk_</code> followed by 40 characters and is shown once. It acts as your account for sealing and batch sealing, nothing else, and you can revoke it at any time.</p>
 
-<h2>2. Seal a file</h2>
+<h2 id="s2">2. Seal a file</h2>
 <pre>H=$(shasum -a 256 contract.pdf | cut -d' ' -f1)
 curl -sS https://seal.extrafemi.com/v1/seal \
   -H "Authorization: Bearer $SEAL_KEY" -H "Content-Type: application/json" \
   -d "{\"h\":\"$H\",\"title\":\"Contract 14\"}"</pre>
 <p>The answer holds the seal (<code>seal.jws</code> is the signed token) and the place it took in the public log. To put the seal inside the file itself, use the library or the web page. For a plain file, keep the seal as a certificate: <code>{"type":"extrafemi-seal-sidecar","file":"contract.pdf","size":12345,"seal":"&lt;jws&gt;"}</code> saved as <code>contract.pdf.seal.json</code>.</p>
 
-<h2>3. Seal many things with one seal</h2>
+<h2 id="s3">3. Seal many things with one seal</h2>
 <p>For readings, records, log lines or files by the thousand, send up to 256 fingerprints (more on a paid plan). One seal covers the Merkle root, and each item comes back with a receipt.</p>
 <pre>curl -sS https://seal.extrafemi.com/v1/batch \
   -H "Authorization: Bearer $SEAL_KEY" -H "Content-Type: application/json" \
@@ -41,13 +39,13 @@ curl -sS https://seal.extrafemi.com/v1/seal \
 const keys = (await (await fetch("https://seal.extrafemi.com/.well-known/seal-keys.json")).json()).keys;
 const { ok } = await verifyBatchReceipt(receipt, keys);   // true if the item was in the sealed batch</pre>
 
-<h2>4. Check a file</h2>
+<h2 id="s4">4. Check a file</h2>
 <pre>curl -sS "https://seal.extrafemi.com/v1/by-hash?h=$H"
 node bin/seal.mjs verify contract.pdf                      # the command line tool, from the repository
 node bin/seal.mjs verify photo.jpg --sidecar photo.jpg.seal.json</pre>
 <p>Checking is free, needs no key, and works without us: the seal is a standard JWS that any JOSE library verifies with the keys at <a href="/.well-known/jwks.json">/.well-known/jwks.json</a>.</p>
 
-<h2>5. Webhooks</h2>
+<h2 id="s5">5. Webhooks</h2>
 <p>Add an https address in For developers, and choose events: <code>seal.created</code>, <code>batch.created</code>, <code>seal.revoked</code>. Each delivery is a POST with a JSON body and a header <code>Seal-Signature: t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>, where the hex is HMAC SHA 256 of <code>t + "." + body</code> with your signing secret (shown once). Reject deliveries whose time is more than five minutes old. We try twice and keep the last 30 results.</p>
 <pre>import { createHmac, timingSafeEqual } from "node:crypto";
 function valid(header, body, secret) {
@@ -57,24 +55,21 @@ function valid(header, body, secret) {
   return v.length === want.length &amp;&amp; timingSafeEqual(Buffer.from(v), Buffer.from(want));
 }</pre>
 
-<h2>6. A visible QR code and a badge</h2>
+<h2 id="s6">6. A visible QR code and a badge</h2>
 <p>Reserve an id (<code>POST /v1/seal/reserve</code>), print <code>https://seal.extrafemi.com/v/&lt;id&gt;</code> as a QR code on the file, fingerprint the finished file, then seal it with <code>{"h": ..., "id": ...}</code>. The library has <code>stampPdf</code> for PDFs. To show status on a web page: <code>&lt;script src="https://seal.extrafemi.com/badge.js" data-seal="S-XXXXXXXXXXXXXXXX"&gt;&lt;/script&gt;</code>, or use the image at <code>/badge/&lt;id&gt;.svg</code>.</p>
 
-<h2>Limits</h2>
+<h2 id="s7">Limits</h2>
 <p>20 seals a day per account, or 5 a day for the first 3 days of an account (a batch counts as one), 256 items per batch, 5 API keys and 3 webhooks per account, request bodies up to 64 KB (1 MB for batches). Errors are JSON: <code>{"error": "..."}</code>.</p>
-
 </main>
-<footer class="site alt">
-  <div class="wrap">
+<footer class="site wrap">
     <div class="fgrid">
-      <div><h2>Product</h2><ul><li><a href="/app#check">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
       <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
       <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
       <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
     </div>
-  </div>
-  <svg class="wm" viewBox="0 0 1000 280" role="img" aria-label="Seal"><text x="20" y="262" textLength="960" lengthAdjust="spacing"><tspan>S</tspan><tspan>E</tspan><tspan>A</tspan><tspan>L</tspan></text></svg>
-  <div class="wrap"><div class="fbase"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div></div>
+    <p class="big" aria-hidden="true">SEAL</p>
+    <div class="base"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
 </footer>
 <script src="/menu.js"></script>
 </body>

@@ -37,7 +37,8 @@ const html = body.split(/\n{2,}/).map((block) => {
 }).filter(Boolean).join('\n');
 
 const description = 'The technical report on Seal: the format, the transparency log and its anchors, the post quantum plan, the threat model and the limits.';
-const hero = `<section class="wrap hero-in" aria-label="Page title"><p class="label">Technical report · Extrafemi Research</p><h1>${esc(title)}</h1><p class="lede">${esc(authors)}. ${esc(affiliation)}.</p></section>`;
+const long = title.length > 60 ? ' class="long"' : '';
+const hero = `<section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say paper"><h1${long}>${esc(title)}</h1><p class="lede">${esc(authors)}. ${esc(affiliation)}.</p></div><div class="tile show pink"><px-icon name="book" class="art"></px-icon></div></div></section>`;
 const main = `<main class="doc wrap light" id="main">\n<p><em>${inline(status)}</em></p>\n<p>The same report is on <a href="https://research.extrafemi.com/read/seal">Extrafemi Research</a>.</p>\n${html}\n</main>`;
 
 let page = frame

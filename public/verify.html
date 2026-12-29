@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a document | Seal</title>
+<meta name="description" content="Check any file against the public log: who sealed it, when, and whether it has changed. Free, no account.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fbfbf9">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/js-flag.js"></script>
+<script src="/pix.js" defer></script>
+</head>
+<body data-verify>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify" aria-current="page">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></header>
+<main class="verify wrap" id="main">
+<section id="tools">
+  <div class="vgrid" id="check">
+    <div class="tile vsay paper" id="v-say" role="status">
+      <h1 id="v-head">Is it the real one?</h1>
+      <div><p id="v-sub">Drop a file. See who sealed it, when, and whether anything changed. Free, with no account.</p><p class="print" id="v-file" hidden></p></div>
+    </div>
+    <div class="tile vdrop drop blue" id="drop-check">
+      <px-icon name="seal" class="art" state="waiting"></px-icon>
+      <input type="file" id="file-check" multiple>
+      <label class="btn" for="file-check" id="v-pick">Choose a file</label>
+      <div class="hint"><small>or drop it here. Your file is not uploaded.</small><small>Have a certificate (a .seal.json file)? Drop it with the file.</small><p id="busy-check" role="status" hidden>Checking the file.</p></div>
+    </div>
+    <div class="tile vfrom pink" id="from">
+      <h2 id="from-head">Any file, any maker</h2>
+      <div id="from-text"><p>PDFs carry their seal inside. Other files are matched by their exact fingerprint.</p></div>
+    </div>
+    <ul class="pills vrows" id="v-rows">
+      <li class="pill"><span class="dot"><px-icon name="user"></px-icon></span><span class="what"><b>Sealed by</b></span><output>Waiting</output></li>
+      <li class="pill"><span class="dot"><px-icon name="cal"></px-icon></span><span class="what"><b>Sealed on</b></span><output>Waiting</output></li>
+      <li class="pill"><span class="dot"><px-icon name="file"></px-icon></span><span class="what"><b>Contents</b></span><output>Waiting</output></li>
+      <li class="pill"><span class="dot"><px-icon name="tick"></px-icon></span><span class="what"><b>Signature</b></span><output>Waiting</output></li>
+    </ul>
+  </div>
+  <div id="v-extra" aria-live="polite"></div>
+  <div id="out-check" hidden></div>
+</section>
+</main>
+<footer class="site wrap">
+    <div class="fgrid">
+      <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+      <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    </div>
+    <p class="big" aria-hidden="true">SEAL</p>
+    <div class="base"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
+</footer>
+<script src="/menu.js"></script>
+<script src="/pdf-lib.min.js"></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
