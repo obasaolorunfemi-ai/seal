@@ -160,7 +160,7 @@
     },
     "/v1/log/search": {
       "get": {
-        "summary": "Find lines in the public log",
+        "summary": "Find lines in the public log (q), or list one day (from, to, before)",
         "description": "By line number, by the first six or more characters of a fingerprint, or by seal id. Answers with line numbers, fingerprints and times only. Public.",
         "tags": [
           "Check"
@@ -170,7 +170,31 @@
           {
             "name": "q",
             "in": "query",
-            "required": true,
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -2584,6 +2608,17 @@
             "description": "Daily limit reached."
           }
         }
+      }
+    },
+    "/v1/log/activity": {
+      "get": {
+        "summary": "Seals added to the log on each of the last 14 days",
+        "responses": {
+          "200": {
+            "description": "{ days: [{ day, n }] }"
+          }
+        },
+        "security": []
       }
     }
   },

@@ -241,10 +241,14 @@ export async function mine(request, env) {
   const user = await userFrom(request, env);
   if (!user) return json(401, { error: 'Not signed in.' });
   await init(env.DB);
-  const rows = ((await env.DB.prepare("SELECT id, h, t, title, revoked, k, n FROM seals WHERE acct = ?1 AND p = 'user' ORDER BY t DESC LIMIT 200").bind(user.id).all()).results || [])
-    .map((r) => ({ id: r.id, h: r.h, t: r.t, title: r.title, revoked: !!r.revoked, k: r.k, n: r.n || undefined }));
+  // newest first, 100 at a time; before= is the time of the oldest one already shown
+  const before = (new URL(request.url).searchParams.get('before') || '').slice(0, 40);
+  const rows = ((await env.DB.prepare("SELECT id, h, t, title, revoked, k, n, log_idx, EXISTS(SELECT 1 FROM looks l WHERE l.id = seals.id) AS pic FROM seals WHERE acct = ?1 AND p = 'user' AND (?2 = '' OR t < ?2) ORDER BY t DESC LIMIT 101").bind(user.id, before).all()).results || [])
+    .map((r) => ({ id: r.id, h: r.h, t: r.t, title: r.title, revoked: !!r.revoked, k: r.k, n: r.n || undefined, line: r.log_idx >= 0 ? r.log_idx + 1 : null, picture: !!r.pic }));
+  const more = rows.length > 100;
+  rows.length = Math.min(rows.length, 100);
   const used = await env.DB.prepare('SELECT n FROM usage WHERE day = ?1 AND p = ?2').bind(new Date().toISOString().slice(0, 10), 'acct:' + user.id).first();
-  return json(200, { email: user.email, seals: rows, today: used ? used.n : 0, limit: await dailyLimitFor(env, user.id, FREE_PER_DAY(env)) });
+  return json(200, { email: user.email, seals: rows, more, today: used ? used.n : 0, limit: await dailyLimitFor(env, user.id, FREE_PER_DAY(env)) });
 }
 
 // Everything we hold about the signed in account, as a file. (ASVS V8.3.2: people can export their data.)
@@ -288,6 +292,7 @@ const EVERY = [...PRODUCTS, ...SYSTEM, 'user'].map((p) => `'${p}'`).join(', ');
 
 // GET /v1/log/search?q= . Answers with what the log page shows and nothing more: the line, the long number and the time.
 export async function logSearch(url, env) {
+  if (url.searchParams.has('from')) return logDay(url, env);
   const q = (url.searchParams.get('q') || '').replace(/\s+/g, '').slice(0, 80);
   const hex = q.toLowerCase(), where = [], args = [];
   const ask = (v) => { args.push(v); return '?' + args.length; };
@@ -298,6 +303,27 @@ export async function logSearch(url, env) {
   await init(env.DB);
   const rows = (await env.DB.prepare(`SELECT log_idx, h, t FROM seals WHERE log_idx >= 0 AND (${where.join(' OR ')}) ORDER BY log_idx DESC LIMIT 25`).bind(...args).all()).results || [];
   return json(200, { matches: rows.map((r) => ({ index: r.log_idx, h: r.h, t: r.t })) }, CORS);
+}
+
+// The seals made between two times, newest first. The page sends the start and end of a day as the reader's clock
+// has it, so a day means their day. before= is the oldest line already shown.
+async function logDay(url, env) {
+  const from = new Date(url.searchParams.get('from') || ''), to = new Date(url.searchParams.get('to') || '');
+  const before = Number(url.searchParams.get('before') ?? -1);
+  if (!(to - from > 0 && to - from <= 2 * 864e5) || !Number.isInteger(before)) return json(400, { error: 'Choose a day.' }, CORS);
+  await init(env.DB);
+  const rows = (await env.DB.prepare('SELECT log_idx, h, t FROM seals WHERE t >= ?1 AND t < ?2 AND log_idx >= 0 AND (?3 < 0 OR log_idx < ?3) ORDER BY log_idx DESC LIMIT 26')
+    .bind(from.toISOString(), to.toISOString(), before).all()).results || [];
+  return json(200, { matches: rows.slice(0, 25).map((r) => ({ index: r.log_idx, h: r.h, t: r.t })), more: rows.length > 25 }, CORS);
+}
+
+// How many seals went into the log on each of the last fourteen days: the line on the public log page.
+export async function logActivity(env) {
+  await init(env.DB);
+  const day = (back) => new Date(Date.now() - back * 864e5).toISOString().slice(0, 10);
+  const rows = (await env.DB.prepare('SELECT substr(t, 1, 10) AS day, COUNT(*) AS n FROM seals WHERE t >= ?1 AND log_idx >= 0 GROUP BY day').bind(day(13)).all()).results || [];
+  const by = new Map(rows.map((r) => [r.day, r.n]));
+  return json(200, { days: Array.from({ length: 14 }, (_, i) => ({ day: day(13 - i), n: by.get(day(13 - i)) || 0 })) }, { ...CORS, 'Cache-Control': 'public, max-age=300' });
 }
 
 export async function lookup(url, env) {

@@ -8,8 +8,8 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#e4e4e6">
 <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
@@ -23,18 +23,41 @@
 
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
 <nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/public-log" aria-current="page">Public log</a><a href="/faq">FAQ</a><a href="/status">Status</a><a href="/developers">For developers</a><a class="btn" href="/app">Seal a file</a><span id="acct"></span></nav></header>
-<section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say"><h1>The public log.</h1><p class="lede">Each line is a long number made from one sealed file, with the time it was sealed. No files, no file names and no people are listed.</p></div><div class="tile show"><px-icon name="book" class="art"></px-icon></div></div></section>
-<main class="doc flush wrap light" id="main">
-<p class="sub" id="log-count" role="status">Reading the log.</p>
-<div class="ledger one"><p class="ledger-label">The number for the whole log, right now</p><p class="longnum" id="log-root">...</p></div>
-<form class="find" id="log-find" role="search">
-<label class="fl" for="log-q">Search the log</label>
-<div class="findrow"><input class="field" id="log-q" type="search" autocomplete="off" spellcheck="false" placeholder="Line, long number or seal number"><button class="btn" type="submit">Search</button><span><input type="file" id="log-file"><label class="btn ghost" for="log-file">Find my file</label></span></div>
-<p class="cap">Find my file reads the file on your device. It is not uploaded.</p>
-</form>
-<div id="log-results" hidden><p class="sub" id="log-answer" role="status"></p><ul id="log-found" class="lines"></ul><div class="actions"><button class="btn ghost" id="log-all" type="button">Show the whole log</button></div></div>
-<ul class="pills lines" id="log-rows"></ul>
-<div class="actions"><button class="btn" id="log-more" type="button" hidden>Show older seals</button></div>
+<main class="xp wrap light" id="main">
+<section class="xhero" aria-labelledby="xh">
+  <div class="xhead">
+    <h1 id="xh">The public log.</h1>
+    <p>Every sealed file leaves one line here. No files, no file names and no titles.</p>
+    <form class="xsearch" id="log-find" role="search">
+      <label class="sr" for="log-q">Search the log</label>
+      <input id="log-q" type="search" autocomplete="off" spellcheck="false" placeholder="Line, long number or seal number">
+      <button type="submit"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="sr">Search</span></button>
+    </form>
+    <div class="xfile">
+      <label class="xday" for="log-day"><span>Or pick a day</span><input type="date" id="log-day"></label>
+      <input type="file" id="log-file"><label class="btn ghost" for="log-file">Find my file</label>
+    </div>
+    <p class="xnote">A file you pick is checked on your device. It is not uploaded.</p>
+    <p class="xsay" id="log-answer" role="status" hidden></p>
+  </div>
+  <px-icon name="book" class="art"></px-icon>
+</section>
+<section class="xpanel" id="log-results" hidden aria-labelledby="rk"><div class="xtop"><h2 id="rk">Search results</h2><button class="linkbtn" id="log-all" type="button">Clear</button></div><ul class="xrows" id="log-found"></ul><button class="xmore" id="log-found-more" type="button" hidden>Show more from this day</button></section>
+<section class="xstats" aria-label="The log at a glance">
+  <div class="xproof">
+    <h2>Checked by others every day</h2>
+    <p>Once a day, outside services put a date on a copy of the log. If anything older were changed later, it would no longer match.</p>
+    <ol class="xdays" id="day-strip"></ol>
+    <p class="xx" aria-hidden="true"><span id="s-a"></span><span id="s-b"></span></p>
+    <p class="xlast" id="day-last" role="status">Reading the daily checks.</p>
+  </div>
+  <figure class="xchart">
+    <figcaption>Seals in the last 14 days</figcaption>
+    <div class="xplot"><p class="xy" aria-hidden="true"><span id="y-top"></span><span>0</span></p><svg id="chart" viewBox="0 0 130 60" preserveAspectRatio="none" role="img" aria-label="Seals added each day"></svg></div>
+    <p class="xx xxc" aria-hidden="true"><span id="x-a"></span><span id="x-b"></span><span id="x-c"></span></p>
+  </figure>
+</section>
+<section class="xpanel" id="log-cols" aria-labelledby="lk"><div class="xtop"><h2 id="lk">Latest seals</h2></div><ul class="xrows" id="log-rows"></ul><p class="xempty" id="log-state" role="status">Reading the log.</p><button class="xmore" id="log-more" type="button" hidden>Show older seals</button></section>
 <p class="cap">Our own setup tests are in the list too: nothing can be taken out.</p>
 <noscript><p>This page needs JavaScript to read the log.</p></noscript>
 </main>

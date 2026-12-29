@@ -15,7 +15,7 @@ if (acct && btn) {
   const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
   const signIn = () => { const a = make('a', 'btn ghost', 'Sign in'); a.href = '/app#seal'; return a; };
   btn.addEventListener('click', async () => {
-    if (document.querySelector('script[src="/app.js"]')) return;
+    if (document.getElementById('seal-box')) return;
     let me = null;
     try { const r = await fetch('/v1/me', { credentials: 'same-origin' }); if (r.ok) me = (await r.json()).email; } catch { /* shown as signed out */ }
     if (!me) return acct.replaceChildren(signIn());
@@ -26,8 +26,10 @@ if (acct && btn) {
       try { const r = await fetch('/v1/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw new Error(); }
       catch { out.disabled = false; out.textContent = 'Could not sign out. Try again'; return; }
       acct.replaceChildren(make('p', 'ok', 'You are signed out.'), signIn());
+      document.dispatchEvent(new Event('seal:signedout'));
     });
-    acct.replaceChildren(make('span', 'cap', me), out);
+    const mine = make('a', 'btn ghost', 'Your sealed files'); mine.href = '/my-seals';
+    acct.replaceChildren(make('span', 'cap', me), mine, out);
   }, { once: true });
 }
 

@@ -8,8 +8,8 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#e4e4e6">
 <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico?v=2" sizes="32x32">
+<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
@@ -62,21 +62,21 @@
 </section>
 
 <section class="proof" id="proof" aria-labelledby="trk">
-  <div class="proof-head">
-    <div><h2 id="trk">You do not have to take our word for it.</h2><p>Every seal is written into a public log that anyone can read. One long number stands for the whole log. Change or remove any seal and the number changes.</p></div>
+  <div class="proof-say">
+    <h2 id="trk">You do not have to take our word for it.</h2>
+    <p>Every seal is written into a public log that anyone can read.</p>
     <div class="actions"><a class="btn" href="/public-log">Read the public log</a><a class="btn ghost" href="/status">Live status</a></div>
   </div>
-  <div class="ledger">
-    <p class="ledger-label">The number for the whole log, right now</p>
-    <p class="longnum" id="live-root">...</p>
-    <dl class="ledger-facts">
-      <div><dt>Seals in the log</dt><dd id="live-size">...</dd></div>
-      <div><dt>Last daily copy</dt><dd id="live-day">...</dd></div>
-      <div><dt>Outside services that confirm the date</dt><dd id="live-tsa">...</dd></div>
-      <div><dt>Also recorded on Bitcoin</dt><dd id="live-btc">...</dd></div>
-    </dl>
+  <div class="proof-live">
+    <h3>Just sealed</h3>
+    <ul class="xrows" id="live-rows"></ul>
+    <p class="xempty" id="live-state" role="status">Reading the log.</p>
   </div>
-  <p class="print" id="live-note"></p>
+  <ul class="proof-points">
+    <li><span class="xicon"><px-icon name="book"></px-icon></span><div><b>Anyone can read it</b><span>No account needed. It holds no files, names or titles.</span></div></li>
+    <li><span class="xicon"><px-icon name="seal"></px-icon></span><div><b>Nothing is taken out</b><span>A withdrawn seal stays there, marked as withdrawn.</span></div></li>
+    <li><span class="xicon"><px-icon name="cal"></px-icon></span><div><b>Others date it</b><span>Outside services put a date on the log every day.</span></div></li>
+  </ul>
 </section>
 
 <section class="first" aria-labelledby="ctk"><h2 id="ctk">Seal your first file.</h2><a class="btn go" href="/app#seal">Seal a file</a></section>

@@ -27,22 +27,15 @@ if (track) {
   view.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) slide(e.clientX < x0 ? 1 : -1); x0 = null; });
 }
 
-import { longNumber } from './longnum.js';
+// the three newest lines of the public log, to show it is there to be read
+import { claims, leaves, row } from './rows.js';
 
-const $ = (id) => document.getElementById(id);
-longNumber($('live-root'));
 (async () => {
+  const list = document.getElementById('live-rows'), state = document.getElementById('live-state');
   try {
-    const d = await (await fetch('/v1/status', { cache: 'no-store' })).json();
-    const c = d.checks || {};
-    if (!c.log) throw new Error('no log');
-    $('live-size').textContent = Number(c.log.size).toLocaleString();
-    $('live-day').textContent = c.log.lastCheckpointDay ? new Date(c.log.lastCheckpointDay + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'None yet';
-    $('live-tsa').textContent = c.anchors ? String(c.anchors.timestamps) : 'None yet';
-    $('live-btc').textContent = c.anchors ? ({ bitcoin: 'Yes', pending: 'On its way' }[c.anchors.opentimestamps] || 'Not yet') : 'None yet';
-    $('live-note').textContent = 'Updated at ' + new Date(d.time).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '. The Bitcoin record can take a few hours.';
-  } catch {
-    ['live-size', 'live-day', 'live-tsa', 'live-btc'].forEach((id) => { $(id).textContent = 'Not available'; });
-    $('live-note').textContent = 'The live numbers could not be read just now. Try again in a moment.';
-  }
+    const { size } = await leaves(0, 1);
+    const newest = size ? (await leaves(Math.max(0, size - 3), 3)).leaves : [];
+    for (const leaf of newest.slice().reverse()) { const c = claims(leaf.jws); list.appendChild(row(leaf.index, c.t, c.h)); }
+    state.textContent = 'No seals yet.'; state.hidden = !!newest.length;
+  } catch { state.textContent = 'The log could not be read just now.'; }
 })();

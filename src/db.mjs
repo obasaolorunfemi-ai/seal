@@ -38,6 +38,7 @@ export function init(db) {
     try { await db.prepare("ALTER TABLE checkpoints ADD COLUMN cosigs TEXT NOT NULL DEFAULT ''").run(); } catch { /* already there */ }
     await db.batch([
       db.prepare('CREATE INDEX IF NOT EXISTS seals_h ON seals (h)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS seals_t ON seals (t)'),
       db.prepare('CREATE INDEX IF NOT EXISTS look_bands_v ON look_bands (band, val)'),
       db.prepare('CREATE INDEX IF NOT EXISTS seals_acct ON seals (acct, t)'),
       db.prepare('CREATE INDEX IF NOT EXISTS api_keys_acct ON api_keys (acct)'),

@@ -14,7 +14,7 @@ import { keysDocument } from './maintenance.mjs';
 import { json, CORS, JSON_H, logEvent } from './http.mjs';
 import { countingDB } from './metrics.mjs';
 import { handleAuth } from './accounts.mjs';
-import { productSign, productNetwork, userSeal, reserveId, batchSeal, exportData, mine, revoke, lookup, byHash, publicRecord, logSearch } from './seals.mjs';
+import { productSign, productNetwork, userSeal, reserveId, batchSeal, exportData, mine, revoke, lookup, byHash, publicRecord, logSearch, logActivity } from './seals.mjs';
 import { handleDomains } from './domains.mjs';
 import { timestamp } from './timestamp.mjs';
 import { handleKeys, handleWebhooks } from './apikeys.mjs';
@@ -44,6 +44,7 @@ async function handle(request, env, ctx) {
     if (path === '/v1/lookup' && request.method === 'GET') return lookup(url, env);
     if (path === '/v1/by-hash' && request.method === 'GET') return byHash(url, env);
     if (path === '/v1/log/search' && request.method === 'GET') return logSearch(url, env);
+    if (path === '/v1/log/activity' && request.method === 'GET') return logActivity(env);
     if (path === '/v1/like' && request.method === 'POST') return alike(request, env, publicRecord);
     if (path === '/v1/sign' && request.method === 'POST') return productSign(request, env);
     if (path === '/v1/network' && request.method === 'POST') return productNetwork(request, env);

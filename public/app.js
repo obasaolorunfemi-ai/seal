@@ -1,6 +1,7 @@
 // The Seal page: check any file, sign in, seal a file, manage your seals and domains.
 // Everything a person types or a seal says goes in with textContent, never as HTML.
 import { lookOf } from './look.js';
+import { takeFile } from './handoff.js';
 import { scan, sha256Hex, embedAny, addDocTimeStamp, sniff, makeSidecar, scanSidecar } from './seal.js';
 import { stampPdf } from './stamp.js';
 
@@ -357,6 +358,7 @@ function drawAcct() {
   const a = $('acct'); a.replaceChildren();
   if (!me) { const into = el('a', 'btn ghost', 'Sign in'); into.href = '/app#seal'; a.appendChild(into); return; }
   a.appendChild(el('span', 'cap', me));
+  const mine = el('a', 'btn ghost', 'Your sealed files'); mine.href = '/my-seals'; a.appendChild(mine);
   if (hasPk && meInfo.passkeys > 0 && !meInfo.withPasskey) { const u = el('button', 'btn ghost', 'Use your passkey'); u.type = 'button'; u.onclick = async () => { u.disabled = true; try { await passkeyLogin(); refresh(); } catch { u.disabled = false; } }; a.appendChild(u); }
   const out = el('button', 'btn ghost', 'Sign out'); out.type = 'button';
   out.onclick = async () => {
@@ -466,10 +468,10 @@ function drawSealBox() {
 // ---------- my seals + domains ----------
 function drawMine(d) {
   $('mine-sec').hidden = false;
-  $('mine-cap').textContent = `Signed in as ${d.email}. ${d.today} of ${d.limit} seals used today.`;
+  $('mine-cap').textContent = `Your newest seals. ${d.today} of ${d.limit} used today.`;
   const rows = $('mine-rows'); rows.replaceChildren();
   if (!d.seals.length) { rows.appendChild(pill('file', '', 'You have not sealed anything yet.')); return; }
-  d.seals.forEach((x) => {
+  d.seals.slice(0, 3).forEach((x) => {
     const small = el('small', null, fmtTime(x.t) + ', seal ');
     const a = el('a', null, x.id); a.href = '/v/' + encodeURIComponent(x.id); small.appendChild(a);
     const li = pill('file', x.revoked ? '' : 'f-paper', x.title || 'Untitled', x.revoked ? 'Withdrawn' : 'Valid', small);
@@ -678,6 +680,48 @@ function showFrom() {
   $('from-text').replaceChildren(...lines);
 }
 if ($('from')) showFrom();
+
+// ---------- arriving from the public log ----------
+// A line in the log opens here as a result. A file chosen there is checked here, in full.
+async function showRecord(h) {
+  resetVerdict();
+  const r = await fetch('/v1/by-hash?h=' + h).then((x) => x.json()).catch(() => null);
+  if (!latest) {
+    const records = (r && r.seals) || [];
+    const first = records.find((x) => !x.revoked) || records[0];
+    const look = (head, text, say) => verdictLook(head, text, say, 'blue', 'none', 'Check your copy');
+    if (!first) {
+      look(r ? 'Nothing with that number.' : 'We couldn’t read that.', r ? 'No seal holds this long number. Drop a file to check it.' : 'The record could not be read just now. Try again in a moment.', 'stone');
+      $('v-rows').replaceChildren(pill('user', '', 'Sealed by', 'No record'), pill('cal', '', 'Sealed on', 'No record'), pill('file', '', 'Contents', 'Not checked'), pill('tick', '', 'Record', 'None'));
+      return;
+    }
+    look(first.revoked ? 'This seal was withdrawn.' : 'This seal is on record.', 'This line of the public log belongs to the seal below. Drop your copy to see whether it is the file that was sealed.', first.revoked ? 'pink' : 'paper');
+    const small = el('small'); small.appendChild(trustTags(first, first));
+    $('v-rows').replaceChildren(
+      pill('user', 'f-pink', 'Sealed by', first.p === 'user' ? first.by : (NAMES[first.p] || first.p), small),
+      pill('cal', 'f-paper', 'Sealed on', fmtTime(first.t)),
+      pill('file', 'f-stone', 'Contents', 'Not checked'),
+      pill('tick', 'f-grey', 'Record', first.revoked ? 'Withdrawn' : 'On record'));
+    const extra = $('v-extra'), d = el('details', 'plain'), dl = el('dl');
+    const add = (k, val) => { const pair = el('div', 'pair'); pair.append(el('dt', null, k), el('dd', null, val)); dl.appendChild(pair); };
+    extra.appendChild(el('p', 'vnote', 'A record shows that a file with this long number was sealed. It does not show the file is safe or true.'));
+    d.open = true; d.appendChild(el('summary', null, 'All the details'));
+    records.forEach((x) => {
+      add('Seal number', x.id);
+      if (x.log) add('Public log', 'Line ' + (x.log.index + 1));
+    });
+    add('Long number', h);
+    d.appendChild(dl); extra.appendChild(d);
+    const open = el('a', 'btn ghost', 'Open the seal page'); open.href = '/v/' + encodeURIComponent(first.id) + (first.p === 'user' ? '' : '?p=' + encodeURIComponent(first.p));
+    const back = el('a', 'btn ghost', 'Back to the public log'); back.href = '/public-log';
+    const actions = el('div', 'actions'); actions.append(open, back); extra.appendChild(actions);
+  }
+}
+if (onVerifyPage) {
+  const q = new URLSearchParams(location.search), h = (q.get('h') || '').toLowerCase();
+  if (q.get('from') === 'log') { history.replaceState(null, '', '/verify'); takeFile().then((f) => { if (f) checkFiles([f]); }); }
+  else if (/^[a-f0-9]{64}$/.test(h)) showRecord(h);
+}
 
 const m = location.pathname.match(/^\/v\/([A-Za-z0-9:_.-]{3,80})$/);
 if (m) showSealPage(m[1]);
