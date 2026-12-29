@@ -16,7 +16,7 @@ function pill(icon, fill, label, value, small) {
   return li;
 }
 const MAX_BYTES = 100 * 1024 * 1024;
-const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', touchstone: 'TouchStone', keystone: 'KeyStone for employers', seal: 'Seal' };
+const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', touchstone: 'TouchStone', keystone: 'KeyStone for employers', wakafire: 'Wakafire Studio', seal: 'Seal' };
 const TITLES = { genuine: 'Unchanged since sealed', registered: 'Sealed', altered: 'Altered or forged', added: 'Added to since sealed', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'classical-only': 'Not trusted after the break', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
 const fmtTime = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
