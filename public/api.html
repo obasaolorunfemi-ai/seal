@@ -52,7 +52,7 @@ node bin/seal.mjs verify photo.jpg --sidecar photo.jpg.seal.json</pre>
 <p>Checking is free, needs no key, and works without us: the seal is a standard JWS that any JOSE library verifies with the keys at <a href="/.well-known/jwks.json">/.well-known/jwks.json</a>.</p>
 
 <h2 id="s5">5. Webhooks</h2>
-<p>Add an https address in For developers, and choose events: <code>seal.created</code>, <code>batch.created</code>, <code>seal.revoked</code>. Each delivery is a POST with a JSON body and a header <code>Seal-Signature: t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>, where the hex is HMAC SHA 256 of <code>t + "." + body</code> with your signing secret (shown once). Reject deliveries whose time is more than five minutes old. We try twice and keep the last 30 results.</p>
+<p>Add an https address in For developers, and choose events: <code>seal.created</code>, <code>batch.created</code>, <code>seal.revoked</code> (sent only if Seal itself withdraws one of your seals). Each delivery is a POST with a JSON body and a header <code>Seal-Signature: t=&lt;unix time&gt;,v1=&lt;hex&gt;</code>, where the hex is HMAC SHA 256 of <code>t + "." + body</code> with your signing secret (shown once). Reject deliveries whose time is more than five minutes old. We try twice and keep the last 30 results.</p>
 <pre>import { createHmac, timingSafeEqual } from "node:crypto";
 function valid(header, body, secret) {
   const [t, v] = header.split(",").map((x) =&gt; x.split("=")[1]);

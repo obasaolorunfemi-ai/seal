@@ -3,7 +3,7 @@
 // Products (Fieldstone, Whetstone, Inkstone, SignSecure, TouchStone, KeyStone, Wakafire Studio) seal documents they produce with a product key.
 //
 //   People:    POST /v1/auth/request | /v1/auth/verify | /v1/auth/logout, GET /v1/me
-//              POST /v1/seal {h, title?}, GET /v1/mine, POST /v1/revoke {id}
+//              POST /v1/seal {h, title?}, GET /v1/mine
 //              GET|POST /v1/domains, /v1/domains/add | /check | /remove
 //   Products:  POST /v1/sign {id, h}  Authorization: Bearer <product key>
 //              POST /v1/network {ip, c?}  same key; returns a keyed hash of the network, keeps nothing

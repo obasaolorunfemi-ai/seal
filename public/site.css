@@ -482,8 +482,7 @@ a.xrow:hover, summary.xrow:hover { background: var(--blush); }
 .xright .tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; margin: 0; }
 .xempty { padding: 1.25rem; margin: 0; color: var(--soft); }
 .xmore { display: block; width: 100%; min-height: var(--control); border: 0; border-top: 1px solid var(--line); background: var(--stone); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
-.xtools { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 0.625rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
-.xtools select { appearance: none; -webkit-appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%230b0b0c' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 1.25rem center / 12px; padding-right: 3rem; }
+.xtools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
 .xrows details, .xrows details[open] { background: #fff; border-radius: 0; }
 .xrows summary.xrow { cursor: pointer; justify-content: stretch; font-size: 1rem; font-weight: 400; min-height: 76px; }
 .xrows summary.xrow::after { content: none; }
@@ -519,7 +518,6 @@ a.xrow:hover, summary.xrow:hover { background: var(--blush); }
   .phone { margin: 0 auto; }
 }
 @media (max-width: 640px) {
-  .xtools { grid-template-columns: minmax(0, 1fr); }
   .xrow { grid-template-columns: auto minmax(0, 1fr); padding-inline: 1rem; }
   .xrow > .xnum, .xrow > .xright { grid-column: 2; justify-self: start; justify-items: start; text-align: left; }
   .xright .tags { justify-content: flex-start; }

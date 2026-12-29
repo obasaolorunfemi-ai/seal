@@ -13,6 +13,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = (c) => ({ 'content-type': 'application/json', origin: BASE, ...(c ? { cookie: c } : {}) });
 const post = (p, b, c) => fetch(BASE + p, { method: 'POST', headers: H(c), body: JSON.stringify(b) });
 const get = (p, c) => fetch(BASE + p, { headers: c ? { cookie: c } : {} });
+const takeDown = (id) => fetch(BASE + '/v1/admin/revoke', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (process.env.ADMIN_KEY || 'dev-admin-key-dev-admin-key-1234') }, body: JSON.stringify({ p: 'user', id }) });
 const stamp = Date.now();
 
 // each account may seal only a few files a day, so rotate accounts
@@ -86,7 +87,7 @@ const vc = JSON.parse(new TextDecoder().decode(vcv.payload));
 ok(vcv.protectedHeader.typ === 'vc+jwt' && vc['@context'][0] === 'https://www.w3.org/ns/credentials/v2' && vc.issuer === 'did:web:seal.extrafemi.com' && vc.credentialSubject.id === 'urn:sha256:' + s1.seal.h, 'the credential is a W3C VC 2.0 secured as vc+jwt, verifiable with the same key');
 
 // revocation list
-await post('/v1/revoke', { id: s1.seal.id }, await account(0));
+await takeDown(s1.seal.id);
 const rv = await (await get('/v1/revoked')).text();
 const rvv = await jose.compactVerify(rv, pub);
 ok(JSON.parse(new TextDecoder().decode(rvv.payload)).revoked.includes('user:' + s1.seal.id), 'the signed revocation list names the withdrawn seal');

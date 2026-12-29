@@ -270,21 +270,16 @@ export async function exportData(request, env) {
   return new Response(JSON.stringify(data, null, 2), { headers: { ...JSON_H, 'Content-Disposition': 'attachment; filename="seal-my-data.json"' } });
 }
 
+// A seal is permanent: the person who made it cannot withdraw it. A product can still withdraw one of its own (a
+// voided invoice), and the operator can withdraw a seal that is being misused (abuse.mjs).
 export async function revoke(request, env) {
+  const p = await productFor(request, env);
+  if (!p) return json(403, { error: 'A seal cannot be withdrawn.' });
   const body = await readJson(request);
   if (!body || !ID_RE.test(body.id || '')) return json(400, { error: 'Send { id }.' });
   await init(env.DB);
-  const p = await productFor(request, env);
-  if (p) {
-    const r = await env.DB.prepare('UPDATE seals SET revoked = 1 WHERE p = ?1 AND id = ?2').bind(p, body.id).run();
-    return r.meta && r.meta.changes ? json(200, { ok: true }) : json(404, { error: 'No such seal.' });
-  }
-  const user = await userFrom(request, env);
-  if (!user) return json(401, { error: 'Not signed in.' });
-  if (!sameSiteJson(request)) return json(403, { error: 'Not allowed.' });
-  const r = await env.DB.prepare("UPDATE seals SET revoked = 1 WHERE p = 'user' AND id = ?1 AND acct = ?2").bind(body.id, user.id).run();
-  if (r.meta && r.meta.changes) { notify(env, user.id, 'seal.revoked', { id: body.id }); return json(200, { ok: true }); }
-  return json(404, { error: 'No such seal.' });
+  const r = await env.DB.prepare('UPDATE seals SET revoked = 1 WHERE p = ?1 AND id = ?2').bind(p, body.id).run();
+  return r.meta && r.meta.changes ? json(200, { ok: true }) : json(404, { error: 'No such seal.' });
 }
 
 // ---- reading (public) ----

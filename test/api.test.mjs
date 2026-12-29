@@ -12,6 +12,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = (cookie) => ({ 'content-type': 'application/json', origin: BASE, ...(cookie ? { cookie } : {}) });
 const post = (p, b, cookie, extra) => fetch(BASE + p, { method: 'POST', headers: { ...H(cookie), ...(extra || {}) }, body: JSON.stringify(b) });
 const get = (p, cookie, extra) => fetch(BASE + p, { headers: { ...(cookie ? { cookie } : {}), ...(extra || {}) } });
+const takeDown = (id) => fetch(BASE + '/v1/admin/revoke', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (process.env.ADMIN_KEY || 'dev-admin-key-dev-admin-key-1234') }, body: JSON.stringify({ p: 'user', id }) });
 const stamp = Date.now();
 
 const email = `api${stamp}@example.com`;
@@ -77,9 +78,9 @@ const sealed = await (await post('/v1/seal', { h: await sha256Hex('hooked' + sta
 for (let i = 0; i < 20 && got.length < 2; i++) await wait(250);
 const ev = got[1] && JSON.parse(got[1].body);
 ok(ev && ev.type === 'seal.created' && ev.data.seal.id === sealed.seal.id && !JSON.stringify(ev).includes(email), 'creating a seal sends seal.created (no email in it)');
-await post('/v1/revoke', { id: sealed.seal.id }, cookie);
+await takeDown(sealed.seal.id);
 for (let i = 0; i < 20 && got.length < 3; i++) await wait(250);
-ok(got[2] && JSON.parse(got[2].body).type === 'seal.revoked', 'withdrawing a seal sends seal.revoked');
+ok(got[2] && JSON.parse(got[2].body).type === 'seal.revoked', 'a seal withdrawn by the operator sends seal.revoked');
 await wait(600);
 const wl = await (await get('/v1/webhooks', cookie)).json();
 
@@ -105,7 +106,8 @@ ok((await post('/v1/seal', { h: await sha256Hex('r4' + stamp), id: rsv.id }, coo
 const bd = await get(`/badge/${rsv.id}.svg`);
 const bt = await bd.text();
 ok(bd.status === 200 && bd.headers.get('content-type') === 'image/svg+xml' && bt.startsWith('<svg') && /Sealed \d{4}-\d\d-\d\d/.test(bt) && bt.includes('#14633a'), 'the badge says Sealed with the date, in green');
-await post('/v1/revoke', { id: rsv.id }, cookie);
+ok((await post('/v1/revoke', { id: rsv.id }, cookie)).status === 403, 'the person who made a seal cannot withdraw it');
+await takeDown(rsv.id);
 ok((await (await get(`/badge/${rsv.id}.svg`)).text()).includes('Withdrawn'), 'the badge says Withdrawn after withdrawal');
 ok((await (await get('/badge/S-NOSUCHSEAL000001.svg')).text()).includes('Not found'), 'an unknown seal gets a Not found badge');
 ok(!(await (await get('/badge/S-A%3Cscript%3E.svg')).text()).includes('<script>'), 'nothing from the URL is put in the badge');   // the site's own not found page loads scripts by src

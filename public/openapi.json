@@ -526,8 +526,8 @@
     },
     "/v1/revoke": {
       "post": {
-        "summary": "Withdraw a seal",
-        "description": "Marks a seal withdrawn. People withdraw their own seals; a product key withdraws that product's seals.",
+        "summary": "Withdraw a seal (products only)",
+        "description": "A product key withdraws one of that product's own seals, for example when an invoice is voided. People cannot withdraw their seals.",
         "tags": [
           "Seal"
         ],
@@ -551,12 +551,19 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "An error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "security": [
-          {
-            "cookieAuth": []
-          },
           {
             "productKey": []
           }

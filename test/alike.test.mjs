@@ -7,6 +7,7 @@ let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } else console.log('ok  ', m); };
 const H = (cookie) => ({ 'content-type': 'application/json', origin: BASE, ...(cookie ? { cookie } : {}) });
 const post = (p, b, cookie) => fetch(BASE + p, { method: 'POST', headers: H(cookie), body: JSON.stringify(b) });
+const takeDown = (id) => fetch(BASE + '/v1/admin/revoke', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (process.env.ADMIN_KEY || 'dev-admin-key-dev-admin-key-1234') }, body: JSON.stringify({ p: 'user', id }) });
 const apart = (a, b) => [...a].reduce((n, c, i) => { let x = parseInt(c, 16) ^ parseInt(b[i], 16); while (x) { n += x & 1; x >>= 1; } return n; }, 0);
 
 // the code itself
@@ -41,7 +42,7 @@ const late = await (await post('/v1/seal', { h: await sha256Hex('later' + stamp)
 ok(!(await like(flip(code, 40), 1.5)).includes(late.seal.id), 'a seal made without a code is not found');
 await post('/v1/seal', { h: await sha256Hex('later' + stamp), look: { h: flip(code, 40), r: 1.5 } }, cookie);
 ok((await like(flip(code, 40), 1.5)).includes(late.seal.id), 'sealing the same file again with the box ticked adds its code');
-await post('/v1/revoke', { id: sealed.seal.id }, cookie);
+await takeDown(sealed.seal.id);
 ok((await (await post('/v1/like', { h: code, r: 1.5 })).json()).seals.find((s) => s.id === sealed.seal.id)?.revoked === true, 'a withdrawn seal is shown as withdrawn');
 ok((await post('/v1/account/delete', { confirm: true }, cookie)).status === 200 && !(await like(code, 1.5)).includes(sealed.seal.id), 'closing the account deletes its picture codes');
 

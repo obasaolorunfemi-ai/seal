@@ -9,6 +9,7 @@ const ok = (c, m) => { if (!c) { fails++; console.error('FAIL', m); } else conso
 const H = (cookie) => ({ 'content-type': 'application/json', origin: BASE, ...(cookie ? { cookie } : {}) });
 const post = (path, body, cookie) => fetch(BASE + path, { method: 'POST', headers: H(cookie), body: JSON.stringify(body) });
 const get = (path, cookie) => fetch(BASE + path, { headers: cookie ? { cookie } : {} });
+const takeDown = (id) => fetch(BASE + '/v1/admin/revoke', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (process.env.ADMIN_KEY || 'dev-admin-key-dev-admin-key-1234') }, body: JSON.stringify({ p: 'user', id }) });
 const stamp = Date.now();
 
 async function login(email) {
@@ -90,11 +91,13 @@ ok(!JSON.stringify(bh).includes(`a${stamp}`), 'the full email never appears in p
 ok((await (await get('/v1/by-hash?h=' + await hash('none'))).json()).seals.length === 0, 'an unknown file has no seals');
 
 // ownership
-ok((await post('/v1/revoke', { id: s1.seal.id }, B.cookie)).status === 404, 'another account cannot revoke it');
+ok((await post('/v1/revoke', { id: s1.seal.id }, B.cookie)).status === 403, 'another account cannot withdraw it');
 const mineA = await (await get('/v1/mine', A.cookie)).json();
 ok(mineA.seals.length === 1 && mineA.limit >= 5 && mineA.today === 1, 'my seals lists it with today\'s count');
 ok((await (await get('/v1/mine', B.cookie)).json()).seals.length === 0, 'another account sees none of mine');
-ok((await post('/v1/revoke', { id: s1.seal.id }, A.cookie)).status === 200, 'the owner can revoke it');
+ok((await post('/v1/revoke', { id: s1.seal.id }, A.cookie)).status === 403, 'the owner cannot withdraw it either');
+ok((await (await get('/v1/mine', A.cookie)).json()).seals[0].revoked === false, 'and the seal stands');
+await takeDown(s1.seal.id);
 r = await scan(sealed, { PDFLib, keys, lookup });
 ok(r.status === 'revoked', 'a revoked seal scans as withdrawn');
 

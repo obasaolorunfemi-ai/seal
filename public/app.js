@@ -475,11 +475,6 @@ function drawMine(d) {
     const small = el('small', null, fmtTime(x.t) + ', seal ');
     const a = el('a', null, x.id); a.href = '/v/' + encodeURIComponent(x.id); small.appendChild(a);
     const li = pill('file', x.revoked ? '' : 'f-paper', x.title || 'Untitled', x.revoked ? 'Withdrawn' : 'Valid', small);
-    if (!x.revoked) {
-      const b = el('button', 'linkbtn', 'Withdraw'); b.type = 'button'; let sure = false;
-      b.onclick = async () => { if (!sure) { sure = true; b.textContent = 'Press again to withdraw'; return; } b.disabled = true; try { await api('/v1/revoke', { id: x.id }); load(); } catch { b.disabled = false; b.textContent = 'Try again'; } };
-      li.appendChild(b);
-    }
     rows.appendChild(li);
   });
 }

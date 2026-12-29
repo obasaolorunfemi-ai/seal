@@ -4,6 +4,7 @@
 //   - New accounts get a low daily allowance for their first days.
 //   - A spike on a product key, or an account hitting its limit, raises an alert the status monitor picks up.
 //   - Anyone can report a seal, and the operator can withdraw it.
+import { notify } from './apikeys.mjs';
 import { json, readJson, sameSiteJson, cleanText, clientIp, logEvent } from './http.mjs';
 import { init } from './db.mjs';
 import { overLimit } from './accounts.mjs';
@@ -77,5 +78,10 @@ export async function adminRevoke(request, env) {
   await init(env.DB);
   const r = await env.DB.prepare('UPDATE seals SET revoked = 1 WHERE p = ?1 AND id = ?2').bind(body.p, body.id).run();
   logEvent('admin_revoke', { p: body.p, id: body.id, reason: cleanText(body.reason, 200) });
+  // the account that made the seal is told, if it asked to be
+  if (r.meta && r.meta.changes && body.p === 'user') {
+    const row = await env.DB.prepare("SELECT acct FROM seals WHERE p = 'user' AND id = ?1").bind(body.id).first();
+    if (row && row.acct) notify(env, row.acct, 'seal.revoked', { id: body.id });
+  }
   return r.meta && r.meta.changes ? json(200, { ok: true }) : json(404, { error: 'No such seal.' });
 }
