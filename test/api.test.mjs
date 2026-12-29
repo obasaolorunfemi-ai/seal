@@ -108,7 +108,7 @@ ok(bd.status === 200 && bd.headers.get('content-type') === 'image/svg+xml' && bt
 await post('/v1/revoke', { id: rsv.id }, cookie);
 ok((await (await get(`/badge/${rsv.id}.svg`)).text()).includes('Withdrawn'), 'the badge says Withdrawn after withdrawal');
 ok((await (await get('/badge/S-NOSUCHSEAL000001.svg')).text()).includes('Not found'), 'an unknown seal gets a Not found badge');
-ok(!(await (await get('/badge/S-A%3Cscript%3E.svg')).text()).includes('<script'), 'nothing from the URL is put in the badge');
+ok(!(await (await get('/badge/S-A%3Cscript%3E.svg')).text()).includes('<script>'), 'nothing from the URL is put in the badge');   // the site's own not found page loads scripts by src
 
 // ---- revoking a key ----
 ok((await post('/v1/keys/revoke', { id: k1.id }, cookie)).status === 200, 'a key can be revoked');

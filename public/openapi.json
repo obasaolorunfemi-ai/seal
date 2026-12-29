@@ -100,6 +100,107 @@
         ]
       }
     },
+    "/v1/like": {
+      "post": {
+        "summary": "Find seals over pictures that look like this one",
+        "description": "For a picture a chat or social app has resized, which no longer matches by fingerprint. Send the picture code made by /look.js, never the picture. A match is a hint, not proof that the contents are unchanged. Public.",
+        "security": [],
+        "tags": [
+          "Check"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "h",
+                  "r"
+                ],
+                "properties": {
+                  "h": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$",
+                    "description": "The picture code"
+                  },
+                  "r": {
+                    "type": "number",
+                    "description": "Width divided by height"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Seals, oldest first, at most five",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "seals": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The code is not valid"
+          }
+        }
+      }
+    },
+    "/v1/log/search": {
+      "get": {
+        "summary": "Find lines in the public log",
+        "description": "By line number, by the first six or more characters of a fingerprint, or by seal id. Answers with line numbers, fingerprints and times only. Public.",
+        "tags": [
+          "Check"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching lines, newest first, at most twenty five",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "matches": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nothing to search for"
+          }
+        }
+      }
+    },
     "/v1/by-hash": {
       "get": {
         "summary": "Find seals by file fingerprint",
@@ -226,7 +327,7 @@
                   "title": {
                     "type": "string",
                     "maxLength": 80,
-                    "description": "Optional and public."
+                    "description": "Optional. Only the sealer sees it."
                   },
                   "id": {
                     "type": "string",
@@ -2597,9 +2698,6 @@
             "format": "date-time"
           },
           "by": {
-            "type": "string"
-          },
-          "title": {
             "type": "string"
           },
           "revoked": {

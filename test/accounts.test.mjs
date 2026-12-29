@@ -79,7 +79,7 @@ const keys = (await (await get('/.well-known/seal-keys.json')).json()).keys;
 const lookup = async (p, id) => (await get(`/v1/lookup?p=${p}&id=${encodeURIComponent(id)}`)).json();
 const sealed = await embedFile(pdf, s1.seal, PDFLib);
 let r = await scan(sealed, { PDFLib, keys, lookup });
-ok(r.status === 'genuine' && r.record.title === 'Lease agreement 2026' && r.record.by === 'a***@example.com', 'the sealed PDF scans as genuine, and the registry adds the title');
+ok(r.status === 'genuine' && r.record.title === undefined && r.record.by === 'a***@example.com', 'the sealed PDF scans as genuine, and the registry keeps the title private');
 const t = sealed.slice(); t[40] ^= 1;
 ok((await scan(t, { PDFLib, keys, lookup })).status === 'altered', 'a changed byte is detected');
 

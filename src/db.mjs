@@ -23,6 +23,8 @@ export function init(db) {
       db.prepare('CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, p TEXT NOT NULL, sid TEXT NOT NULL, reason TEXT NOT NULL, contact TEXT NOT NULL, t TEXT NOT NULL)'),
       db.prepare('CREATE TABLE IF NOT EXISTS passkeys (id TEXT PRIMARY KEY, acct TEXT NOT NULL, pub TEXT NOT NULL, counter INTEGER NOT NULL DEFAULT 0, label TEXT NOT NULL, created TEXT NOT NULL, last_used TEXT)'),
       db.prepare('CREATE TABLE IF NOT EXISTS wa_challenges (c TEXT PRIMARY KEY, purpose TEXT NOT NULL, acct TEXT NOT NULL, exp INTEGER NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS looks (id TEXT PRIMARY KEY, acct TEXT NOT NULL, look TEXT NOT NULL, r REAL NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS look_bands (band INTEGER NOT NULL, val TEXT NOT NULL, id TEXT NOT NULL)'),
       db.prepare('CREATE TABLE IF NOT EXISTS domains (acct TEXT NOT NULL, domain TEXT NOT NULL, token TEXT NOT NULL, verified TEXT, PRIMARY KEY (acct, domain))'),
     ]);
     for (const col of ["v INTEGER NOT NULL DEFAULT 1", "by TEXT NOT NULL DEFAULT ''", "k TEXT NOT NULL DEFAULT 'payload'", "title TEXT NOT NULL DEFAULT ''", "acct TEXT NOT NULL DEFAULT ''", "jws TEXT NOT NULL DEFAULT ''", "log_idx INTEGER NOT NULL DEFAULT -1", "n INTEGER NOT NULL DEFAULT 0"]) {
@@ -36,6 +38,7 @@ export function init(db) {
     try { await db.prepare("ALTER TABLE checkpoints ADD COLUMN cosigs TEXT NOT NULL DEFAULT ''").run(); } catch { /* already there */ }
     await db.batch([
       db.prepare('CREATE INDEX IF NOT EXISTS seals_h ON seals (h)'),
+      db.prepare('CREATE INDEX IF NOT EXISTS look_bands_v ON look_bands (band, val)'),
       db.prepare('CREATE INDEX IF NOT EXISTS seals_acct ON seals (acct, t)'),
       db.prepare('CREATE INDEX IF NOT EXISTS api_keys_acct ON api_keys (acct)'),
       db.prepare('CREATE INDEX IF NOT EXISTS seals_logidx ON seals (log_idx)'),

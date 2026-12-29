@@ -27,7 +27,10 @@ if (track) {
   view.addEventListener('pointerup', (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 40) slide(e.clientX < x0 ? 1 : -1); x0 = null; });
 }
 
+import { longNumber } from './longnum.js';
+
 const $ = (id) => document.getElementById(id);
+longNumber($('live-root'));
 (async () => {
   try {
     const d = await (await fetch('/v1/status', { cache: 'no-store' })).json();
@@ -36,11 +39,10 @@ const $ = (id) => document.getElementById(id);
     $('live-size').textContent = Number(c.log.size).toLocaleString();
     $('live-day').textContent = c.log.lastCheckpointDay ? new Date(c.log.lastCheckpointDay + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : 'None yet';
     $('live-tsa').textContent = c.anchors ? String(c.anchors.timestamps) : 'None yet';
-    $('live-btc').textContent = c.anchors ? ({ bitcoin: 'Confirmed', pending: 'Pending' }[c.anchors.opentimestamps] || 'None yet') : 'None yet';
-    $('live-note').textContent = 'Read from the status page at ' + new Date(d.time).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '. A new Bitcoin anchor stays pending for a few hours before it is confirmed.';
+    $('live-btc').textContent = c.anchors ? ({ bitcoin: 'Yes', pending: 'On its way' }[c.anchors.opentimestamps] || 'Not yet') : 'None yet';
+    $('live-note').textContent = 'Updated at ' + new Date(d.time).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) + '. The Bitcoin record can take a few hours.';
   } catch {
     ['live-size', 'live-day', 'live-tsa', 'live-btc'].forEach((id) => { $(id).textContent = 'Not available'; });
-    $('live-size').classList.add('word');
-    $('live-note').textContent = 'The live numbers could not be read just now. The status page shows the latest.';
+    $('live-note').textContent = 'The live numbers could not be read just now. Try again in a moment.';
   }
 })();

@@ -8,28 +8,33 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#e4e4e6">
 <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
 <script src="/pix.js" defer></script>
 </head>
 <body data-toc>
 <a class="skip" href="#main">Skip to content</a>
+<aside class="bar" aria-label="News"><div class="wrap"><span class="when" aria-hidden="true">2026</span><p>New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></p><a class="btn" href="/app">Seal a file</a></div></aside>
 <header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
-<span class="year" aria-hidden="true">2026<i></i></span><span id="acct"></span><a class="btn go" href="/app">Seal a file</a>
+
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><a class="btn" href="/app">Seal a file</a></nav></header>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/public-log">Public log</a><a href="/faq">FAQ</a><a href="/status">Status</a><a href="/developers">For developers</a><a class="btn" href="/app">Seal a file</a><span id="acct"></span></nav></header>
 <section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say pink"><h1>Terms of use.</h1><p class="lede">Plain terms for a free service. Please read the section on what a seal does and does not prove.</p><p class="print">Version 1</p></div><div class="tile show paper"><px-icon name="para" class="art"></px-icon></div></div></section>
 <main class="doc wrap light" id="main">
 <h2 id="s1">1. The service</h2>
 <p>Seal, run by Extrafemi Labs, lets you record the fingerprint of a file with a signed time and your partly hidden email address, and lets anyone check a file against those records. It is free, with a limit of 20 seals a day per account, and it may change or stop.</p>
 <h2 id="s2">2. What a seal proves</h2>
-<p>A seal shows that a file with a given fingerprint was recorded by the holder of an email address at a given time. It does not show that the contents are true, lawful or original, that the sealer wrote them, or who the sealer is beyond their email address and any domain they have proved. A seal is evidence, not a legal signature or a certificate. It is not a qualified electronic signature or time stamp. Ask a lawyer before relying on one in a legal matter.</p>
+<p>A seal shows that a file with a given fingerprint was recorded by the holder of an email address at a given time. It does not show that the contents are true, lawful or original, that the sealer wrote them, or who the sealer is beyond their email address and any web address they have proved. A seal is evidence, not a legal signature or a certificate. It is not a qualified electronic signature or time stamp. Ask a lawyer before relying on one in a legal matter.</p>
 <h2 id="s3">3. Your account</h2>
 <p>You sign in with a code sent to your email address. You are responsible for what is sealed under it. You must have the right to seal what you seal, and you must not use the service to mislead people, to impersonate anyone, or to break the law. We may withdraw seals or close accounts that do.</p>
 <h2 id="s4">4. Your files</h2>
-<p>Your files are read in your browser and are never uploaded. We receive and keep only the fingerprint, the time, your partly hidden email address, and the title you choose to add, which is public.</p>
+<p>Your files are read on your own device and are never uploaded. We receive and keep only the fingerprint, the time, your partly hidden email address, and the title you choose to add, which only you can see.</p>
 <h2 id="s5">5. Withdrawing and closing</h2>
-<p>You can withdraw any of your seals. A withdrawn seal stays in the registry and the log, marked as withdrawn, so people who relied on it can see what happened. If you close your account, we delete your account record and domain records and remove your titles. Your seals remain in the registry and the log without them, because other people may rely on them.</p>
+<p>You can withdraw any of your seals. A withdrawn seal stays in our records and the public log, marked as withdrawn, so people who relied on it can see what happened. If you close your account, we delete your account record and web address records and remove your titles. Your seals remain in our records and the public log without them, because other people may rely on them.</p>
 <h2 id="s6">6. No warranty, limits of liability</h2>
 <p>The service is provided as it is, without promises that it will be available or error free. To the extent the law allows, Extrafemi Labs is not liable for loss arising from your use of the service or from reliance on a seal.</p>
 <h2 id="s7">7. Changes</h2>
@@ -39,12 +44,12 @@
 <footer class="site wrap">
   <div class="fgrid">
     <div class="fbrand"><p class="brand">Seal</p><p class="motto">Prove a file is exactly what it was.</p><a class="btn go" href="/app#seal">Seal a file</a></div>
-    <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
-    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-    <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Use Seal</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/public-log">Public log</a></li></ul></div>
+    <div><h2>Help</h2><ul><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li><li><a href="/security">Report a problem</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/docs">Documentation</a></li></ul></div>
   </div>
-  <div class="base"><p>Ed25519 signatures, SHA 256 fingerprints, 20 free seals a day per account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
+  <div class="base"><p>Free to check. 20 free seals a day for each account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
 </footer>
 <script src="/menu.js"></script>
 </body>

@@ -8,16 +8,21 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#e4e4e6">
 <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
 <script src="/pix.js" defer></script>
 </head>
 <body data-toc>
 <a class="skip" href="#main">Skip to content</a>
+<aside class="bar" aria-label="News"><div class="wrap"><span class="when" aria-hidden="true">2026</span><p>New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></p><a class="btn" href="/app">Seal a file</a></div></aside>
 <header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
-<span class="year" aria-hidden="true">2026<i></i></span><span id="acct"></span><a class="btn go" href="/app">Seal a file</a>
+
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><a class="btn" href="/app">Seal a file</a></nav></header>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/public-log">Public log</a><a href="/faq">FAQ</a><a href="/status">Status</a><a href="/developers">For developers</a><a class="btn" href="/app">Seal a file</a><span id="acct"></span></nav></header>
 <section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say blue"><h1>Seal from your code.</h1><p class="lede">You send a fingerprint, never the file. The full description is in <a href="/openapi.json">OpenAPI 3.1</a>; this page is the short version.</p><p class="print">Version 1</p></div><div class="tile show paper"><px-icon name="braces" class="art"></px-icon></div></div></section>
 <main class="doc wrap light" id="main">
 <h2 id="s1">1. Get a key</h2>
@@ -65,12 +70,12 @@ function valid(header, body, secret) {
 <footer class="site wrap">
   <div class="fgrid">
     <div class="fbrand"><p class="brand">Seal</p><p class="motto">Prove a file is exactly what it was.</p><a class="btn go" href="/app#seal">Seal a file</a></div>
-    <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
-    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-    <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Use Seal</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/public-log">Public log</a></li></ul></div>
+    <div><h2>Help</h2><ul><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li><li><a href="/security">Report a problem</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/docs">Documentation</a></li></ul></div>
   </div>
-  <div class="base"><p>Ed25519 signatures, SHA 256 fingerprints, 20 free seals a day per account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
+  <div class="base"><p>Free to check. 20 free seals a day for each account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
 </footer>
 <script src="/menu.js"></script>
 </body>

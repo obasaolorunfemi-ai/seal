@@ -159,6 +159,8 @@ export async function handleAuth(request, env, path) {
     logEvent('account_deleted', { acct: u.id });
     await env.DB.batch([
       env.DB.prepare("UPDATE seals SET title = '', acct = '' WHERE acct = ?1").bind(u.id),
+      env.DB.prepare('DELETE FROM look_bands WHERE id IN (SELECT id FROM looks WHERE acct = ?1)').bind(u.id),
+      env.DB.prepare('DELETE FROM looks WHERE acct = ?1').bind(u.id),
       env.DB.prepare('DELETE FROM domains WHERE acct = ?1').bind(u.id),
       env.DB.prepare('DELETE FROM passkeys WHERE acct = ?1').bind(u.id),
       env.DB.prepare('UPDATE api_keys SET revoked = 1 WHERE acct = ?1').bind(u.id),

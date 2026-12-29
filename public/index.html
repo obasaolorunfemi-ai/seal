@@ -4,31 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Seal | Prove a file is exactly what it was</title>
-<meta name="description" content="Seal any file, a PDF, a Word document, a photo or a video, so anyone can later check it is unchanged, who sealed it and when. Free to check, free to seal. Every seal goes into a public log that anyone can audit.">
+<meta name="description" content="Seal any file, a document, a photo or a video, so anyone can later check that it is unchanged, who sealed it and when. Free to check, free to seal.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#e4e4e6">
 <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
 <script src="/pix.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<aside class="bar" aria-label="News"><div class="wrap"><span class="when" aria-hidden="true">2026</span><p>New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></p><a class="btn" href="/app">Seal a file</a></div></aside>
 <header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
-<span class="year" aria-hidden="true">2026<i></i></span><span id="acct"></span><a class="btn go" href="/app">Seal a file</a>
+
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><a class="btn" href="/app">Seal a file</a></nav></header>
-<div class="wrap"><aside class="news" aria-label="News">New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></aside></div>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/public-log">Public log</a><a href="/faq">FAQ</a><a href="/status">Status</a><a href="/developers">For developers</a><a class="btn" href="/app">Seal a file</a><span id="acct"></span></nav></header>
 <main id="main">
 <div class="wrap">
 <section class="lead" aria-label="Seal">
   <div class="copy">
     <h1>Prove a file <span>is exactly what it was.</span></h1>
     <i class="dash"></i>
-    <div class="about"><p class="lede">Seal records a file's fingerprint, who sealed it and when, in a public log anyone can audit. The file never leaves your device.</p><ul class="caps" aria-label="How it goes"><li>Fingerprint</li><li>Seal</li><li>Log</li><li>Check</li></ul></div>
+    <div class="about"><p class="lede">Seal records a file's fingerprint, who sealed it and when, in a public log anyone can read. The file never leaves your device.</p></div>
     <div class="actions"><a class="btn go" href="/app#seal">Seal a file</a><a class="btn ghost" href="/verify">Check a file</a></div>
   </div>
-  <div class="form" aria-hidden="true"><svg class="legend" viewBox="0 0 100 100"><path id="round" fill="none" d="M50 2.5a47.5 47.5 0 1 1-.01 0"/><text><textPath href="#round" textLength="291" lengthAdjust="spacing">SHA 256 OF OUR HEADLINE  dce2f654 3e48f5f3 b625cca2 9505ca74 fdd9f2c9 8de1ba41 25f15dba 46a045db  SHA 256 OF OUR HEADLINE  dce2f654 3e48f5f3 b625cca2 9505ca74 fdd9f2c9 8de1ba41 25f15dba 46a045db </textPath></text></svg><canvas id="form"></canvas></div>
+  <div class="form" aria-hidden="true"><svg class="legend" viewBox="0 0 100 100"><path id="round" fill="none" d="M50 2.5a47.5 47.5 0 1 1-.01 0"/><text><textPath href="#round" textLength="291" lengthAdjust="spacing">•••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• •••••••• </textPath></text></svg><canvas id="form"></canvas></div>
   <div class="shadow" aria-hidden="true"></div>
   <div class="phone" aria-hidden="true">
     <div class="island"></div>
@@ -48,20 +52,31 @@
 </div>
 <div class="slider" aria-roledescription="carousel" aria-label="Kinds of file"><div class="view"><div class="track">
 <article class="sw black brandcard"><px-icon name="seal" class="art"></px-icon><b>Seal</b></article>
-<article class="sw"><svg class="ani a-doc" viewBox="0 0 100 100" aria-hidden="true"><path class="sheet" d="M24 10h36l18 18v58a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z"/><path class="line" d="M60 10v18h18"/><path class="write w1" d="M32 40h34"/><path class="write w2" d="M32 52h34"/><path class="write w3" d="M32 64h20"/><g class="stamp"><circle cx="70" cy="74" r="17"/><path d="m62 74 6 6 11-12"/></g></svg><div><h3>Documents</h3><p>PDF, Word, Excel, PowerPoint, OpenDocument and EPUB carry the seal inside them.</p></div></article>
-<article class="sw rose"><svg class="ani a-pic" viewBox="0 0 100 100" aria-hidden="true"><rect class="sheet" x="10" y="18" width="80" height="64" rx="9"/><circle class="orb" cx="33" cy="40" r="9"/><path class="hill back" d="m34 76 24-32 24 32Z"/><path class="hill front" d="m18 76 20-24 22 24Z"/><g class="play"><circle cx="72" cy="72" r="17"/><path d="m67 64 14 8-14 8Z"/></g></svg><div><h3>Pictures and video</h3><p>PNG, JPEG, GIF and MP4 carry the seal too. Change one pixel and the check says so.</p></div></article>
-<article class="sw ice"><svg class="ani a-any" viewBox="0 0 100 100" aria-hidden="true"><path class="sheet" d="M18 12h32l16 16v56a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4Z"/><path class="line" d="M50 12v16h16"/><g class="cert"><rect x="46" y="46" width="44" height="36" rx="6"/><path d="M62 56c-7 0-2 8-8 8 6 0 1 8 8 8M74 56c7 0 2 8 8 8-6 0-1 8-8 8"/></g></svg><div><h3>Any other file</h3><p>Anything else gets a small certificate, a .seal.json file, kept beside it.</p></div></article>
-<article class="sw grey"><svg class="ani a-many" viewBox="0 0 100 100" aria-hidden="true"><rect class="sheet s1" x="34" y="10" width="46" height="58" rx="6"/><rect class="sheet s2" x="26" y="20" width="46" height="58" rx="6"/><rect class="sheet s3" x="18" y="30" width="46" height="58" rx="6"/><g class="stamp"><circle cx="62" cy="72" r="18"/><path d="m54 72 6 6 11-12"/></g></svg><div><h3>Many at once</h3><p>Seal up to 256 items with one signature through the API, each with its own receipt.</p></div></article>
+<article class="sw"><svg class="ani a-doc" viewBox="0 0 100 100" aria-hidden="true"><path class="sheet" d="M24 10h36l18 18v58a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z"/><path class="line" d="M60 10v18h18"/><path class="write w1" d="M32 40h34"/><path class="write w2" d="M32 52h34"/><path class="write w3" d="M32 64h20"/><g class="stamp"><circle cx="70" cy="74" r="17"/><path d="m62 74 6 6 11-12"/></g></svg><div><h3>Documents</h3><p>PDF, Word, Excel, PowerPoint and e-book files carry the seal inside them.</p></div></article>
+<article class="sw rose"><svg class="ani a-pic" viewBox="0 0 100 100" aria-hidden="true"><rect class="sheet" x="10" y="18" width="80" height="64" rx="9"/><circle class="orb" cx="33" cy="40" r="9"/><path class="hill back" d="m34 76 24-32 24 32Z"/><path class="hill front" d="m18 76 20-24 22 24Z"/><g class="play"><circle cx="72" cy="72" r="17"/><path d="m67 64 14 8-14 8Z"/></g></svg><div><h3>Pictures and video</h3><p>JPG, PNG, GIF, iPhone photos, MP4 and MOV carry the seal too. A photo resized by a chat app can still be recognised.</p></div></article>
+<article class="sw ice"><svg class="ani a-any" viewBox="0 0 100 100" aria-hidden="true"><path class="sheet" d="M18 12h32l16 16v56a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V16a4 4 0 0 1 4-4Z"/><path class="line" d="M50 12v16h16"/><g class="cert"><rect x="46" y="46" width="44" height="36" rx="6"/><path d="M62 56c-7 0-2 8-8 8 6 0 1 8 8 8M74 56c7 0 2 8 8 8-6 0-1 8-8 8"/></g></svg><div><h3>Any other file</h3><p>Anything else, such as WebP pictures or old .doc files, gets a small certificate file to keep beside it.</p></div></article>
+<article class="sw grey"><svg class="ani a-many" viewBox="0 0 100 100" aria-hidden="true"><rect class="sheet s1" x="34" y="10" width="46" height="58" rx="6"/><rect class="sheet s2" x="26" y="20" width="46" height="58" rx="6"/><rect class="sheet s3" x="18" y="30" width="46" height="58" rx="6"/><g class="stamp"><circle cx="62" cy="72" r="18"/><path d="m54 72 6 6 11-12"/></g></svg><div><h3>Many at once</h3><p>Developers can seal up to 256 files in one go, each with its own receipt.</p></div></article>
 <article class="sw black"><svg class="ani a-qr" viewBox="0 0 100 100" aria-hidden="true"><path class="frame" d="M8 26V14a6 6 0 0 1 6-6h12M74 8h12a6 6 0 0 1 6 6v12M92 74v12a6 6 0 0 1-6 6H74M26 92H14a6 6 0 0 1-6-6V74"/><g class="code"><path fill-rule="evenodd" d="M22 22h24v24H22Zm7 7v10h10V29ZM54 22h24v24H54Zm7 7v10h10V29ZM22 54h24v24H22Zm7 7v10h10V61Z"/><path d="M54 54h10v10H54ZM68 54h10v10H68ZM61 64h8v7h-8ZM54 70h8v8h-8ZM68 70h10v8H68Z"/></g><path class="scan" d="M14 50h72"/></svg><div><h3>Printed copies</h3><p>Add a QR code to a sealed PDF so a printed page can be checked with a phone camera.</p></div></article>
-<article class="sw rose"><svg class="ani a-bell" viewBox="0 0 100 100" aria-hidden="true"><g class="bell"><path class="body" d="M50 14c-14 0-23 10-23 24v16l-9 16h64l-9-16V38c0-14-9-24-23-24Z"/><path class="body" d="M41 76h18a9 9 0 0 1-18 0Z"/></g><path class="wave v1" d="M16 24c-5 6-7 12-7 20M84 24c5 6 7 12 7 20"/><path class="wave v2" d="M7 16C1 25-1 34-1 44M93 16c6 9 8 18 8 28"/></svg><div><h3>Tell your systems</h3><p>Webhooks call your server when a seal is made or withdrawn.</p></div></article>
+<article class="sw rose"><svg class="ani a-bell" viewBox="0 0 100 100" aria-hidden="true"><g class="bell"><path class="body" d="M50 14c-14 0-23 10-23 24v16l-9 16h64l-9-16V38c0-14-9-24-23-24Z"/><path class="body" d="M41 76h18a9 9 0 0 1-18 0Z"/></g><path class="wave v1" d="M16 24c-5 6-7 12-7 20M84 24c5 6 7 12 7 20"/><path class="wave v2" d="M7 16C1 25-1 34-1 44M93 16c6 9 8 18 8 28"/></svg><div><h3>Connect your software</h3><p>Developers can have their own software told when a seal is made or withdrawn.</p></div></article>
 </div></div></div>
 </section>
 
-<section class="log" id="proof" aria-labelledby="trk">
-<div><h2 id="trk">You do not have to take our word for it.</h2><p>Every seal goes into a public log that anyone can download and check. These numbers are read from the live service, right now.</p><div class="actions"><a class="btn" href="/faq">How we can be checked</a><a class="btn ghost" href="/status">Live status</a></div></div>
-<div><p class="figure" id="live-size">...</p><p>entries in the public log</p>
-<dl class="facts"><div><dt>Latest daily checkpoint</dt><dd id="live-day">...</dd></div><div><dt>Time stamps from outside authorities</dt><dd id="live-tsa">...</dd></div><div><dt>Bitcoin anchor</dt><dd id="live-btc">...</dd></div></dl>
-<p class="print" id="live-note"></p></div>
+<section class="proof" id="proof" aria-labelledby="trk">
+  <div class="proof-head">
+    <div><h2 id="trk">You do not have to take our word for it.</h2><p>Every seal is written into a public log that anyone can read. One long number stands for the whole log. Change or remove any seal and the number changes.</p></div>
+    <div class="actions"><a class="btn" href="/public-log">Read the public log</a><a class="btn ghost" href="/status">Live status</a></div>
+  </div>
+  <div class="ledger">
+    <p class="ledger-label">The number for the whole log, right now</p>
+    <p class="longnum" id="live-root">...</p>
+    <dl class="ledger-facts">
+      <div><dt>Seals in the log</dt><dd id="live-size">...</dd></div>
+      <div><dt>Last daily copy</dt><dd id="live-day">...</dd></div>
+      <div><dt>Outside services that confirm the date</dt><dd id="live-tsa">...</dd></div>
+      <div><dt>Also recorded on Bitcoin</dt><dd id="live-btc">...</dd></div>
+    </dl>
+  </div>
+  <p class="print" id="live-note"></p>
 </section>
 
 <section class="first" aria-labelledby="ctk"><h2 id="ctk">Seal your first file.</h2><a class="btn go" href="/app#seal">Seal a file</a></section>
@@ -70,12 +85,12 @@
 <footer class="site wrap">
   <div class="fgrid">
     <div class="fbrand"><p class="brand">Seal</p><p class="motto">Prove a file is exactly what it was.</p><a class="btn go" href="/app#seal">Seal a file</a></div>
-    <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
-    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-    <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Use Seal</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/public-log">Public log</a></li></ul></div>
+    <div><h2>Help</h2><ul><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li><li><a href="/security">Report a problem</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/docs">Documentation</a></li></ul></div>
   </div>
-  <div class="base"><p>Ed25519 signatures, SHA 256 fingerprints, 20 free seals a day per account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
+  <div class="base"><p>Free to check. 20 free seals a day for each account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
 </footer>
 
 <script src="/menu.js"></script>

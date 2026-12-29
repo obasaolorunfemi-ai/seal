@@ -4,50 +4,53 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Security | Seal</title>
-<meta name="description" content="How to report a security problem with Seal, and how we protect the signing key.">
+<meta name="description" content="How to report a security problem with Seal, and how we protect it.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#e4e4e6">
 <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
 <script src="/pix.js" defer></script>
 </head>
 <body data-toc>
 <a class="skip" href="#main">Skip to content</a>
+<aside class="bar" aria-label="News"><div class="wrap"><span class="when" aria-hidden="true">2026</span><p>New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></p><a class="btn" href="/app">Seal a file</a></div></aside>
 <header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
-<span class="year" aria-hidden="true">2026<i></i></span><span id="acct"></span><a class="btn go" href="/app">Seal a file</a>
+
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><a class="btn" href="/app">Seal a file</a></nav></header>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/public-log">Public log</a><a href="/faq">FAQ</a><a href="/status">Status</a><a href="/developers">For developers</a><a class="btn" href="/app">Seal a file</a><span id="acct"></span></nav></header>
 <section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say pink"><h1>Report a problem.</h1><p class="lede">If you find a way to forge a seal, read data that is not yours or take the service down, please tell us. We will thank you.</p></div><div class="tile show paper"><px-icon name="shield" class="art"></px-icon></div></div></section>
 <main class="doc wrap light" id="main">
 <h2 id="s1">How to report</h2>
-<p>Use the contact form at <a href="https://extrafemi.com/contact">extrafemi.com/contact</a> and put "Seal security" in the message. Give us the steps to reproduce it. Please do not publish the problem until we have had a reasonable time, which we ask to be 90 days, to fix it. Our machine readable contact is at <a href="/.well-known/security.txt">/.well-known/security.txt</a> (RFC 9116).</p>
+<p>Use the contact form at <a href="https://extrafemi.com/contact">extrafemi.com/contact</a> and put "Seal security" in the message. Give us the steps to reproduce it. Please do not publish the problem until we have had a reasonable time, which we ask to be 90 days, to fix it. A short version for automated tools is at <a href="/.well-known/security.txt">/.well-known/security.txt</a>.</p>
 <h2 id="s2">What we ask of you</h2>
 <ul><li>Test only with your own accounts and files.</li><li>Do not access or change other people's data, and do not degrade the service.</li><li>Do not use social engineering or physical attacks.</li></ul>
 <p>If you follow these, we will not take legal action over good faith research.</p>
 <h2 id="s3">In scope</h2>
-<p>This site and its API, the seal format, the library and command line tool, the transparency log and its checkpoints.</p>
-<h2 id="s4">How we protect the signing key</h2>
-<ul>
-<li>The signing key is a secret of the Worker and is never in the repository. The public key is published in several standard places.</li>
-<li>The public keys document is itself sealed. Whenever it changes, the service seals its exact bytes (issuer <code>seal</code>, id <code>KEYS-</code> plus the first 16 characters of its SHA 256) and the seal goes into the log, so a change to the keys is a dated, public event. Each library carries the keys of its release and the hash of that document.</li>
-<li>Keys have an id, so a new key can be added and the old one kept for checking older seals. The plan for rotation is to add a new key, sign with it from a set date, and keep both public keys listed.</li>
-<li>Every seal is in a public log whose checkpoints are anchored outside Extrafemi, so a misused key cannot rewrite or backdate history.</li>
-<li>Each product has its own key to ask for seals, and a seal always names the product the key belongs to.</li>
-</ul>
-<p>Known limits: the signing key is held as a Cloudflare secret, not in a hardware module, and one key signs both seals and checkpoints. Splitting these is on our list.</p>
+<p>This website, the service behind it, the way seals are made, our software for developers, and the public log.</p>
+<h2 id="s4">How we protect Seal</h2>
+<p>The secret we use to make seals is held by our hosting provider and is never stored with our code. Its public half, which anyone needs to check a seal, is published openly.</p>
+<p>Every change to the published half is itself sealed and written into the public log, so it cannot change quietly.</p>
+<p>We can bring in a new secret at a set date while old seals stay checkable.</p>
+<p>Because every seal is in a public log that outside services date, a stolen secret could not rewrite or backdate history.</p>
+<p>Each partner product asks for seals with its own access code, and a seal always names the product that asked.</p>
+<p>Known limits: the secret is not held in a dedicated security device, and one secret protects both seals and the log. Separating them is on our list.</p>
 <h2 id="thanks">Thanks</h2>
 <p>Nobody yet. You could be first.</p>
 </main>
 <footer class="site wrap">
   <div class="fgrid">
     <div class="fbrand"><p class="brand">Seal</p><p class="motto">Prove a file is exactly what it was.</p><a class="btn go" href="/app#seal">Seal a file</a></div>
-    <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
-    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-    <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Use Seal</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/public-log">Public log</a></li></ul></div>
+    <div><h2>Help</h2><ul><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li><li><a href="/security">Report a problem</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/docs">Documentation</a></li></ul></div>
   </div>
-  <div class="base"><p>Ed25519 signatures, SHA 256 fingerprints, 20 free seals a day per account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
+  <div class="base"><p>Free to check. 20 free seals a day for each account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
 </footer>
 <script src="/menu.js"></script>
 </body>

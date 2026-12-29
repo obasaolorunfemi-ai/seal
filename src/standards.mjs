@@ -54,7 +54,7 @@ export async function credential(url, env) {
     type: ['VerifiableCredential', 'SealCredential'],
     issuer: ISSUER,
     validFrom: rec.t,
-    credentialSubject: { id: `urn:sha256:${rec.h}`, sealId: rec.id, sealedBy: rec.p === 'user' ? rec.by : rec.p, ...(rec.title ? { title: rec.title } : {}), ...(rec.domains.length ? { verifiedDomains: rec.domains } : {}) },
+    credentialSubject: { id: `urn:sha256:${rec.h}`, sealId: rec.id, sealedBy: rec.p === 'user' ? rec.by : rec.p, ...(rec.domains.length ? { verifiedDomains: rec.domains } : {}) },
     credentialStatus: { type: 'SealRevocationList', id: `${SITE}/v1/revoked`, statusPurpose: 'revocation' },
   };
   const kid = activeSealKid(env);

@@ -9,6 +9,28 @@ if (btn && nav) {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { set(false); btn.focus(); } });
 }
 
+// Who is signed in, at the foot of the menu. The sealing pages fill this in themselves (app.js); the others ask when the menu is first opened.
+const acct = document.getElementById('acct');
+if (acct && btn) {
+  const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; e.textContent = text; return e; };
+  const signIn = () => { const a = make('a', 'btn ghost', 'Sign in'); a.href = '/app#seal'; return a; };
+  btn.addEventListener('click', async () => {
+    if (document.querySelector('script[src="/app.js"]')) return;
+    let me = null;
+    try { const r = await fetch('/v1/me', { credentials: 'same-origin' }); if (r.ok) me = (await r.json()).email; } catch { /* shown as signed out */ }
+    if (!me) return acct.replaceChildren(signIn());
+    const out = make('button', 'btn ghost', 'Sign out'); out.type = 'button';
+    out.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      out.disabled = true;
+      try { const r = await fetch('/v1/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' }); if (!r.ok) throw new Error(); }
+      catch { out.disabled = false; out.textContent = 'Could not sign out. Try again'; return; }
+      acct.replaceChildren(make('p', 'ok', 'You are signed out.'), signIn());
+    });
+    acct.replaceChildren(make('span', 'cap', me), out);
+  }, { once: true });
+}
+
 // Long pages: a list of their sections down the side. Without script the page is simply one column.
 const doc = document.body.hasAttribute('data-toc') && document.querySelector('main.doc');
 const heads = doc ? [...doc.querySelectorAll('h2')] : [];

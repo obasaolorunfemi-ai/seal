@@ -4,20 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Check or seal a file | Seal</title>
-<meta name="description" content="Check any file against the public log, or seal one. Free to check, free to seal.">
+<meta name="description" content="Check any file, or seal one. Free to check, free to seal.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#e4e4e6">
 <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
 <script src="/pix.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<aside class="bar" aria-label="News"><div class="wrap"><span class="when" aria-hidden="true">2026</span><p>New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></p><a class="btn" href="/app">Seal a file</a></div></aside>
 <header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
-<span class="year" aria-hidden="true">2026<i></i></span><span id="acct"></span><a class="btn go" href="/app">Seal a file</a>
+
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><a class="btn" href="/app">Seal a file</a></nav></header>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/public-log">Public log</a><a href="/faq">FAQ</a><a href="/status">Status</a><a href="/developers">For developers</a><a class="btn" href="/app">Seal a file</a><span id="acct"></span></nav></header>
 <section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say paper"><h1 id="page-head">Check a file, or seal one.</h1><p class="lede" id="page-lede">Checking is free and needs no account. Sealing needs only an email address.</p></div><div class="tile show pink"><px-icon name="plus" class="art"></px-icon></div></div></section>
 <main class="app wrap" id="main">
 <section id="tools">
@@ -26,7 +31,7 @@
     <div class="bento" id="tools-grid">
       <section class="tile blue card c6" id="check" aria-labelledby="ck">
         <h2 id="ck">Check a file</h2>
-        <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when. Have a certificate (a .seal.json file)? Drop it together with the file.</p>
+        <p class="cap">Drop any file. If it carries a seal, or its exact fingerprint was sealed, you will see who sealed it and when. Have a certificate file? Drop it together with the file.</p>
         <div class="drop" id="drop-check">
           <px-icon name="file" class="art"></px-icon>
           <input type="file" id="file-check" multiple>
@@ -52,11 +57,11 @@
 
     <div class="bento">
     <section class="tile pink card c6" id="dom-sec" hidden aria-labelledby="dk">
-      <h2 id="dk">Show your domain on your seals</h2>
-      <p class="cap">Anyone can sign up with any email, so a seal shows only a partly hidden address. If you prove you control a domain, seals from your address on it show that domain as verified. Add the domain, publish the record we show you, then press Check.</p>
-      <label class="fl" for="dom-input">Domain</label>
+      <h2 id="dk">Show your web address on your seals</h2>
+      <p class="cap">Anyone can sign up with any email, so a seal shows only a partly hidden address. If your organisation has its own web address, you can prove it is yours, and your seals will show it. Add it, put the line we show you into its settings, then press Check.</p>
+      <label class="fl" for="dom-input">Web address</label>
         <input class="field" id="dom-input" type="text" placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false">
-        <div><button class="btn" id="dom-add" type="button">Add domain</button></div>
+        <div><button class="btn" id="dom-add" type="button">Add it</button></div>
         <p class="err" id="dom-err" role="alert"></p>
         <div id="dom-list"></div>
     </section>
@@ -72,25 +77,24 @@
     </section>
     </div>
 
-    <section id="dev-sec" hidden aria-labelledby="devk">
-      <h2 class="head" id="devk">For developers</h2>
-      <p class="sub">Seal from your own systems. An API key acts as your account for sealing and batch sealing. Webhooks tell your system when seals are made or withdrawn. See <a href="/api">the API guide</a>.</p>
+    <section id="dev-sec" hidden><details class="devfold"><summary>Tools for developers</summary>
+      <p class="sub">For connecting your own software to Seal. See <a href="/api">the developer guide</a>.</p>
       <div class="bento">
         <div class="tile blue card c6"><h2>API keys</h2><div id="key-new"></div><label class="fl" for="key-label">Label</label><input class="field" id="key-label" type="text" maxlength="40" placeholder="Production server" autocomplete="off"><div><button class="btn" id="key-add" type="button">Create a key</button></div><p class="err" id="key-err" role="alert"></p><div id="key-list"></div></div>
         <div class="tile paper card c6"><h2>Webhooks</h2><div id="hook-new"></div><label class="fl" for="hook-url">Address (https)</label><input class="field" id="hook-url" type="text" placeholder="https://example.com/hooks/seal" autocomplete="off" autocapitalize="none" spellcheck="false"><div><button class="btn" id="hook-add" type="button">Add a webhook</button></div><p class="err" id="hook-err" role="alert"></p><div id="hook-list"></div></div>
       </div>
-    </section>
+    </details></section>
 </section>
 </main>
 <footer class="site wrap">
   <div class="fgrid">
     <div class="fbrand"><p class="brand">Seal</p><p class="motto">Prove a file is exactly what it was.</p><a class="btn go" href="/app#seal">Seal a file</a></div>
-    <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
-    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-    <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Use Seal</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/public-log">Public log</a></li></ul></div>
+    <div><h2>Help</h2><ul><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li><li><a href="/security">Report a problem</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/docs">Documentation</a></li></ul></div>
   </div>
-  <div class="base"><p>Ed25519 signatures, SHA 256 fingerprints, 20 free seals a day per account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
+  <div class="base"><p>Free to check. 20 free seals a day for each account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
 </footer>
 <script src="/menu.js"></script>
 <script src="/pdf-lib.min.js"></script>

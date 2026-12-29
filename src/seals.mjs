@@ -9,6 +9,7 @@ import { init } from './db.mjs';
 import { userFrom, maskEmail } from './accounts.mjs';
 import { actor, notify } from './apikeys.mjs';
 import { buildBatch } from '../lib/batch.js';
+import { cleanLook, saveLook } from './alike.mjs';
 import { dailyLimitFor, spike, raiseAlert, SPIKE_PER_HOUR } from './abuse.mjs';
 import { dailyMaintenance } from './maintenance.mjs';
 
@@ -83,7 +84,8 @@ async function anchoredFor(env, logIdx) {
   return { day: r.day, via: bitcoin ? 'bitcoin' : 'pending', at: bitcoin ? new Date(Date.parse(r.day + 'T00:00:00Z') + 2 * 864e5 - 1000).toISOString() : null, tsa };
 }
 
-// The public face of a seal: what a reader may learn. Never the account id or the full email.
+// The public face of a seal: what a reader may learn. Never the account id, the full email, or the title: the title is the sealer's own
+// note, and seal ids are listed in the public log, so anything shown by id can be read by anyone.
 export async function publicRecord(env, row) {
   let domains = [], sealerSince, sealerNew;
   if (row.acct) {
@@ -92,7 +94,7 @@ export async function publicRecord(env, row) {
   }
   if (row.acct) domains = ((await env.DB.prepare('SELECT domain FROM domains WHERE acct = ?1 AND verified IS NOT NULL').bind(row.acct).all()).results || []).map((d) => d.domain);
   const emailDomain = (row.by.split('@')[1] || '').toLowerCase();
-  return { registered: true, k: row.k, n: row.n || undefined, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, title: row.title, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain), sealerSince, sealerNew, pq: !!row.pq, anchored: await anchoredFor(env, row.log_idx) };
+  return { registered: true, k: row.k, n: row.n || undefined, v: row.jws ? 3 : row.v, log: row.log_idx >= 0 ? { index: row.log_idx } : null, p: row.p, id: row.id, h: row.h, t: row.t, by: row.by, revoked: !!row.revoked, domains, emailDomainVerified: !!emailDomain && domains.includes(emailDomain), sealerSince, sealerNew, pq: !!row.pq, anchored: await anchoredFor(env, row.log_idx) };
 }
 
 // ---- products ----
@@ -177,7 +179,11 @@ export async function userSeal(request, env) {
   await init(env.DB);
   const title = cleanText(body.title, 80);
   const existing = await env.DB.prepare("SELECT * FROM seals WHERE acct = ?1 AND h = ?2 AND p = 'user' AND revoked = 0").bind(user.id, body.h).first();
-  if (existing) return json(200, { seal: sealOf(existing), again: true });
+  const look = cleanLook(body.look);
+  if (existing) {
+    if (look) await saveLook(env, existing.id, user.id, look);
+    return json(200, { seal: sealOf(existing), again: true });
+  }
   { const over = await overDaily(env, user); if (over) return json(429, { error: `You can make ${over} seals a day${over < FREE_PER_DAY(env) ? ' while your account is new' : ''}. Try again tomorrow.` }); }
   let id = newUserId();
   if (body.id !== undefined) {
@@ -192,6 +198,7 @@ export async function userSeal(request, env) {
   const pq = pqFor(env, jws);
   const idx = await issue(env, jws, (i) => env.DB.prepare("INSERT INTO seals (p, id, h, t, kid, sig, v, by, k, title, acct, jws, log_idx, pq) VALUES ('user', ?1, ?2, ?3, ?4, '', 3, ?5, 'file', ?6, ?7, ?8, ?9, ?10)")
     .bind(id, body.h, t, kid, by, title, user.id, jws, i, pq));
+  if (look) await saveLook(env, id, user.id, look);
   await afterIssue(env);
   notify(env, user.id, 'seal.created', { seal: withPq(sealFromJws(jws), pq), title, log: { index: idx } });
   return json(200, { seal: withPq(sealFromJws(jws), pq), title, log: { index: idx } });
@@ -254,6 +261,7 @@ export async function exportData(request, env) {
     apiKeys: await q('SELECT id, label, created, last_used AS lastUsed, revoked FROM api_keys WHERE acct = ?1'),
     webhooks: await q('SELECT id, url, events, created FROM webhooks WHERE acct = ?1 AND active = 1'),
     passkeys: await q('SELECT label, created, last_used AS lastUsed FROM passkeys WHERE acct = ?1'),
+    pictureCodes: await q('SELECT id, look AS code FROM looks WHERE acct = ?1'),
   };
   return new Response(JSON.stringify(data, null, 2), { headers: { ...JSON_H, 'Content-Disposition': 'attachment; filename="seal-my-data.json"' } });
 }
@@ -276,6 +284,22 @@ export async function revoke(request, env) {
 }
 
 // ---- reading (public) ----
+const EVERY = [...PRODUCTS, ...SYSTEM, 'user'].map((p) => `'${p}'`).join(', ');
+
+// GET /v1/log/search?q= . Answers with what the log page shows and nothing more: the line, the long number and the time.
+export async function logSearch(url, env) {
+  const q = (url.searchParams.get('q') || '').replace(/\s+/g, '').slice(0, 80);
+  const hex = q.toLowerCase(), where = [], args = [];
+  const ask = (v) => { args.push(v); return '?' + args.length; };
+  if (/^[1-9]\d{0,8}$/.test(q)) where.push(`log_idx = ${ask(Number(q) - 1)}`);
+  if (/^[a-f0-9]{6,64}$/.test(hex)) where.push(`(h >= ${ask(hex)} AND h < ${ask(hex + 'g')})`);
+  else if (!where.length && ID_RE.test(q)) where.push(`(p IN (${EVERY}) AND id IN (${ask(q)}, ${ask(q.toUpperCase())}))`);
+  if (!where.length) return json(400, { error: 'Type a line number, a seal number, or at least six characters of a long number.' }, CORS);
+  await init(env.DB);
+  const rows = (await env.DB.prepare(`SELECT log_idx, h, t FROM seals WHERE log_idx >= 0 AND (${where.join(' OR ')}) ORDER BY log_idx DESC LIMIT 25`).bind(...args).all()).results || [];
+  return json(200, { matches: rows.map((r) => ({ index: r.log_idx, h: r.h, t: r.t })) }, CORS);
+}
+
 export async function lookup(url, env) {
   const p = url.searchParams.get('p'), id = url.searchParams.get('id');
   if (!(PRODUCTS.includes(p) || SYSTEM.includes(p) || p === 'user') || !ID_RE.test(id || '')) return json(400, { error: 'Send p and id.' }, CORS);

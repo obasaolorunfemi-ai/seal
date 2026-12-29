@@ -1,5 +1,6 @@
 // The Seal page: check any file, sign in, seal a file, manage your seals and domains.
 // Everything a person types or a seal says goes in with textContent, never as HTML.
+import { lookOf } from './look.js';
 import { scan, sha256Hex, embedAny, addDocTimeStamp, sniff, makeSidecar, scanSidecar } from './seal.js';
 import { stampPdf } from './stamp.js';
 
@@ -17,7 +18,17 @@ function pill(icon, fill, label, value, small) {
 }
 const MAX_BYTES = 100 * 1024 * 1024;
 const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', touchstone: 'TouchStone', keystone: 'KeyStone for employers', wakafire: 'Wakafire Studio', seal: 'Seal' };
-const TITLES = { genuine: 'Unchanged since sealed', registered: 'Sealed', altered: 'Altered or forged', added: 'Added to since sealed', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'classical-only': 'Not trusted after the break', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
+// A few of the checker's messages are written for programmers; these say the same in everyday words.
+const PLAIN = [
+  [/^The registry holds a different hash for this seal\.$/, 'Our records do not match this seal.'],
+  [/The sealed content no longer matches its hash\./, 'The sealed content no longer matches.'],
+  [/^The post quantum signature does not match\./, 'The extra security mark does not match.'],
+  [/^This seal is signed only with an algorithm that may now be breakable, and there is no proof it was logged before [0-9-]+\./, 'This seal uses an old kind of security mark that may no longer be safe.'],
+  [/^This seal was made with a key we do not recognise\.$/, 'We do not recognise who issued this seal.'],
+  [/^This seal says it was made after its signing key was withdrawn\.$/, 'This seal claims a date it could not have been made on.'],
+];
+const plain = (m) => PLAIN.reduce((t, [from, to]) => t.replace(from, to), m || '');
+const TITLES = { alike: 'Looks like a sealed picture', genuine: 'Unchanged since sealed', registered: 'Sealed', altered: 'Altered or forged', added: 'Added to since sealed', revoked: 'Withdrawn', 'unknown-key': 'Unknown seal', 'classical-only': 'Not trusted after the break', 'no-seal': 'No seal found', unreadable: 'Could not read it' };
 const fmtTime = (t) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 let keys = [], policy;
@@ -80,7 +91,7 @@ async function readMe() { try { const d = await api('/v1/me'); me = d.email; meI
 // ---------- results ----------
 function whoLine(rec) {
   const who = rec.p === 'user' ? rec.by : (NAMES[rec.p] || rec.p);
-  return who + (rec.emailDomainVerified ? ' (domain verified)' : '');
+  return who + (rec.emailDomainVerified ? ' (web address proved)' : '');
 }
 
 function recordCard(rec) {
@@ -89,8 +100,7 @@ function recordCard(rec) {
   if (rec.revoked) top.appendChild(el('span', 'tag bad', 'Withdrawn'));
   c.appendChild(top);
   c.appendChild(el('span', null, 'Sealed ' + fmtTime(rec.t)));
-  if (rec.title) c.appendChild(el('span', null, 'Title: ' + rec.title));
-  if (rec.domains && rec.domains.length) c.appendChild(el('span', null, 'Domains proved by the sealer: ' + rec.domains.join(', ')));
+  if (rec.domains && rec.domains.length) c.appendChild(el('span', null, 'Web addresses proved by the sealer: ' + rec.domains.join(', ')));
   if (rec.p === 'user') { const a = el('a', null, 'Seal ' + rec.id); a.href = '/v/' + encodeURIComponent(rec.id); c.appendChild(a); }
   return c;
 }
@@ -101,9 +111,9 @@ function sealerBlock(seal, rec) {
   b.appendChild(el('p', 'label', 'Sealed by'));
   b.appendChild(el('p', 'whoname', seal.p === 'user' ? seal.by : (NAMES[seal.p] || seal.p)));
   const tags = el('p', 'tags');
-  if (seal.p !== 'user') tags.appendChild(el('span', 'tag good', 'Issued by the service or a product'));
+  if (seal.p !== 'user') tags.appendChild(el('span', 'tag good', 'Issued by Seal or a partner product'));
   else {
-    if (rec && rec.emailDomainVerified) tags.appendChild(el('span', 'tag good', 'Domain verified'));
+    if (rec && rec.emailDomainVerified) tags.appendChild(el('span', 'tag good', 'Web address proved'));
     else tags.appendChild(el('span', 'tag warn', 'Not verified'));
     if (rec && rec.sealerNew) tags.appendChild(el('span', 'tag bad', 'New account'));
     if (rec && rec.sealerSince) tags.appendChild(el('span', 'tag', 'Account since ' + rec.sealerSince));
@@ -121,7 +131,7 @@ function showResult(box, res, name) {
   const card = el('div', 'result');
   const v = el('div', 'verdict ' + (res.status === 'registered' ? 'genuine' : res.status));
   v.appendChild(el('h2', null, TITLES[res.status] || 'Result'));
-  v.appendChild(el('p', null, res.message));
+  v.appendChild(el('p', null, plain(res.message)));
   card.appendChild(v);
   const rec = res.record || (res.seal && res.checks && res.checks.record);
   if (res.seal) card.appendChild(sealerBlock(res.seal, rec));
@@ -129,17 +139,14 @@ function showResult(box, res, name) {
     const dl = el('dl');
     const add = (k, val) => { const pair = el('div', 'pair'); pair.append(el('dt', null, k), el('dd', null, val)); dl.appendChild(pair); };
     add('Sealed at', fmtTime(res.seal.t));
-    if (rec && rec.title) add('Title', rec.title);
-    if (rec && rec.domains && rec.domains.length) add('Domains proved', rec.domains.join(', '));
+    if (rec && rec.domains && rec.domains.length) add('Web addresses proved', rec.domains.join(', '));
     add('File', name);
     if (res.checks) {
-      add('Signature', res.checks.signature ? 'Valid' : 'Not valid');
-      add('Sealed content', res.checks.content === null ? 'Not checked' : res.checks.content ? 'Unchanged' : 'Changed');
-      add('Post quantum signature', { valid: 'Valid', absent: 'None on this seal', invalid: 'Not valid', 'unknown-key': 'Unknown key', unchecked: 'Not checked' }[res.checks.pq] || 'None on this seal');
-      add('Registry', { registered: 'On record', unregistered: 'No record found', unchecked: 'Not reached', revoked: 'Withdrawn', mismatch: 'Different fingerprint on record' }[res.checks.registry] || res.checks.registry);
+      add('Seal', res.checks.signature ? 'Genuine' : 'Not genuine');
+      add('Contents', res.checks.content === null ? 'Not checked' : res.checks.content ? 'Unchanged' : 'Changed');
+      add('Our records', REGISTRY[res.checks.registry] || 'Not checked');
     }
-    add('Seal', res.seal.id);
-    add('Fingerprint', res.seal.h);
+    add('Seal number', res.seal.id);
     card.appendChild(dl);
     if (res.seal.p === 'user') { const rp = el('p', 'cap'); const a = el('a', null, 'Report this seal'); a.href = '/v/' + encodeURIComponent(res.seal.id) + '#report'; rp.append('Something wrong? ', a, '.'); card.appendChild(rp); }
   }
@@ -152,9 +159,8 @@ function showResult(box, res, name) {
 // The same result, told by the page itself: a headline, a picture and four pills. Nothing the card above says is left out.
 const onVerifyPage = document.body.hasAttribute('data-verify');
 const GOOD = ['genuine', 'registered'], BAD = ['altered', 'added', 'revoked'];
-const HEADS = { registered: 'This exact file was sealed.', altered: 'That’s not what was sealed.', added: 'Something was added after sealing.', revoked: 'This seal was withdrawn.', 'unknown-key': 'We don’t know this seal.', 'classical-only': 'Don’t rely on this seal.', 'no-seal': 'No seal on this one.', unreadable: 'We couldn’t read that.' };
-const PQ = { valid: 'Valid', absent: 'None on this seal', invalid: 'Not valid', 'unknown-key': 'Unknown key', unchecked: 'Not checked' };
-const REGISTRY = { registered: 'On record', unregistered: 'No record found', unchecked: 'Not reached', revoked: 'Withdrawn', mismatch: 'Different fingerprint on record' };
+const HEADS = { alike: 'It looks like a sealed picture.', registered: 'This exact file was sealed.', altered: 'That’s not what was sealed.', added: 'Something was added after sealing.', revoked: 'This seal was withdrawn.', 'unknown-key': 'We don’t know this seal.', 'classical-only': 'Don’t rely on this seal.', 'no-seal': 'No seal on this one.', unreadable: 'We couldn’t read that.' };
+const REGISTRY = { registered: 'On record', unregistered: 'No record found', unchecked: 'Not reached', revoked: 'Withdrawn', mismatch: 'Does not match' };
 
 function verdictLook(head, text, say, drop, art, button) {
   const h = $('v-head'); h.textContent = head; h.className = head.length > 22 ? 'long' : '';
@@ -167,7 +173,7 @@ function verdictLook(head, text, say, drop, art, button) {
 function resetVerdict() {
   verdictLook('Checking.', 'Reading your file in this browser.', 'paper', 'blue', 'waiting', 'Choose a file');
   $('v-file').hidden = true; $('v-extra').replaceChildren();
-  $('v-rows').replaceChildren(pill('user', '', 'Sealed by', 'Waiting'), pill('cal', '', 'Sealed on', 'Waiting'), pill('file', '', 'Contents', 'Waiting'), pill('tick', '', 'Signature', 'Waiting'));
+  $('v-rows').replaceChildren(pill('user', '', 'Sealed by', 'Waiting'), pill('cal', '', 'Sealed on', 'Waiting'), pill('file', '', 'Contents', 'Waiting'), pill('tick', '', 'Seal', 'Waiting'));
 }
 // the row for the part that does not match
 function brokenPill(li) {
@@ -176,9 +182,9 @@ function brokenPill(li) {
 }
 function trustTags(seal, rec) {
   const tags = el('span', 'tags');
-  if (seal.p !== 'user') tags.appendChild(el('span', 'tag good', 'Issued by the service or a product'));
+  if (seal.p !== 'user') tags.appendChild(el('span', 'tag good', 'Issued by Seal or a partner product'));
   else {
-    if (rec && rec.emailDomainVerified) tags.appendChild(el('span', 'tag good', 'Domain verified'));
+    if (rec && rec.emailDomainVerified) tags.appendChild(el('span', 'tag good', 'Web address proved'));
     else tags.appendChild(el('span', 'tag warn', 'Not verified'));
     if (rec && rec.sealerNew) tags.appendChild(el('span', 'tag bad', 'New account'));
     if (rec && rec.sealerSince) tags.appendChild(el('span', 'tag', 'Account since ' + rec.sealerSince));
@@ -194,7 +200,7 @@ function showVerdict(res, name) {
   // "the real one" is only said when the sealer is a product or has proved a domain; anyone can seal with any email address
   const known = seal && (seal.p !== 'user' || (rec && rec.emailDomainVerified && !rec.sealerNew));
   const head = s === 'genuine' ? (known ? 'It’s the real one.' : 'Unchanged since it was sealed.') : (HEADS[s] || 'Result');
-  verdictLook(head, res.message, good ? 'blue' : bad ? 'pink' : 'stone', good ? 'paper' : bad && s !== 'revoked' ? 'blush' : 'paper', good ? 'real' : s === 'altered' || s === 'added' ? 'changed' : 'none', s === 'no-seal' || s === 'unreadable' ? 'Try another file' : 'Check another');
+  verdictLook(head, plain(res.message), good ? 'blue' : bad ? 'pink' : 'stone', good ? 'paper' : bad && s !== 'revoked' ? 'blush' : 'paper', good ? 'real' : s === 'altered' || s === 'added' ? 'changed' : 'none', s === 'no-seal' || s === 'unreadable' ? 'Try another file' : 'Check another');
   $('v-file').textContent = 'File: ' + name; $('v-file').hidden = false;
 
   const rows = [];
@@ -207,8 +213,14 @@ function showVerdict(res, name) {
     const changed = s === 'added' || (checks && checks.content === false);
     const contents = pill('file', changed ? '' : checks && checks.content ? 'f-blue' : 'f-stone', 'Contents', s === 'added' ? 'Added to' : changed ? 'Changed' : checks && checks.content ? 'Unchanged' : 'Not checked');
     rows.push(changed ? brokenPill(contents) : contents);
-    const sig = !checks ? 'Not checked' : checks.signature ? 'Valid' : 'Not valid';
-    rows.push(pill('tick', checks && checks.signature === false ? 'f-pink' : 'f-grey', 'Signature', sig));
+    const sig = !checks ? 'Not checked' : checks.signature ? 'Genuine' : 'Not genuine';
+    rows.push(pill('tick', checks && checks.signature === false ? 'f-pink' : 'f-grey', 'Seal', sig));
+  } else if (s === 'alike') {
+    const small = el('small'); small.appendChild(trustTags(first, first));
+    rows.push(pill('user', 'f-pink', 'Original sealed by', first.by, small));
+    rows.push(pill('cal', 'f-paper', 'Original sealed on', fmtTime(first.t)));
+    rows.push(brokenPill(pill('file', '', 'Contents', 'Not the same file')));
+    rows.push(pill('tick', 'f-stone', 'Record', first.revoked ? 'Withdrawn' : 'Looks alike'));
   } else if (first) {
     const small = el('small'); small.appendChild(trustTags(first, first));
     rows.push(pill('user', 'f-pink', 'Sealed by', first.p === 'user' ? first.by : (NAMES[first.p] || first.p), small));
@@ -216,7 +228,7 @@ function showVerdict(res, name) {
     rows.push(pill('file', 'f-blue', 'Contents', 'Unchanged'));
     rows.push(pill('tick', 'f-grey', 'Record', first.revoked ? 'Withdrawn' : 'On record'));
   } else {
-    rows.push(pill('user', '', 'Sealed by', 'No record'), pill('cal', '', 'Sealed on', 'No record'), pill('file', '', 'Contents', 'Cannot tell'), pill('tick', '', 'Signature', 'None'));
+    rows.push(pill('user', '', 'Sealed by', 'No record'), pill('cal', '', 'Sealed on', 'No record'), pill('file', '', 'Contents', 'Cannot tell'), pill('tick', '', 'Seal', 'None'));
   }
   $('v-rows').replaceChildren(...rows);
 
@@ -228,18 +240,18 @@ function showVerdict(res, name) {
     const d = el('details', 'plain'); d.appendChild(el('summary', null, 'All the details'));
     const dl = el('dl');
     const add = (k, val) => { const pair = el('div', 'pair'); pair.append(el('dt', null, k), el('dd', null, val)); dl.appendChild(pair); };
-    if (rec && rec.title) add('Title', rec.title);
-    if (rec && rec.domains && rec.domains.length) add('Domains proved', rec.domains.join(', '));
+    if (rec && rec.domains && rec.domains.length) add('Web addresses proved', rec.domains.join(', '));
     add('File', name);
     if (checks) {
-      add('Sealed content', checks.content === null || checks.content === undefined ? 'Not checked' : checks.content ? 'Unchanged' : 'Changed');
-      add('Post quantum signature', PQ[checks.pq] || 'None on this seal');
-      add('Registry', REGISTRY[checks.registry] || checks.registry || 'Not checked');
+      add('Contents', checks.content === null || checks.content === undefined ? 'Not checked' : checks.content ? 'Unchanged' : 'Changed');
+      add('Our records', REGISTRY[checks.registry] || 'Not checked');
     }
-    add('Seal', seal.id);
-    add('Fingerprint', seal.h);
+    add('Seal number', seal.id);
     d.appendChild(dl); extra.appendChild(d);
     if (seal.p === 'user') { const rp = el('p', 'vnote', 'Something wrong? '); const a = el('a', null, 'Report this seal'); a.href = '/v/' + encodeURIComponent(seal.id) + '#report'; rp.append(a, '.'); extra.appendChild(rp); }
+  } else if (s === 'alike') {
+    extra.appendChild(el('p', 'vnote', 'The sealed pictures this one looks like, oldest first. A match does not show who took the picture, or that it is safe or true.'));
+    const g = el('div', 'recs'); records.forEach((r) => g.appendChild(recordCard(r))); extra.appendChild(g);
   } else if (records.length) {
     extra.appendChild(el('p', 'vnote', 'This file carries no seal of its own, so this comes from the record of its exact fingerprint. It does not show the file is safe or true.'));
     const g = el('div', 'recs'); records.forEach((r) => g.appendChild(recordCard(r))); extra.appendChild(g);
@@ -266,6 +278,17 @@ async function checkFiles(list) {
   catch (e) { if (turn === latest) showResult(out, { status: 'unreadable', message: e.message || 'This file could not be read.' }, main.name); }
   if (turn === latest) $('busy-check').hidden = true;
 }
+// A chat or social app remakes a picture and drops its seal. This finds sealed pictures that look the same, and never calls that genuine.
+async function lookAlike(bytes) {
+  const look = await lookOf(bytes);
+  if (!look) return null;
+  const { seals } = await api('/v1/like', look).catch(() => ({}));
+  if (!seals || !seals.length) return null;
+  const message = seals.some((s) => !s.revoked)
+    ? 'This is not the sealed file. It looks like a copy of a picture that was sealed, perhaps resized by a chat or social app. Colours, names, amounts or other small details may have been changed, so compare it with the original or ask the sealer for it.'
+    : 'This is not the sealed file. It looks like a copy of a picture that was sealed, but that seal has since been withdrawn.';
+  return { status: 'alike', message, records: seals };
+}
 async function check(file, turn) {
   const out = $('out-check'); out.replaceChildren();
   if (!file) return;
@@ -275,6 +298,8 @@ async function check(file, turn) {
     const { bytes, h } = await readFile(file);
     let res = null;
     if (sniff(bytes)) res = await scan(bytes, { PDFLib: window.PDFLib, keys, lookup, policy });
+    // only a PDF can fail to open as one: a photo, video or ZIP with no seal inside simply has none
+    if (res && res.status === 'unreadable' && sniff(bytes) !== 'pdf') res = null;
     if (!res || res.status === 'no-seal' || res.status === 'unreadable') {
       const r = await fetch('/v1/by-hash?h=' + h).then((x) => x.json()).catch(() => ({ seals: [] }));
       if (r.seals && r.seals.length) {
@@ -283,6 +308,7 @@ async function check(file, turn) {
       } else if (!res) res = { status: 'no-seal', message: 'No seal was found for this file.' };
       else if (res.status === 'no-seal') res = { status: 'no-seal', message: 'This file carries no seal and its exact fingerprint was never sealed. If it should have been, it may have been changed.' };
     }
+    if (res.status === 'no-seal') res = (await lookAlike(bytes)) || res;
     if (turn === latest) showResult(out, res, file.name);
   } catch (e) {
     if (turn === latest) showResult(out, { status: 'unreadable', message: e.message || 'This file could not be read.' }, file.name);
@@ -329,11 +355,16 @@ function gate(box, onDone) {
 
 function drawAcct() {
   const a = $('acct'); a.replaceChildren();
-  if (!me) return;
-  a.appendChild(el('span', 'cap', me + ' '));
-  if (hasPk && meInfo.passkeys > 0 && !meInfo.withPasskey) { const u = el('button', 'linkbtn', 'Use your passkey'); u.type = 'button'; u.onclick = async () => { u.disabled = true; try { await passkeyLogin(); refresh(); } catch { u.disabled = false; } }; a.appendChild(u); }
-  const out = el('button', 'linkbtn', 'Sign out'); out.type = 'button';
-  out.onclick = async () => { await api('/v1/auth/logout', {}).catch(() => {}); me = null; refresh(); };
+  if (!me) { const into = el('a', 'btn ghost', 'Sign in'); into.href = '/app#seal'; a.appendChild(into); return; }
+  a.appendChild(el('span', 'cap', me));
+  if (hasPk && meInfo.passkeys > 0 && !meInfo.withPasskey) { const u = el('button', 'btn ghost', 'Use your passkey'); u.type = 'button'; u.onclick = async () => { u.disabled = true; try { await passkeyLogin(); refresh(); } catch { u.disabled = false; } }; a.appendChild(u); }
+  const out = el('button', 'btn ghost', 'Sign out'); out.type = 'button';
+  out.onclick = async () => {
+    await api('/v1/auth/logout', {}).catch(() => {}); me = null; refresh();
+    const menu = $('menu'); if (menu.getAttribute('aria-expanded') === 'true') menu.click();
+    const said = el('p', 'ok', 'You are signed out.'); said.setAttribute('role', 'status'); $('seal-box').prepend(said);
+    $('seal-box').scrollIntoView({ block: 'center' });
+  };
   a.appendChild(out);
 }
 
@@ -351,20 +382,22 @@ function drawSealBox() {
   const lab = el('label', 'btn', 'Choose a file'); lab.htmlFor = 'file-seal';
   const inp = el('input'); inp.type = 'file'; inp.id = 'file-seal';
   drop.append(inp, lab, el('p', null, 'or drop it here.'));
-  const tl = el('label', 'fl', 'Title (optional, public)'); tl.htmlFor = 'seal-title';
+  const tl = el('label', 'fl', 'Title (optional, only you can see it)'); tl.htmlFor = 'seal-title';
   const title = el('input', 'field'); title.id = 'seal-title'; title.type = 'text'; title.maxLength = 80; title.placeholder = 'For example: Lease agreement 2026';
   const stl = el('label', 'cap'); const stampBox = el('input'); stampBox.type = 'checkbox'; stampBox.checked = true; stampBox.id = 'stamp-check';
   stl.append(stampBox, ' For a PDF, add a visible QR code and seal mark in the corner of the last page, so anyone holding a printed copy can check it.');
   const go = el('button', 'btn', 'Seal this file'); go.type = 'button'; go.disabled = true;
   const info = el('p', 'cap', 'No file chosen.');
+  const lkl = el('label', 'cap'); const lookBox = el('input'); lookBox.type = 'checkbox'; lookBox.checked = true; lookBox.id = 'look-check';
+  lkl.append(lookBox, ' Find this picture again after a chat or social app resizes it. Seal keeps a short code of how it looks, not the picture.'); lkl.hidden = true;
   const er = el('p', 'err'); er.setAttribute('role', 'alert');
   const out = el('div', 'sealout'); out.setAttribute('aria-live', 'polite');
-  box.append(drop, info, tl, title, stl, go, er, out);
+  box.append(drop, info, tl, title, lkl, stl, go, er, out);
   let picked = null;
   const choose = async (file) => {
-    out.replaceChildren(); er.textContent = '';
+    out.replaceChildren(); er.textContent = ''; lkl.hidden = true; go.disabled = true;
     if (!file) return;
-    try { picked = { file, ...(await readFile(file)) }; info.textContent = file.name + ' · fingerprint ready'; go.disabled = false; }
+    try { const read = await readFile(file); picked = { file, ...read, look: await lookOf(read.bytes) }; lkl.hidden = !picked.look; info.textContent = file.name + ' · fingerprint ready'; go.disabled = false; }
     catch (e) { picked = null; info.textContent = 'No file chosen.'; go.disabled = true; er.textContent = e.message; }
   };
   inp.onchange = () => choose(inp.files[0]);
@@ -383,7 +416,8 @@ function drawSealBox() {
         const stamped = await stampPdf(picked.bytes, { id: reservedId, url: location.origin + '/v/' + reservedId }, window.PDFLib);
         picked = { ...picked, bytes: stamped, h: await sha256Hex(stamped) };
       }
-      const r = await api('/v1/seal', { h: picked.h, title: title.value, ...(reservedId ? { id: reservedId } : {}) });
+      const kept = picked.look && lookBox.checked ? picked.look : null;
+      const r = await api('/v1/seal', { h: picked.h, title: title.value, ...(reservedId ? { id: reservedId } : {}), ...(kept ? { look: kept } : {}) });
       const seal = r.seal;
       out.replaceChildren();
       const done = el('div', 'result');
@@ -397,10 +431,10 @@ function drawSealBox() {
         let tsc = null;
         if (kind === 'pdf') {
           const tsl = el('label', 'cap'); tsc = el('input'); tsc.type = 'checkbox'; tsc.checked = true; tsc.id = 'ts-check';
-          tsl.append(tsc, ' Also add a trusted time stamp (RFC 3161), which PDF readers such as Acrobat show in their signature panel.');
+          tsl.append(tsc, ' Also add an independent time stamp that PDF readers such as Acrobat can show.');
           done.appendChild(tsl);
         } else {
-          done.appendChild(el('p', 'cap', 'The seal is added after the end of your file and does not change how it opens. Chat apps and some editors re encode images and videos and drop it, so keep the certificate too: it checks the file just as well.'));
+          done.appendChild(el('p', 'cap', 'The seal is added after the end of your file and does not change how it opens. Chat and social apps remake photos and videos and drop it.' + (kept ? ' Seal can still find a resized copy of this picture, but not a cropped one or a screenshot of it.' : ' To keep it, send the file as a document.')));
         }
         const stamp = async (digest) => {
           const r = await api('/v1/timestamp', { d: [...digest].map((x) => x.toString(16).padStart(2, '0')).join('') });
@@ -417,7 +451,7 @@ function drawSealBox() {
         };
         row.appendChild(dl);
       } else {
-        done.appendChild(el('p', 'cap', 'This file type has no place to carry a seal inside it, so the seal is kept in the registry. Anyone can check this exact file by dropping it on this page. Keep the file unchanged. Download the certificate too: with the file it proves the seal without needing the registry.'));
+        done.appendChild(el('p', 'cap', 'This kind of file cannot carry a seal inside it, so we keep the seal in our records. Anyone can check this exact file by dropping it on this page. Keep the file unchanged. Download the certificate too: with the file it proves the seal even without our records.'));
       }
       const cert = el('button', 'btn ghost', 'Download certificate'); cert.type = 'button';
       cert.onclick = () => download(JSON.stringify(makeSidecar(seal, picked.file.name, picked.bytes.length), null, 2), picked.file.name + '.seal.json', 'application/json');
@@ -457,7 +491,7 @@ async function drawDomains() {
     const top = el('div'); top.append(el('code', null, x.domain), ' ', el('span', 'tag ' + (x.verified ? 'good' : ''), x.verified ? 'Verified' : 'Not verified yet'));
     c.appendChild(top);
     if (!x.verified) {
-      c.appendChild(el('span', null, 'Publish a TXT record named ' + x.name + ' with the value:'));
+      c.appendChild(el('span', null, 'In your web address settings, add a TXT record named ' + x.name + ' with this value:'));
       c.appendChild(el('code', null, x.value));
       const chk = el('button', 'btn ghost', 'Check now'); chk.type = 'button';
       const msg = el('span', 'cap');
@@ -490,8 +524,8 @@ async function drawPasskeys() {
   const list = $('pk-list'); list.replaceChildren();
   const d = await api('/v1/passkeys').catch(() => ({ passkeys: [] }));
   $('pk-cap').textContent = d.passkeys.length
-    ? 'You have a passkey. Making API keys and webhooks, and closing your account, now need it, so a stolen emailed code is not enough.'
-    : 'A passkey signs you in with your fingerprint, face or device PIN, and cannot be phished. Once you add one, the things that could do lasting harm (API keys, webhooks, closing your account) need it too. Add one if you use the API.';
+    ? 'You have a passkey. Closing your account and using the developer tools now need it, so a stolen emailed code is not enough.'
+    : 'A passkey signs you in with your fingerprint, face or device PIN, and is safer than an emailed code. Once you add one, closing your account and using the developer tools need it too.';
   d.passkeys.forEach((k) => {
     const c = el('div', 'rec');
     c.append(el('code', null, k.label), el('span', null, 'Added ' + fmtTime(k.created) + (k.lastUsed ? ' · last used ' + fmtTime(k.lastUsed) : ' · not used yet')));
@@ -587,16 +621,18 @@ async function showSealPage(id) {
     const dl = el('dl');
     const add = (k, val) => { const pair = el('div', 'pair'); pair.append(el('dt', null, k), el('dd', null, val)); dl.appendChild(pair); };
     add('Sealed by', whoLine(rec)); add('Sealed at', fmtTime(rec.t));
-    if (rec.title) add('Title', rec.title);
-    if (rec.domains.length) add('Domains proved', rec.domains.join(', '));
-    add('Seal', rec.id); add('Fingerprint', rec.h);
-    if (rec.log) add('Public log', 'Entry number ' + rec.log.index);
+    if (rec.domains.length) add('Web addresses proved', rec.domains.join(', '));
+    add('Seal number', rec.id);
+    if (rec.log) add('Public log', 'Line ' + (rec.log.index + 1));
     card.appendChild(dl);
+    const tech = el('details', 'plain'); tech.appendChild(el('summary', null, 'Files for developers'));
+    const tl = el('dl'); const fp = el('div', 'pair'); fp.append(el('dt', null, 'Fingerprint'), el('dd', null, rec.h)); tl.appendChild(fp); tech.appendChild(tl);
     const row = el('div', 'row');
-    const credLink = el('a', 'btn ghost', 'Credential (W3C)'); credLink.href = '/v1/credential?p=' + prod + '&id=' + encodeURIComponent(rec.id);
+    const credLink = el('a', 'btn ghost', 'Digital credential'); credLink.href = '/v1/credential?p=' + prod + '&id=' + encodeURIComponent(rec.id);
     row.appendChild(credLink);
-    if (rec.log) { const pl = el('a', 'btn ghost', 'Log proof'); pl.href = '/v1/log/proof?p=' + prod + '&id=' + encodeURIComponent(rec.id); row.appendChild(pl); }
-    card.appendChild(row);
+    if (rec.log) { const pl = el('a', 'btn ghost', 'Proof it is in the log'); pl.href = '/v1/log/proof?p=' + prod + '&id=' + encodeURIComponent(rec.id); row.appendChild(pl); }
+    tech.appendChild(row);
+    card.appendChild(tech);
     card.appendChild(reportForm(rec));
   }
   box.appendChild(card);

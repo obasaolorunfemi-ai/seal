@@ -4,53 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FAQ | Seal</title>
-<meta name="description" content="How Seal can be checked: the public log, outside time stamps, offline checks, keys, passkeys, reports and standards.">
+<meta name="description" content="How Seal can be checked: the public log, outside dates, checking without us, passkeys and reporting misuse.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#e4e4e6">
 <link rel="preload" href="/fonts/inter-tight-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="stylesheet" href="/site.css">
 <script src="/js-flag.js"></script>
 <script src="/pix.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<aside class="bar" aria-label="News"><div class="wrap"><span class="when" aria-hidden="true">2026</span><p>New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></p><a class="btn" href="/app">Seal a file</a></div></aside>
 <header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
-<span class="year" aria-hidden="true">2026<i></i></span><span id="acct"></span><a class="btn go" href="/app">Seal a file</a>
+
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq" aria-current="page">FAQ</a><a href="/status">Status</a><a class="btn" href="/app">Seal a file</a></nav></header>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/public-log">Public log</a><a href="/faq" aria-current="page">FAQ</a><a href="/status">Status</a><a href="/developers">For developers</a><a class="btn" href="/app">Seal a file</a><span id="acct"></span></nav></header>
 <section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say paper"><h1>You do not have to take our word for it.</h1><p class="lede">A seal that only we could confirm would be worth little. These are the parts built so that anyone can check us.</p></div><div class="tile show blue"><px-icon name="ask" class="art"></px-icon></div></div></section>
 <main class="doc flush wrap light" id="main">
 <div class="folds two">
-<details open><summary>A public log</summary><p>Every seal is added to an append only log built as a Merkle tree. Anyone can download all of it and check that nothing was removed or rewritten. A daily copy is kept offsite.</p></details>
-<details><summary>Time from outside</summary><p>Each day's log is time stamped by three independent authorities, one of them not RSA based, and anchored to Bitcoin, so the date does not rest on our clock.</p></details>
-<details><summary>Check it offline</summary><p>The public keys are published, and they are sealed in the log too. A seal is a standard signed token, so you can check it on your own computer with common tools.</p></details>
-<details><summary>Keys kept apart</summary><p>The key that signs seals is not the key that signs the log. An old key stays valid for the seals it made and cannot sign new ones.</p></details>
-<details><summary>Passkeys</summary><p>Sign in with your fingerprint, face or device PIN. With a passkey on the account, API keys, webhooks and closing the account need it, so a stolen emailed code is not enough.</p></details>
-<details><summary>Reports and takedown</summary><p>Anyone can report a seal that is being used to mislead people. New accounts have a small allowance for their first days, and we can withdraw a seal.</p></details>
-<details><summary>Open standards</summary><p>The format follows published standards, listed in the specification, and the system status and security notes are public.</p></details>
-<details><summary>Room for witnesses</summary><p>Outside organisations can co sign the log's checkpoints, which makes a quiet rewrite by us detectable. We are looking for them.</p></details>
+<details open><summary>A public log</summary><p>Every seal is written into a public log. Anyone can read it, and a line cannot be changed or removed without it showing. A copy is kept somewhere else every day. <a href="/public-log">Read the log</a>.</p></details>
+<details><summary>A date you can trust</summary><p>Each day, three independent services confirm the date of the log, and it is also recorded on Bitcoin. So the date does not rest on our clock alone.</p></details>
+<details><summary>Checking without us</summary><p>A certificate and the file are enough to check a seal on your own computer, even if our website were gone.</p></details>
+<details><summary>One lock for each job</summary><p>What we use to make seals is separate from what we use to protect the log. Old seals stay good when we change either.</p></details>
+<details><summary>Passkeys</summary><p>Sign in with your fingerprint, face or device PIN. With a passkey on your account, a stolen emailed code is not enough to close it or use the developer tools.</p></details>
+<details><summary>Reporting misuse</summary><p>Anyone can report a seal that is being used to mislead people. New accounts can only make a few seals in their first days, and we can withdraw a seal.</p></details>
+<details><summary>Nothing secret about the method</summary><p>How a seal is made is written down for anyone to study, in our <a href="/docs">documentation</a>.</p></details>
+<details><summary>Outside witnesses</summary><p>Other organisations can sign their name to the log, so that any quiet change by us would be caught. We are looking for them.</p></details>
 </div>
 <section id="limits" aria-labelledby="lk">
 <h2 class="head" id="lk">What a seal proves, and what it does not.</h2>
 <p class="sub">Before you rely on a seal.</p>
-<div class="bento"><div class="tile blue c6"><h2>It proves</h2><p>The file is byte for byte what was sealed, and that the person with that email address sealed it at that time.</p></div><div class="tile pink c6"><h2>It does not prove</h2><p>It does not prove the contents are true, that the sealer wrote them, or who the person is beyond their email. Seals show only a partly hidden email, plus any domain the sealer has proved they control. Weigh a seal as you would a postmark.</p></div></div>
+<div class="bento"><div class="tile blue c6"><h2>It proves</h2><p>The file is exactly what was sealed, and the person with that email address sealed it at that time.</p></div><div class="tile pink c6"><h2>It does not prove</h2><p>It does not prove the contents are true, that the sealer wrote them, or who the person is beyond their email. Seals show only a partly hidden email, plus any web address the sealer has proved is theirs. Weigh a seal as you would a postmark.</p></div></div>
 <div class="folds">
-<details><summary>What a seal is</summary><p>A seal is a signed record: this fingerprint (a SHA 256 hash of the file), sealed by this person, at this time. We sign it with a Seal key and keep it in a public registry and log. A PDF, Word document or image also carries the seal inside it, so a change shows up even without the registry.</p></details>
-<details><summary>Privacy</summary><p>Your file is read in your browser and never uploaded. We store the fingerprint, the time, your partly hidden email and an optional title. A title is public, so do not put anything private in it. Closing your account keeps your seals in the registry, with the title removed, so people who rely on them can still check them.</p></details>
+<details><summary>What a seal is</summary><p>A seal is a signed record that says: this exact file was sealed by this person at this time. We keep it in our records and in the public log. Documents, photos and videos also carry the seal inside them, so a change shows up even without our records.</p></details>
+<details><summary>Photos sent through chat apps</summary><p>Chat and social apps shrink photos, which removes the seal from the file. If you left the box ticked when sealing, checking the shrunk copy still shows that it looks like your sealed picture. It cannot show that small details are unchanged, and it does not work for cropped copies, screenshots or videos. To send the sealed file itself, send it as a document.</p></details>
+<details><summary>Privacy</summary><p>Your file is read on your own device and never uploaded. We store the fingerprint, the time, your partly hidden email and an optional title. Only you can see the title. Closing your account keeps your seals in our records, with the title removed, so people who rely on them can still check them.</p></details>
 <details><summary>If a seal is being misused</summary><p>Open the seal's page and use Report this seal. We read every report and can withdraw a seal. Anyone can also check what the public log holds.</p></details>
 </div>
 </section>
-<div class="print"><p class="cap">Built on JWS, RFC 8785, RFC 9162, RFC 3161, OpenTimestamps, C2SP signed notes, WebAuthn, W3C DID and Verifiable Credentials, and OpenAPI 3.1. See the <a href="/spec">specification</a>, the <a href="/security">security page</a> and the live <a href="/status">status</a>.</p></div>
+<div class="print"><p class="cap">Still unsure? Read <a href="/security">how we protect Seal</a> or see <a href="/status">whether it is working</a>.</p></div>
 </main>
 <footer class="site wrap">
   <div class="fgrid">
     <div class="fbrand"><p class="brand">Seal</p><p class="motto">Prove a file is exactly what it was.</p><a class="btn go" href="/app#seal">Seal a file</a></div>
-    <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
-    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
-    <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
-    <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Use Seal</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/public-log">Public log</a></li></ul></div>
+    <div><h2>Help</h2><ul><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li><li><a href="/security">Report a problem</a></li></ul></div>
+    <div><h2>Company</h2><ul><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/docs">Documentation</a></li></ul></div>
   </div>
-  <div class="base"><p>Ed25519 signatures, SHA 256 fingerprints, 20 free seals a day per account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
+  <div class="base"><p>Free to check. 20 free seals a day for each account.</p><a class="by" href="https://labs.extrafemi.com/"><span>Built by</span><img src="/brand/extrafemi-labs.png" alt="Extrafemi Labs" width="115" height="32"></a></div>
 </footer>
 <script src="/menu.js"></script>
 </body>
