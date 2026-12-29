@@ -16,7 +16,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq" aria-current="page">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></header>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq" aria-current="page">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></header>
 <section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say paper"><h1>You do not have to take our word for it.</h1><p class="lede">A seal that only we could confirm would be worth little. These are the parts built so that anyone can check us.</p></div><div class="tile show blue"><px-icon name="ask" class="art"></px-icon></div></div></section>
 <main class="doc flush wrap light" id="main">
 <div class="folds two">
@@ -29,11 +29,21 @@
 <details><summary>Open standards</summary><p>The format follows published standards, listed in the specification, and the system status and security notes are public.</p></details>
 <details><summary>Room for witnesses</summary><p>Outside organisations can co sign the log's checkpoints, which makes a quiet rewrite by us detectable. We are looking for them.</p></details>
 </div>
+<section id="limits" aria-labelledby="lk">
+<h2 class="head" id="lk">What a seal proves, and what it does not.</h2>
+<p class="sub">Before you rely on a seal.</p>
+<div class="bento"><div class="tile blue c6"><h2>It proves</h2><p>The file is byte for byte what was sealed, and that the person with that email address sealed it at that time.</p></div><div class="tile pink c6"><h2>It does not prove</h2><p>It does not prove the contents are true, that the sealer wrote them, or who the person is beyond their email. Seals show only a partly hidden email, plus any domain the sealer has proved they control. Weigh a seal as you would a postmark.</p></div></div>
+<div class="folds">
+<details><summary>What a seal is</summary><p>A seal is a signed record: this fingerprint (a SHA 256 hash of the file), sealed by this person, at this time. We sign it with a Seal key and keep it in a public registry and log. A PDF, Word document or image also carries the seal inside it, so a change shows up even without the registry.</p></details>
+<details><summary>Privacy</summary><p>Your file is read in your browser and never uploaded. We store the fingerprint, the time, your partly hidden email and an optional title. A title is public, so do not put anything private in it. Closing your account keeps your seals in the registry, with the title removed, so people who rely on them can still check them.</p></details>
+<details><summary>If a seal is being misused</summary><p>Open the seal's page and use Report this seal. We read every report and can withdraw a seal. Anyone can also check what the public log holds.</p></details>
+</div>
+</section>
 <div class="print"><p class="cap">Built on JWS, RFC 8785, RFC 9162, RFC 3161, OpenTimestamps, C2SP signed notes, WebAuthn, W3C DID and Verifiable Credentials, and OpenAPI 3.1. See the <a href="/spec">specification</a>, the <a href="/security">security page</a> and the live <a href="/status">status</a>.</p></div>
 </main>
 <footer class="site wrap">
     <div class="fgrid">
-      <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
       <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
       <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
       <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>

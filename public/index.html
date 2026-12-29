@@ -16,7 +16,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
 <button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
-<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></header>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></header>
 <div class="wrap"><aside class="news" aria-label="News">New: passkeys, a daily public copy of the log, and a way to report a seal. <a href="/faq">See what is new</a></aside></div>
 <main id="main">
 <div class="wrap">
@@ -36,15 +36,6 @@
 </div>
 </section>
 
-<section id="steps" aria-labelledby="hk">
-<h2 class="head" id="hk">Three steps. One minute.</h2><p class="sub">Fingerprint, seal, check.</p>
-<ol class="steps">
-<li class="step"><span class="num" aria-hidden="true">1</span><div><h3>Fingerprint</h3><p>Your browser makes a SHA 256 fingerprint of the file. The file is never uploaded. Only the fingerprint is sent.</p></div></li>
-<li class="step"><span class="num" aria-hidden="true">2</span><div><h3>Seal</h3><p>We sign the fingerprint and the time and add it to a public log. PDFs, Word, images and video carry the seal; other files get a certificate.</p></div></li>
-<li class="step"><span class="num" aria-hidden="true">3</span><div><h3>Check</h3><p>Anyone drops the file on the page, or checks it from code, and sees who sealed it, when, and whether a single byte has changed.</p></div></li>
-</ol>
-</section>
-
 <section class="bento" id="proof" aria-labelledby="trk">
 <div class="tile paper c5"><h2 id="trk">You do not have to take our word for it.</h2><p>Every seal goes into a public log that anyone can download and check. These numbers are read from the live service, right now.</p><div class="actions"><a class="btn" href="/faq">How we can be checked</a><a class="btn ghost" href="/status">Live status</a></div></div>
 <div class="c7"><ul class="pills" aria-label="The public log, live">
@@ -55,23 +46,12 @@
 </ul><p class="print" id="live-note"></p></div>
 </section>
 
-<section id="limits" aria-labelledby="lk">
-<h2 class="head" id="lk">What a seal proves, and what it does not.</h2>
-<p class="sub">Before you rely on a seal.</p>
-<div class="bento"><div class="tile blue c6"><h2>It proves</h2><p>The file is byte for byte what was sealed, and that the person with that email address sealed it at that time.</p></div><div class="tile pink c6"><h2>It does not prove</h2><p>It does not prove the contents are true, that the sealer wrote them, or who the person is beyond their email. Seals show only a partly hidden email, plus any domain the sealer has proved they control. Weigh a seal as you would a postmark.</p></div></div>
-<div class="folds">
-<details><summary>What a seal is</summary><p>A seal is a signed record: this fingerprint (a SHA 256 hash of the file), sealed by this person, at this time. We sign it with a Seal key and keep it in a public registry and log. A PDF, Word document or image also carries the seal inside it, so a change shows up even without the registry.</p></details>
-<details><summary>Privacy</summary><p>Your file is read in your browser and never uploaded. We store the fingerprint, the time, your partly hidden email and an optional title. A title is public, so do not put anything private in it. Closing your account keeps your seals in the registry, with the title removed, so people who rely on them can still check them.</p></details>
-<details><summary>If a seal is being misused</summary><p>Open the seal's page and use Report this seal. We read every report and can withdraw a seal. Anyone can also check what the public log holds.</p></details>
-</div>
-</section>
-
 <section class="bento" id="start" aria-labelledby="ctk"><div class="tile pink cta c8"><h2 id="ctk">Seal your first file.</h2><a class="btn" href="/app#seal">Seal a file</a></div><div class="tile blue show c4"><px-icon name="tick" class="art" start=".6"></px-icon></div></section>
 </div>
 </main>
 <footer class="site wrap">
     <div class="fgrid">
-      <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
       <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
       <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
       <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>

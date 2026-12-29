@@ -56,7 +56,7 @@ input[type=checkbox] { width: 1.15rem; height: 1.15rem; accent-color: var(--ink)
 /* ---------- header and footer ---------- */
 .top { display: flex; align-items: center; gap: 1rem; min-height: 84px; }
 .brand { font-weight: 600; font-size: 1.25rem; letter-spacing: 0.42em; text-transform: uppercase; text-decoration: none; }
-.nav { margin-left: auto; display: flex; align-items: center; gap: 1.75rem; }
+.nav { margin-left: auto; display: flex; align-items: center; gap: 1.75rem; white-space: nowrap; }
 .nav > a:not(.btn) { text-decoration: none; font-weight: 550; }
 .nav > a[aria-current]:not(.btn) { text-decoration: underline; text-decoration-thickness: 2px; }
 #acct { display: inline-flex; align-items: center; gap: 0.75rem; font-size: 0.9375rem; }
@@ -141,7 +141,7 @@ a.pill:hover b { text-decoration: underline; }
 .kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .kind { display: flex; flex-direction: column; gap: 0.75rem; }
 .kind px-icon.art { max-width: 132px; margin-bottom: 1.5rem; }
-.steps { list-style: none; padding: 0; display: grid; gap: 10px; }
+.steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
 .step { display: flex; gap: 1.25rem; align-items: center; background: var(--paper); border-radius: 999px; padding: 8px 2rem 8px 8px; }
 .step:nth-child(2) { background: var(--pink); }
 .step:nth-child(3) { background: var(--blue); color: var(--paper); }
@@ -281,7 +281,7 @@ details.plain .pair { background: #fff; }
 .devpanel .hl { color: var(--blue); }
 
 /* ---------- narrower screens ---------- */
-@media (max-width: 1024px) {
+@media (max-width: 1180px) {
   .top { flex-wrap: wrap; min-height: 72px; }
   .menu { display: grid; }
   .nav { display: none; width: 100%; margin: 0 0 12px; flex-direction: column; align-items: stretch; gap: 0; background: var(--paper); border-radius: var(--tile); padding: 1rem 1.25rem; }

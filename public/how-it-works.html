@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works | Seal</title>
+<meta name="description" content="How Seal works in three steps: your browser fingerprints the file, we sign and log the fingerprint, and anyone can check it.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#fbfbf9">
+<link rel="preload" href="/fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/js-flag.js"></script>
+<script src="/pix.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="/" aria-label="Seal home">Seal</a>
+<button class="menu" id="menu" type="button" aria-expanded="false" aria-controls="nav"><i></i><i></i><span class="sr">Menu</span></button>
+<nav class="nav" id="nav" aria-label="Main"><a href="/verify">Check a file</a><a href="/how-it-works" aria-current="page">How it works</a><a href="/developers">Developers</a><a href="/docs">Documentation</a><a href="/faq">FAQ</a><a href="/status">Status</a><span id="acct"></span><a class="btn" href="/app">Seal a file</a></nav></header>
+<section class="wrap hero-in" aria-label="Page title"><div class="bento hero"><div class="tile say paper"><h1>Three steps. One minute.</h1><p class="lede">Fingerprint, seal, check.</p></div><div class="tile show blue"><px-icon name="file" class="art"></px-icon></div></div></section>
+<main id="main">
+<div class="wrap">
+<section id="steps" aria-labelledby="hk">
+<h2 class="sr" id="hk">The three steps</h2>
+<ol class="steps">
+<li class="step"><span class="num" aria-hidden="true">1</span><div><h3>Fingerprint</h3><p>Your browser makes a SHA 256 fingerprint of the file. The file is never uploaded. Only the fingerprint is sent.</p></div></li>
+<li class="step"><span class="num" aria-hidden="true">2</span><div><h3>Seal</h3><p>We sign the fingerprint and the time and add it to a public log. PDFs, Word, images and video carry the seal; other files get a certificate.</p></div></li>
+<li class="step"><span class="num" aria-hidden="true">3</span><div><h3>Check</h3><p>Anyone drops the file on the page, or checks it from code, and sees who sealed it, when, and whether a single byte has changed.</p></div></li>
+</ol>
+</section>
+
+<section class="bento" id="start" aria-labelledby="ctk"><div class="tile pink cta c8"><h2 id="ctk">Seal your first file.</h2><a class="btn" href="/app#seal">Seal a file</a></div><div class="tile blue show c4"><px-icon name="tick" class="art" start=".6"></px-icon></div></section>
+</div>
+</main>
+<footer class="site wrap">
+    <div class="fgrid">
+      <div><h2>Product</h2><ul><li><a href="/verify">Check a file</a></li><li><a href="/how-it-works">How it works</a></li><li><a href="/app#seal">Seal a file</a></li><li><a href="/faq">FAQ</a></li><li><a href="/status">Status</a></li></ul></div>
+      <div><h2>Developers</h2><ul><li><a href="/developers">For developers</a></li><li><a href="/api">API guide</a></li><li><a href="/openapi.json">OpenAPI description</a></li><li><a href="/log/checkpoint">Log checkpoint</a></li></ul></div>
+      <div><h2>Documentation</h2><ul><li><a href="/docs">All documents</a></li><li><a href="/spec">Specification</a></li><li><a href="/.well-known/seal-keys.json">Public keys</a></li><li><a href="/.well-known/did.json">did:web</a></li></ul></div>
+      <div><h2>Company</h2><ul><li><a href="/security">Security</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/terms">Terms</a></li><li><a href="https://labs.extrafemi.com/">Extrafemi Labs</a></li></ul></div>
+    </div>
+    <p class="big" aria-hidden="true">SEAL</p>
+    <div class="base"><p>Ed25519 signatures · SHA 256 fingerprints · 20 free seals a day per account</p><p>Built by <a href="https://labs.extrafemi.com/">Extrafemi Labs</a>.</p></div>
+</footer>
+<script src="/menu.js"></script>
+</body>
+</html>
