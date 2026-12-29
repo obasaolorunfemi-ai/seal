@@ -169,11 +169,9 @@ function resetVerdict() {
   $('v-file').hidden = true; $('v-extra').replaceChildren();
   $('v-rows').replaceChildren(pill('user', '', 'Sealed by', 'Waiting'), pill('cal', '', 'Sealed on', 'Waiting'), pill('file', '', 'Contents', 'Waiting'), pill('tick', '', 'Signature', 'Waiting'));
 }
-// the pill for the part that does not match: blue up to a broken edge
+// the row for the part that does not match
 function brokenPill(li) {
   li.classList.add('f-part');
-  const b = el('span', 'broken'); const edge = el('px-icon'); edge.setAttribute('name', 'edge'); b.appendChild(edge);
-  li.prepend(b);
   return li;
 }
 function trustTags(seal, rec) {
