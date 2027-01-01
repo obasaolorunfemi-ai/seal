@@ -18,7 +18,7 @@ function pill(icon, fill, label, value, small) {
   return li;
 }
 const MAX_BYTES = 100 * 1024 * 1024;
-const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', touchstone: 'TouchStone', keystone: 'KeyStone for employers', wakafire: 'Wakafire Studio', seal: 'Seal' };
+const NAMES = { fieldstone: 'Fieldstone', whetstone: 'Whetstone', inkstone: 'Inkstone', signsecure: 'SignSecure', touchstone: 'TouchStone', keystone: 'KeyStone for employers', wakafire: 'Wakafire Studio', timer: 'Timer', seal: 'Seal' };
 // A few of the checker's messages are written for programmers; these say the same in everyday words.
 const PLAIN = [
   [/^The registry holds a different hash for this seal\.$/, 'Our records do not match this seal.'],
